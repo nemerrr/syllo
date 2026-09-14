@@ -70,10 +70,10 @@ export default function DashboardClient({ user, profile, courses, assignments, e
   }
 
   return (
-    <div className="p-8 max-w-6xl">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-zinc-100 tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-zinc-100 tracking-tight">
           {getGreeting()}, {name}.
         </h1>
         <p className="text-zinc-500 mt-1">

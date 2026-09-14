@@ -3,12 +3,16 @@ import './globals.css'
 import { Toaster } from 'sonner'
 import { ThemeProvider } from '@/components/ThemeProvider'
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://syllo.vercel.app'
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://unipilot-weld.vercel.app'
 
 export const metadata: Metadata = {
   title: { default: 'Syllo — Your Academic OS', template: '%s | Syllo' },
   description: 'Your academic life, intelligently organized. Syllo understands your courses, deadlines, and study material — then tells you exactly what to do next.',
   metadataBase: new URL(siteUrl),
+  icons: {
+    icon: '/logo.svg',
+    apple: '/logo.svg',
+  },
   openGraph: {
     title: 'Syllo — Your Academic OS',
     description: 'AI-powered academic operating system. Deadlines, study plans, AI tutor and course materials — all in one place.',
