@@ -99,7 +99,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
             <div className="p-6">
               {!loading && !recommendation && !reason && (
                 <div className="text-center py-6">
-                  <p className="text-zinc-500 text-sm mb-6">Acadex will analyze your deadlines, exams, and progress to tell you exactly what needs your attention.</p>
+                  <p className="text-zinc-500 text-sm mb-6">Syllo will analyze your deadlines, exams, and progress to tell you exactly what needs your attention.</p>
                   <button
                     onClick={runAgent}
                     className="bg-indigo-500 hover:bg-indigo-600 text-white px-8 py-3 rounded-xl font-semibold text-sm transition-all duration-150 active:scale-[0.98]"

@@ -23,7 +23,7 @@ export default function AdminSidebar() {
             <GraduationCap size={13} className="text-white" />
           </div>
           <div>
-            <div className="text-sm font-bold text-zinc-100">Acadex</div>
+            <div className="text-sm font-bold text-zinc-100">Syllo</div>
             <div className="text-[10px] text-red-400 font-medium uppercase tracking-wider">Admin</div>
           </div>
         </Link>

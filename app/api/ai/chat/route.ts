@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     if (examContext) courseContext += `\nExams: ${examContext}`
   }
 
-  const systemPrompt = `You are Acadex, an expert AI academic tutor for university students. You are helpful, encouraging, and deeply knowledgeable.
+  const systemPrompt = `You are Syllo, an expert AI academic tutor for university students. You are helpful, encouraging, and deeply knowledgeable.
 
 Student: ${profileRes.data?.full_name || 'Student'}
 University: ${profileRes.data?.university || 'University'}

@@ -22,7 +22,7 @@ export default async function AdminPage() {
     <div>
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-zinc-100">Admin Dashboard</h1>
-        <p className="text-zinc-500 text-sm mt-1">Acadex platform overview</p>
+        <p className="text-zinc-500 text-sm mt-1">Syllo platform overview</p>
       </div>
 
       <div className="grid grid-cols-4 gap-4 mb-8">

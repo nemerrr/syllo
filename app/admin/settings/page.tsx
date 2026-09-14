@@ -6,7 +6,7 @@ export default function AdminSettingsPage() {
         <div className="space-y-4">
           <div>
             <div className="text-sm font-medium text-zinc-300 mb-1">Platform Version</div>
-            <div className="text-xs text-zinc-500">Acadex v1.0.0</div>
+            <div className="text-xs text-zinc-500">Syllo v1.0.0</div>
           </div>
           <div className="border-t border-zinc-800 pt-4">
             <div className="text-sm font-medium text-zinc-300 mb-1">Admin Access</div>

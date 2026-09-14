@@ -26,7 +26,7 @@ const features = [
   {
     icon: BookOpen,
     title: 'Knowledge Base Per Course',
-    description: 'Upload PDFs, DOCX files, and lecture notes. Acadex indexes everything and makes it searchable and queryable.',
+    description: 'Upload PDFs, DOCX files, and lecture notes. Syllo indexes everything and makes it searchable and queryable.',
     color: 'text-violet-400',
     bg: 'bg-violet-500/10',
   },
@@ -63,7 +63,7 @@ export default function LandingPage() {
             <div className="w-7 h-7 bg-indigo-500 rounded-lg flex items-center justify-center">
               <GraduationCap size={14} className="text-white" />
             </div>
-            <span className="font-bold text-zinc-100">Acadex</span>
+            <span className="font-bold text-zinc-100">Syllo</span>
           </div>
           <div className="flex items-center gap-3">
             <Link href="/login" className="text-sm text-zinc-400 hover:text-zinc-200 transition-colors px-3 py-2">
@@ -95,7 +95,7 @@ export default function LandingPage() {
           </h1>
 
           <p className="text-xl text-zinc-400 max-w-2xl mx-auto mb-10 leading-relaxed">
-            Acadex is an AI-powered academic operating system that tells you what to study, answers questions from your own materials, and keeps you ahead of every deadline.
+            Syllo is an AI-powered academic operating system that tells you what to study, answers questions from your own materials, and keeps you ahead of every deadline.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -103,7 +103,7 @@ export default function LandingPage() {
               href="/signup"
               className="inline-flex items-center gap-2 px-8 py-4 bg-indigo-500 hover:bg-indigo-600 text-white font-semibold rounded-xl text-lg transition-all active:scale-[0.98]"
             >
-              Build My Acadex
+              Build My Syllo
               <ArrowRight size={18} />
             </Link>
             <Link
@@ -133,7 +133,7 @@ export default function LandingPage() {
               <div className="w-3 h-3 rounded-full bg-red-500/50" />
               <div className="w-3 h-3 rounded-full bg-amber-500/50" />
               <div className="w-3 h-3 rounded-full bg-emerald-500/50" />
-              <span className="ml-2 text-xs text-zinc-600">acadex.app/dashboard</span>
+              <span className="ml-2 text-xs text-zinc-600">syllo.app/dashboard</span>
             </div>
             <div className="p-8 grid grid-cols-3 gap-4">
               {/* Fake dashboard preview */}
@@ -224,13 +224,13 @@ export default function LandingPage() {
             Stop drowning in deadlines.
           </h2>
           <p className="text-zinc-400 mb-8 text-lg">
-            Join students who use Acadex to stay ahead of their coursework.
+            Join students who use Syllo to stay ahead of their coursework.
           </p>
           <Link
             href="/signup"
             className="inline-flex items-center gap-2 px-10 py-4 bg-indigo-500 hover:bg-indigo-600 text-white font-semibold rounded-xl text-lg transition-all"
           >
-            Build My Acadex
+            Build My Syllo
             <ArrowRight size={18} />
           </Link>
         </div>
@@ -243,7 +243,7 @@ export default function LandingPage() {
             <div className="w-6 h-6 bg-indigo-500 rounded flex items-center justify-center">
               <GraduationCap size={12} className="text-white" />
             </div>
-            <span className="text-sm font-medium text-zinc-400">Acadex</span>
+            <span className="text-sm font-medium text-zinc-400">Syllo</span>
           </div>
           <p className="text-xs text-zinc-600">Your academic operating system.</p>
         </div>

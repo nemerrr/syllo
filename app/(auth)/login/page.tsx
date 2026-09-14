@@ -38,7 +38,7 @@ export default function LoginPage() {
             <GraduationCap size={24} className="text-white" />
           </div>
           <h1 className="text-2xl font-bold text-zinc-100">Welcome back</h1>
-          <p className="text-zinc-500 text-sm mt-1">Sign in to your Acadex</p>
+          <p className="text-zinc-500 text-sm mt-1">Sign in to your Syllo</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
