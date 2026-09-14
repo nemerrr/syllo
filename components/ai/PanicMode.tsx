@@ -35,7 +35,11 @@ const SITUATIONS = [
   { id: 'missed_week', label: 'Missed a whole week of class', icon: '😱' },
 ]
 
-export default function PanicMode() {
+interface PanicModeProps {
+  compact?: boolean
+}
+
+export default function PanicMode({ compact }: PanicModeProps) {
   const [open, setOpen] = useState(false)
   const [selectedSituation, setSelectedSituation] = useState('')
   const [loading, setLoading] = useState(false)
@@ -87,13 +91,23 @@ export default function PanicMode() {
   return (
     <>
       {/* Panic Button */}
-      <button
-        onClick={() => setOpen(true)}
-        className="fixed bottom-24 right-6 lg:bottom-8 z-30 flex items-center gap-2 px-4 py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 hover:border-red-500/50 rounded-full text-red-400 text-sm font-medium transition-all duration-200 group"
-      >
-        <AlertTriangle size={14} className="group-hover:animate-pulse" />
-        <span>PANIC MODE</span>
-      </button>
+      {compact ? (
+        <button
+          onClick={() => setOpen(true)}
+          className="w-full flex items-center gap-2 px-3 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 hover:border-red-500/50 rounded-lg text-red-400 text-xs font-medium transition-all duration-200 group"
+        >
+          <AlertTriangle size={12} className="group-hover:animate-pulse shrink-0" />
+          <span>PANIC MODE</span>
+        </button>
+      ) : (
+        <button
+          onClick={() => setOpen(true)}
+          className="fixed bottom-24 right-6 lg:bottom-8 z-30 flex items-center gap-2 px-4 py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 hover:border-red-500/50 rounded-full text-red-400 text-sm font-medium transition-all duration-200 group"
+        >
+          <AlertTriangle size={14} className="group-hover:animate-pulse" />
+          <span>PANIC MODE</span>
+        </button>
+      )}
 
       <Dialog open={open} onOpenChange={(o) => { if (!o) reset(); setOpen(o) }}>
         <DialogContent className="max-w-lg">

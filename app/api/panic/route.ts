@@ -1,69 +1,38 @@
-import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { NextResponse } from 'next/server'
 import { claudeProvider } from '@/services/ai/claude'
+import { daysUntil } from '@/lib/utils'
 
-export async function POST(request: NextRequest) {
-  try {
-    const supabase = createServerSupabaseClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+export async function POST(req: Request) {
+  const supabase = createServerSupabaseClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const { situation } = await request.json()
+  const { situation, availableHours } = await req.json()
 
-    const [profileRes, coursesRes, assignmentsRes, examsRes] = await Promise.all([
-      supabase.from('student_profiles').select('*').eq('user_id', user.id).single(),
-      supabase.from('courses').select('*').eq('user_id', user.id).eq('is_active', true),
-      supabase.from('assignments').select('*, courses(name)').eq('user_id', user.id).neq('status', 'submitted'),
-      supabase.from('exams').select('*, courses(name)').eq('user_id', user.id).eq('status', 'upcoming'),
-    ])
+  const [profileRes, coursesRes, assignmentsRes, examsRes] = await Promise.all([
+    supabase.from('student_profiles').select('*').eq('user_id', user.id).single(),
+    supabase.from('courses').select('name').eq('user_id', user.id).eq('is_active', true),
+    supabase.from('assignments').select('*, courses(name)').eq('user_id', user.id).neq('status', 'submitted').order('due_date').limit(10),
+    supabase.from('exams').select('*, courses(name)').eq('user_id', user.id).eq('status', 'upcoming').order('exam_date').limit(10),
+  ])
 
-    const profile = profileRes.data
-    const courses = coursesRes.data || []
-    const assignments = assignmentsRes.data || []
-    const exams = examsRes.data || []
+  const assignments = assignmentsRes.data || []
+  const exams = examsRes.data || []
 
-    const now = new Date()
-    const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000)
+  const totalWorkHours = assignments.reduce((sum: number, a: { estimated_hours?: number }) => sum + (Number(a.estimated_hours) || 2), 0) +
+    exams.reduce((sum: number, e: { preparation_hours?: number }) => sum + (Number(e.preparation_hours) || 8), 0)
 
-    const situationText = `
-Student is in PANIC MODE. Situation: "${situation}"
-Current time: ${now.toLocaleString()}
-
-URGENT items (due in next 48h):
-${[
-  ...assignments.filter(a => new Date(a.due_date) <= tomorrow)
-    .map(a => `- ASSIGNMENT: "${a.title}" (${(a.courses as { name: string } | undefined)?.name}) due ${a.due_date}, ~${a.estimated_hours}h`),
-  ...exams.filter(e => new Date(e.exam_date) <= tomorrow)
-    .map(e => `- EXAM: "${e.title}" (${(e.courses as { name: string } | undefined)?.name}) at ${e.exam_date}, weight: ${e.weight}%`)
-].join('\n') || 'None immediately due'}
-
-ALL PENDING:
-${[
-  ...assignments.map(a => `- "${a.title}" due ${a.due_date} (${a.estimated_hours}h)`),
-  ...exams.map(e => `- EXAM: "${e.title}" at ${e.exam_date} (${e.preparation_hours}h prep)`)
-].join('\n') || 'Nothing found'}
+  const studentState = `
+Student: ${profileRes.data?.full_name || 'Student'}
+Available hours tonight: ${availableHours || 4}
+Total estimated work hours: ${totalWorkHours}
+Courses: ${coursesRes.data?.map((c: { name: string }) => c.name).join(', ')}
+Exams: ${exams.map((e: { courses: unknown; exam_date: string }) => `${(e.courses as { name: string } | null)?.name} in ${daysUntil(e.exam_date)} days`).join(', ') || 'none'}
+Assignments: ${assignments.map((a: { title: string; due_date: string; estimated_hours?: number }) => `${a.title} due in ${daysUntil(a.due_date)} days (${a.estimated_hours}h estimated)`).join(', ') || 'none'}
 `
 
-    const studentState = `
-Name: ${profile?.full_name || 'Student'}
-Major: ${profile?.major || 'Unknown'}
-Available hours per day: ${profile?.study_preferences?.daily_hours || 4}
-Active courses: ${courses.length}
-`
+  const plan = await claudeProvider.panicMode(situation, studentState)
 
-    const plan = await claudeProvider.panicMode(situationText, studentState)
-    return NextResponse.json(plan)
-  } catch (e) {
-    console.error('Panic mode error:', e)
-    return NextResponse.json({
-      assessment: 'Could not analyze situation. Please check your API keys.',
-      availableHours: 8,
-      workloadHours: 0,
-      canFinishEverything: false,
-      priorities: [],
-      droppedItems: [],
-      emergencySchedule: [],
-      recoveryMessage: 'Take a breath. Start with the most critical deadline first.'
-    })
-  }
+  return NextResponse.json(plan)
 }

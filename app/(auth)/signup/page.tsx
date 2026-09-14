@@ -44,7 +44,7 @@ export default function SignupPage() {
           <div className="w-12 h-12 bg-indigo-500 rounded-xl flex items-center justify-center mx-auto mb-4">
             <GraduationCap size={24} className="text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-zinc-100">Create your UniPilot</h1>
+          <h1 className="text-2xl font-bold text-zinc-100">Create your Acadex</h1>
           <p className="text-zinc-500 text-sm mt-1">Your academic OS starts here</p>
         </div>
 
@@ -67,7 +67,7 @@ export default function SignupPage() {
             <Input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" required minLength={8} />
           </div>
           <Button type="submit" className="w-full" size="lg" disabled={loading}>
-            {loading ? 'Creating...' : 'Build My UniPilot'}
+            {loading ? 'Creating...' : 'Build My Acadex'}
           </Button>
         </form>
 

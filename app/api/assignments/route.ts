@@ -1,49 +1,39 @@
-import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { NextResponse } from 'next/server'
 
-export async function GET(request: NextRequest) {
-  try {
-    const supabase = createServerSupabaseClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+export async function GET(req: Request) {
+  const supabase = createServerSupabaseClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const { searchParams } = new URL(request.url)
-    const courseId = searchParams.get('courseId')
+  const { searchParams } = new URL(req.url)
+  const courseId = searchParams.get('courseId')
 
-    let query = supabase
-      .from('assignments')
-      .select('*, courses(name, color)')
-      .eq('user_id', user.id)
-      .order('due_date')
+  let query = supabase
+    .from('assignments')
+    .select('*, courses(name, color, code)')
+    .eq('user_id', user.id)
+    .order('due_date')
 
-    if (courseId) {
-      query = query.eq('course_id', courseId)
-    }
+  if (courseId) query = query.eq('course_id', courseId)
 
-    const { data, error } = await query
-    if (error) throw error
-    return NextResponse.json(data)
-  } catch {
-    return NextResponse.json({ error: 'Failed to fetch assignments' }, { status: 500 })
-  }
+  const { data, error } = await query
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json(data)
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const supabase = createServerSupabaseClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+export async function POST(req: Request) {
+  const supabase = createServerSupabaseClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const body = await request.json()
-    const { data, error } = await supabase
-      .from('assignments')
-      .insert({ ...body, user_id: user.id })
-      .select()
-      .single()
+  const body = await req.json()
+  const { data, error } = await supabase
+    .from('assignments')
+    .insert({ ...body, user_id: user.id })
+    .select()
+    .single()
 
-    if (error) throw error
-    return NextResponse.json(data, { status: 201 })
-  } catch {
-    return NextResponse.json({ error: 'Failed to create assignment' }, { status: 500 })
-  }
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json(data)
 }

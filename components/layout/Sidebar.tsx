@@ -29,7 +29,7 @@ export default function Sidebar() {
             <GraduationCap size={15} className="text-white" />
           </div>
           <div>
-            <div className="text-sm font-bold text-zinc-100 tracking-tight">UniPilot</div>
+            <div className="text-sm font-bold text-zinc-100 tracking-tight">Acadex</div>
             <div className="text-[10px] text-zinc-500 tracking-wide uppercase">Academic OS</div>
           </div>
         </Link>

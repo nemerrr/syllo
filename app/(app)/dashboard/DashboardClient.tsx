@@ -1,368 +1,358 @@
 'use client'
 
 import { useState } from 'react'
-import { User } from '@supabase/supabase-js'
-import { Card, CardHeader, CardContent, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Progress } from '@/components/ui/progress'
-import { Brain, Zap, Clock, CalendarDays, BookOpen, CheckCircle2, AlertCircle, TrendingUp } from 'lucide-react'
-import { formatDate, daysUntil } from '@/lib/utils'
+import { formatDate, daysUntil, formatMinutes } from '@/lib/utils'
+import { BookOpen, Clock, AlertCircle, Zap, TrendingUp, Calendar, ChevronRight, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 
-interface DashboardClientProps {
-  user: User
-  profile: {
-    full_name?: string
-    university?: string
-    major?: string
-    year?: number
-    study_preferences?: { daily_hours?: number; session_length?: number }
-  } | null
-  courses: Array<{ id: string; name: string; code?: string; color: string; icon: string; difficulty: string; weekly_hours: number }>
-  assignments: Array<{ id: string; title: string; due_date: string; importance: string; status: string; courses?: { name: string; color: string } }>
-  exams: Array<{ id: string; title: string; exam_date: string; weight: number; courses?: { name: string; color: string } }>
-  sessions: Array<{ id: string; title: string; scheduled_start: string; scheduled_end: string; status: string; courses?: { name: string; color: string } }>
+interface Props {
+  user: { id: string; email?: string }
+  profile: { full_name?: string; university?: string; major?: string } | null
+  courses: Array<{ id: string; name: string; code?: string; color?: string; icon?: string; difficulty?: string; weekly_hours?: number }>
+  assignments: Array<{ id: string; title: string; due_date: string; importance?: string; status: string; courses?: { name?: string; color?: string } }>
+  exams: Array<{ id: string; title: string; exam_date: string; weight?: number; courses?: { name?: string; color?: string } }>
+  sessions: Array<{ id: string; title: string; scheduled_start: string; scheduled_end?: string; status: string; courses?: { name?: string; color?: string } }>
 }
 
 function getGreeting() {
-  const hour = new Date().getHours()
-  if (hour < 12) return 'Good morning'
-  if (hour < 18) return 'Good afternoon'
+  const h = new Date().getHours()
+  if (h < 12) return 'Good morning'
+  if (h < 17) return 'Good afternoon'
   return 'Good evening'
 }
 
-function getDaysLabel(days: number) {
-  if (days < 0) return 'Overdue'
-  if (days === 0) return 'Due today'
-  if (days === 1) return 'Tomorrow'
-  return `${days}d left`
-}
+export default function DashboardClient({ user, profile, courses, assignments, exams, sessions }: Props) {
+  const [loading, setLoading] = useState(false)
+  const [recommendation, setRecommendation] = useState<{
+    title: string
+    course: string
+    type: string
+    priorityScore: number
+    daysLeft: number
+    estimatedMinutes: number
+    label: string
+  } | null>(null)
+  const [reason, setReason] = useState('')
+  const [checkSteps, setCheckSteps] = useState<string[]>([])
 
-export default function DashboardClient({ user, profile, courses, assignments, exams, sessions }: DashboardClientProps) {
-  const [aiRecommendation, setAiRecommendation] = useState<string | null>(null)
-  const [aiLoading, setAiLoading] = useState(false)
-  const [aiSteps, setAiSteps] = useState<string[]>([])
+  const name = profile?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'Student'
 
-  const firstName = profile?.full_name?.split(' ')[0] || user.email?.split('@')[0] || 'Student'
-  const todaySessions = sessions.filter(s => {
-    const start = new Date(s.scheduled_start)
-    const today = new Date()
-    return start.toDateString() === today.toDateString()
-  })
-
-  const upcomingDeadlines = [
-    ...assignments.map(a => ({
-      id: a.id,
-      title: a.title,
-      type: 'assignment' as const,
-      date: a.due_date,
-      course: (a.courses as { name: string } | undefined)?.name || 'Unknown',
-      color: (a.courses as { color: string } | undefined)?.color || '#6366f1',
-      importance: a.importance,
+  const urgentItems = [
+    ...exams.filter(e => daysUntil(e.exam_date) <= 7).map(e => ({
+      type: 'exam', title: (e.courses?.name || 'Unknown') + ' Exam', subtitle: e.title, daysLeft: daysUntil(e.exam_date), color: e.courses?.color || '#6366f1',
     })),
-    ...exams.map(e => ({
-      id: e.id,
-      title: e.title,
-      type: 'exam' as const,
-      date: e.exam_date,
-      course: (e.courses as { name: string } | undefined)?.name || 'Unknown',
-      color: (e.courses as { color: string } | undefined)?.color || '#6366f1',
-      importance: 'high',
-    }))
-  ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()).slice(0, 8)
+    ...assignments.filter(a => daysUntil(a.due_date) <= 3).map(a => ({
+      type: 'assignment', title: a.title, subtitle: a.courses?.name || 'Unknown', daysLeft: daysUntil(a.due_date), color: a.courses?.color || '#6366f1',
+    })),
+  ].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 4)
 
-  async function handleWhatShouldIDo() {
-    setAiLoading(true)
-    setAiRecommendation(null)
-    setAiSteps([])
+  async function runAgent() {
+    setLoading(true)
+    setRecommendation(null)
+    setReason('')
+    const steps = ['Checking deadlines', 'Checking exams', 'Analyzing your progress', 'Checking weak topics', 'Building recommendation']
+    setCheckSteps([])
 
-    const steps = ['Analyzing your courses...', 'Checking deadlines...', 'Calculating priorities...', 'Generating recommendation...']
     for (let i = 0; i < steps.length; i++) {
-      await new Promise(r => setTimeout(r, 600))
-      setAiSteps(prev => [...prev, steps[i]])
+      await new Promise(r => setTimeout(r, 400))
+      setCheckSteps(prev => [...prev, steps[i]])
     }
 
     try {
       const res = await fetch('/api/ai/agent', { method: 'POST' })
       const data = await res.json()
-      setAiRecommendation(data.recommendation || 'No recommendation available.')
+      setRecommendation(data.recommendation)
+      setReason(data.reason || data.message || '')
     } catch {
-      setAiRecommendation('Unable to get recommendation. Please check your API keys.')
-    } finally {
-      setAiLoading(false)
+      setReason('Could not reach AI service. Try again.')
     }
+    setLoading(false)
   }
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="p-8 max-w-6xl">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-zinc-100">
-          {getGreeting()}, {firstName}
+        <h1 className="text-3xl font-bold text-zinc-100 tracking-tight">
+          {getGreeting()}, {name}.
         </h1>
-        <p className="text-zinc-500 text-sm mt-1">
-          {profile?.university ? `${profile.university} · ` : ''}{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+        <p className="text-zinc-500 mt-1">
+          {courses.length === 0
+            ? 'Start by adding your courses.'
+            : `You have ${courses.length} course${courses.length !== 1 ? 's' : ''} this semester.`}
         </p>
       </div>
 
-      {/* Stats Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <Card className="p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-indigo-500/10 rounded-lg flex items-center justify-center">
-              <BookOpen size={16} className="text-indigo-400" />
-            </div>
-            <div>
-              <div className="text-xl font-bold text-zinc-100">{courses.length}</div>
-              <div className="text-xs text-zinc-500">Active courses</div>
-            </div>
-          </div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-amber-500/10 rounded-lg flex items-center justify-center">
-              <AlertCircle size={16} className="text-amber-400" />
-            </div>
-            <div>
-              <div className="text-xl font-bold text-zinc-100">{assignments.length}</div>
-              <div className="text-xs text-zinc-500">Pending tasks</div>
-            </div>
-          </div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-red-500/10 rounded-lg flex items-center justify-center">
-              <CalendarDays size={16} className="text-red-400" />
-            </div>
-            <div>
-              <div className="text-xl font-bold text-zinc-100">{exams.length}</div>
-              <div className="text-xs text-zinc-500">Upcoming exams</div>
-            </div>
-          </div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-emerald-500/10 rounded-lg flex items-center justify-center">
-              <Clock size={16} className="text-emerald-400" />
-            </div>
-            <div>
-              <div className="text-xl font-bold text-zinc-100">{todaySessions.length}</div>
-              <div className="text-xs text-zinc-500">Sessions today</div>
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left column */}
         <div className="lg:col-span-2 space-y-6">
-          {/* What Should I Do Now */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 bg-indigo-500 rounded-lg flex items-center justify-center">
-                  <Brain size={14} className="text-white" />
-                </div>
-                <CardTitle>What should I do now?</CardTitle>
+          {/* WHAT SHOULD I DO NOW */}
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+            <div className="px-6 pt-6 pb-4 border-b border-zinc-800/50">
+              <div className="flex items-center gap-2 mb-1">
+                <Zap size={16} className="text-indigo-400" />
+                <span className="text-xs font-semibold text-indigo-400 uppercase tracking-wider">AI Priority Engine</span>
               </div>
-            </CardHeader>
-            <CardContent>
-              {!aiRecommendation && !aiLoading && (
+              <h2 className="text-lg font-bold text-zinc-100">What should I do now?</h2>
+            </div>
+
+            <div className="p-6">
+              {!loading && !recommendation && !reason && (
                 <div className="text-center py-6">
-                  <p className="text-zinc-400 text-sm mb-4">
-                    Let AI analyze your deadlines, priorities, and energy to tell you exactly what to work on.
-                  </p>
-                  <Button onClick={handleWhatShouldIDo} className="gap-2">
-                    <Zap size={14} />
-                    Analyze My Day
-                  </Button>
+                  <p className="text-zinc-500 text-sm mb-6">Acadex will analyze your deadlines, exams, and progress to tell you exactly what needs your attention.</p>
+                  <button
+                    onClick={runAgent}
+                    className="bg-indigo-500 hover:bg-indigo-600 text-white px-8 py-3 rounded-xl font-semibold text-sm transition-all duration-150 active:scale-[0.98]"
+                  >
+                    Analyze My Academic State
+                  </button>
                 </div>
               )}
 
-              {aiLoading && (
+              {loading && (
                 <div className="py-4 space-y-2">
-                  {aiSteps.map((step, i) => (
-                    <div key={i} className="flex items-center gap-2 text-sm">
-                      <CheckCircle2 size={14} className="text-indigo-400" />
+                  {checkSteps.map((step, i) => (
+                    <div key={i} className="flex items-center gap-3 text-sm">
+                      <div className="w-4 h-4 rounded-full bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center">
+                        <div className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                      </div>
                       <span className="text-zinc-400">{step}</span>
                     </div>
                   ))}
-                  {aiSteps.length < 4 && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <div className="w-3.5 h-3.5 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
-                      <span className="text-zinc-500">Thinking...</span>
+                  {checkSteps.length < 5 && (
+                    <div className="flex items-center gap-3 text-sm">
+                      <Loader2 size={16} className="text-indigo-400 animate-spin" />
+                      <span className="text-zinc-500">Processing...</span>
                     </div>
                   )}
                 </div>
               )}
 
-              {aiRecommendation && (
+              {!loading && recommendation && (
                 <div>
-                  <div className="bg-indigo-500/5 border border-indigo-500/20 rounded-xl p-4 text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap">
-                    {aiRecommendation}
-                  </div>
-                  <Button variant="ghost" size="sm" onClick={handleWhatShouldIDo} className="mt-3">
-                    Refresh analysis
-                  </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Upcoming Deadlines */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Upcoming Deadlines</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {upcomingDeadlines.length === 0 ? (
-                <div className="text-center py-8">
-                  <CheckCircle2 size={32} className="text-emerald-400 mx-auto mb-2" />
-                  <p className="text-zinc-400 text-sm">No upcoming deadlines. You&apos;re all clear!</p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {upcomingDeadlines.map(item => {
-                    const days = daysUntil(item.date)
-                    return (
-                      <div key={item.id} className="flex items-center gap-3 p-3 rounded-lg hover:bg-zinc-800/50 transition-colors">
-                        <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium text-zinc-200 truncate">{item.title}</div>
-                          <div className="text-xs text-zinc-500">{item.course} · {formatDate(item.date)}</div>
-                        </div>
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                          <Badge variant={item.type === 'exam' ? 'danger' : 'default'}>
-                            {item.type}
-                          </Badge>
-                          <span className={`text-xs font-medium ${days <= 2 ? 'text-red-400' : days <= 5 ? 'text-amber-400' : 'text-zinc-400'}`}>
-                            {getDaysLabel(days)}
-                          </span>
-                        </div>
+                  <div className="bg-indigo-500/5 border border-indigo-500/20 rounded-xl p-5 mb-4">
+                    <div className="flex items-start justify-between mb-3">
+                      <div>
+                        <div className="text-xs font-semibold text-indigo-400 uppercase tracking-wider mb-1">{recommendation.type === 'exam' ? 'Exam Prep' : 'Assignment'}</div>
+                        <div className="text-xl font-bold text-zinc-100">{recommendation.title}</div>
+                        <div className="text-sm text-zinc-400 mt-0.5">{recommendation.course}</div>
                       </div>
-                    )
-                  })}
+                      <div className="text-right">
+                        <div className="text-2xl font-bold text-indigo-400">{recommendation.priorityScore}</div>
+                        <div className="text-xs text-zinc-500">priority score</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4 text-sm">
+                      <span className="flex items-center gap-1.5 text-zinc-400"><Clock size={13} /> {formatMinutes(recommendation.estimatedMinutes)}</span>
+                      <span className="flex items-center gap-1.5 text-zinc-400"><Calendar size={13} /> {recommendation.daysLeft} day{recommendation.daysLeft !== 1 ? 's' : ''} left</span>
+                    </div>
+                  </div>
+
+                  {reason && (
+                    <div className="text-sm text-zinc-400 leading-relaxed mb-4 border-l-2 border-zinc-700 pl-4">
+                      {reason.slice(0, 300)}{reason.length > 300 ? '...' : ''}
+                    </div>
+                  )}
+
+                  <div className="flex gap-3">
+                    <Link href="/planner" className="flex-1 bg-indigo-500 hover:bg-indigo-600 text-white py-2.5 rounded-lg font-semibold text-sm text-center transition-colors">
+                      Start Session
+                    </Link>
+                    <button onClick={runAgent} className="px-4 py-2.5 border border-zinc-700 text-zinc-400 hover:text-zinc-200 rounded-lg text-sm transition-colors">
+                      Refresh
+                    </button>
+                  </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
+
+              {!loading && !recommendation && reason && (
+                <div className="text-center py-4">
+                  <p className="text-zinc-400 text-sm mb-4">{reason}</p>
+                  <button onClick={runAgent} className="text-indigo-400 hover:text-indigo-300 text-sm font-medium">Try again</button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Today's schedule */}
+          {sessions.length > 0 && (
+            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+              <div className="px-6 py-4 border-b border-zinc-800/50 flex items-center justify-between">
+                <h3 className="font-semibold text-zinc-100 text-sm">Today&apos;s Schedule</h3>
+                <Link href="/calendar" className="text-xs text-indigo-400 hover:text-indigo-300">View all</Link>
+              </div>
+              <div className="divide-y divide-zinc-800/50">
+                {sessions.map(session => (
+                  <div key={session.id} className="px-6 py-4 flex items-center gap-4">
+                    <div className="text-xs text-zinc-500 w-12 shrink-0">
+                      {new Date(session.scheduled_start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </div>
+                    <div className="w-1 h-8 rounded-full shrink-0" style={{ background: session.courses?.color || '#6366f1' }} />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium text-zinc-200 truncate">{session.title}</div>
+                      <div className="text-xs text-zinc-500">{session.courses?.name}</div>
+                    </div>
+                    <div className={`text-xs px-2 py-1 rounded-md font-medium ${
+                      session.status === 'completed' ? 'bg-emerald-500/10 text-emerald-400' :
+                      session.status === 'in_progress' ? 'bg-indigo-500/10 text-indigo-400' :
+                      'bg-zinc-800 text-zinc-500'
+                    }`}>
+                      {session.status}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Courses grid */}
+          {courses.length > 0 && (
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-zinc-100 text-sm">My Courses</h3>
+                <Link href="/courses" className="text-xs text-indigo-400 hover:text-indigo-300">Manage</Link>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {courses.slice(0, 4).map(course => (
+                  <Link key={course.id} href={`/courses/${course.id}`} className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 hover:border-zinc-700 transition-colors group">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="w-2.5 h-2.5 rounded-full mt-1" style={{ background: course.color || '#6366f1' }} />
+                      <ChevronRight size={14} className="text-zinc-600 group-hover:text-zinc-400 transition-colors" />
+                    </div>
+                    <div className="text-sm font-semibold text-zinc-200 leading-snug">{course.name}</div>
+                    <div className="text-xs text-zinc-500 mt-0.5">{course.code}</div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {courses.length === 0 && (
+            <div className="bg-zinc-900 border border-zinc-800 border-dashed rounded-2xl p-10 text-center">
+              <BookOpen size={32} className="text-zinc-700 mx-auto mb-3" />
+              <div className="text-zinc-400 font-medium mb-1">No courses yet</div>
+              <div className="text-zinc-600 text-sm mb-4">Add your courses to get started</div>
+              <Link href="/courses" className="bg-indigo-500 hover:bg-indigo-600 text-white px-5 py-2 rounded-lg text-sm font-medium transition-colors">
+                Add Your First Course
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* Right column */}
         <div className="space-y-6">
-          {/* Today's Schedule */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Today&apos;s Schedule</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {todaySessions.length === 0 ? (
-                <div className="text-center py-6">
-                  <CalendarDays size={28} className="text-zinc-600 mx-auto mb-2" />
-                  <p className="text-zinc-500 text-sm">No sessions planned today</p>
-                  <Link href="/planner">
-                    <Button variant="ghost" size="sm" className="mt-2">Plan your day</Button>
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {todaySessions.map(session => {
-                    const start = new Date(session.scheduled_start)
-                    const end = new Date(session.scheduled_end)
-                    return (
-                      <div key={session.id} className="flex items-start gap-3 p-2.5 rounded-lg bg-zinc-800/30">
-                        <div className="w-1.5 h-full min-h-[40px] rounded-full flex-shrink-0" style={{ backgroundColor: (session.courses as { color: string } | undefined)?.color || '#6366f1' }} />
-                        <div>
-                          <div className="text-sm font-medium text-zinc-200">{session.title}</div>
-                          <div className="text-xs text-zinc-500">
-                            {start.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} — {end.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
-                          </div>
-                        </div>
+          {/* Urgent items */}
+          {urgentItems.length > 0 && (
+            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+              <div className="px-5 py-4 border-b border-zinc-800/50 flex items-center gap-2">
+                <AlertCircle size={14} className="text-amber-400" />
+                <h3 className="font-semibold text-zinc-100 text-sm">Urgent</h3>
+              </div>
+              <div className="divide-y divide-zinc-800/50">
+                {urgentItems.map((item, i) => (
+                  <div key={i} className="px-5 py-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-medium text-zinc-200 leading-snug">{item.title}</div>
+                        <div className="text-xs text-zinc-500 mt-0.5">{item.subtitle}</div>
                       </div>
-                    )
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Courses */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Your Courses</CardTitle>
-                <Link href="/courses">
-                  <Button variant="ghost" size="sm">View all</Button>
-                </Link>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {courses.length === 0 ? (
-                <div className="text-center py-6">
-                  <BookOpen size={28} className="text-zinc-600 mx-auto mb-2" />
-                  <p className="text-zinc-500 text-sm">No courses yet</p>
-                  <Link href="/courses">
-                    <Button variant="ghost" size="sm" className="mt-2">Add a course</Button>
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {courses.slice(0, 5).map(course => (
-                    <Link key={course.id} href={`/courses/${course.id}`}>
-                      <div className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-zinc-800/50 transition-colors cursor-pointer">
-                        <div className="w-8 h-8 rounded-lg flex items-center justify-center text-sm flex-shrink-0" style={{ backgroundColor: course.color + '20', border: `1px solid ${course.color}40` }}>
-                          {course.icon}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium text-zinc-200 truncate">{course.name}</div>
-                          <div className="text-xs text-zinc-500">{course.weekly_hours}h/week</div>
-                        </div>
-                        <Badge variant={course.difficulty === 'hard' ? 'danger' : course.difficulty === 'medium' ? 'warning' : 'success'}>
-                          {course.difficulty}
-                        </Badge>
+                      <div className={`shrink-0 text-xs font-bold px-2 py-1 rounded-md ${
+                        item.daysLeft <= 1 ? 'bg-red-500/10 text-red-400' :
+                        item.daysLeft <= 3 ? 'bg-amber-500/10 text-amber-400' :
+                        'bg-zinc-800 text-zinc-400'
+                      }`}>
+                        {item.daysLeft === 0 ? 'TODAY' : item.daysLeft === 1 ? 'TOMORROW' : `${item.daysLeft}d`}
                       </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
-          {/* Progress overview */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <TrendingUp size={16} className="text-indigo-400" />
-                <CardTitle>Quick Stats</CardTitle>
+          {/* Upcoming deadlines list */}
+          {(assignments.length > 0 || exams.length > 0) && (
+            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+              <div className="px-5 py-4 border-b border-zinc-800/50">
+                <h3 className="font-semibold text-zinc-100 text-sm">Upcoming Deadlines</h3>
               </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div>
-                  <div className="flex justify-between text-xs mb-1.5">
-                    <span className="text-zinc-400">Assignments due soon</span>
-                    <span className="text-zinc-300">{assignments.filter(a => daysUntil(a.due_date) <= 7).length}</span>
-                  </div>
-                  <Progress value={Math.min(100, assignments.filter(a => daysUntil(a.due_date) <= 7).length * 20)} indicatorClassName="bg-amber-500" />
-                </div>
-                <div>
-                  <div className="flex justify-between text-xs mb-1.5">
-                    <span className="text-zinc-400">Exams this month</span>
-                    <span className="text-zinc-300">{exams.filter(e => daysUntil(e.exam_date) <= 30).length}</span>
-                  </div>
-                  <Progress value={Math.min(100, exams.filter(e => daysUntil(e.exam_date) <= 30).length * 25)} indicatorClassName="bg-red-500" />
-                </div>
-                <div>
-                  <div className="flex justify-between text-xs mb-1.5">
-                    <span className="text-zinc-400">Sessions this week</span>
-                    <span className="text-zinc-300">{sessions.filter(s => daysUntil(s.scheduled_start) <= 7).length}</span>
-                  </div>
-                  <Progress value={Math.min(100, sessions.filter(s => daysUntil(s.scheduled_start) <= 7).length * 15)} indicatorClassName="bg-emerald-500" />
-                </div>
+              <div className="divide-y divide-zinc-800/50">
+                {[
+                  ...assignments.slice(0, 3).map(a => ({
+                    title: a.title,
+                    course: a.courses?.name || '',
+                    date: a.due_date,
+                    type: 'assignment',
+                    color: a.courses?.color || '#6366f1',
+                  })),
+                  ...exams.slice(0, 2).map(e => ({
+                    title: e.title,
+                    course: e.courses?.name || '',
+                    date: e.exam_date,
+                    type: 'exam',
+                    color: e.courses?.color || '#6366f1',
+                  })),
+                ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()).slice(0, 5).map((item, i) => {
+                  const days = daysUntil(item.date)
+                  return (
+                    <div key={i} className="px-5 py-3 flex items-center gap-3">
+                      <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: item.color }} />
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs font-medium text-zinc-300 truncate">{item.title}</div>
+                        <div className="text-xs text-zinc-600">{item.course}</div>
+                      </div>
+                      <div className={`text-xs font-medium shrink-0 ${days <= 2 ? 'text-red-400' : days <= 5 ? 'text-amber-400' : 'text-zinc-500'}`}>
+                        {formatDate(item.date)}
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          )}
+
+          {/* Quick stats */}
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+            <h3 className="font-semibold text-zinc-100 text-sm mb-4">This Semester</h3>
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-xs text-zinc-500">Courses</span>
+                <span className="text-sm font-semibold text-zinc-200">{courses.length}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-xs text-zinc-500">Assignments</span>
+                <span className="text-sm font-semibold text-zinc-200">{assignments.length} pending</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-xs text-zinc-500">Exams</span>
+                <span className="text-sm font-semibold text-zinc-200">{exams.length} upcoming</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Quick actions */}
+          <div className="space-y-2">
+            <Link href="/ai" className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-xl px-4 py-3.5 transition-colors group">
+              <div className="w-7 h-7 bg-indigo-500/10 rounded-lg flex items-center justify-center">
+                <TrendingUp size={14} className="text-indigo-400" />
+              </div>
+              <div>
+                <div className="text-sm font-medium text-zinc-200">AI Tutor</div>
+                <div className="text-xs text-zinc-600">Ask anything</div>
+              </div>
+              <ChevronRight size={14} className="text-zinc-600 ml-auto group-hover:text-zinc-400" />
+            </Link>
+            <Link href="/planner" className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-xl px-4 py-3.5 transition-colors group">
+              <div className="w-7 h-7 bg-emerald-500/10 rounded-lg flex items-center justify-center">
+                <Zap size={14} className="text-emerald-400" />
+              </div>
+              <div>
+                <div className="text-sm font-medium text-zinc-200">Study Planner</div>
+                <div className="text-xs text-zinc-600">Plan your sessions</div>
+              </div>
+              <ChevronRight size={14} className="text-zinc-600 ml-auto group-hover:text-zinc-400" />
+            </Link>
+          </div>
         </div>
       </div>
     </div>
