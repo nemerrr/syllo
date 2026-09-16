@@ -42,6 +42,7 @@ export default function ToolsPage() {
   const [quizDone, setQuizDone] = useState(false)
   const [quizCount, setQuizCount] = useState(5)
   const [quizError, setQuizError] = useState('')
+  const [quizTopicResults, setQuizTopicResults] = useState<Record<string, { correct: number; total: number }>>({})
 
   // Assignment helper state
   const [assignmentMessages, setAssignmentMessages] = useState<{ role: string; content: string }[]>([])
@@ -127,6 +128,7 @@ export default function ToolsPage() {
     setQuizScore(0)
     setQuizDone(false)
     setQuizError('')
+    setQuizTopicResults({})
     try {
       const res = await fetch('/api/ai/quiz', {
         method: 'POST',
@@ -150,11 +152,26 @@ export default function ToolsPage() {
     setQuizAnswer(answer)
     setQuizAnswered(true)
     const correct = quizQuestions[quizIndex]?.correct_answer
-    if (answer === correct) setQuizScore(s => s + 1)
+    const isCorrect = answer === correct
+    if (isCorrect) setQuizScore(s => s + 1)
+
+    const currentQ = quizQuestions[quizIndex]
+    const topic = currentQ?.topic || 'General'
+    setQuizTopicResults(prev => ({
+      ...prev,
+      [topic]: {
+        correct: (prev[topic]?.correct || 0) + (isCorrect ? 1 : 0),
+        total: (prev[topic]?.total || 0) + 1,
+      },
+    }))
   }
 
   function nextQuestion() {
     if (quizIndex + 1 >= quizQuestions.length) {
+      // Calculate final score including current answer
+      const finalScore = quizScore
+      const finalTotal = quizQuestions.length
+      saveQuizAttemptFn(finalScore, finalTotal, quizTopicResults)
       setQuizDone(true)
     } else {
       setQuizIndex(i => i + 1)
@@ -171,6 +188,25 @@ export default function ToolsPage() {
     setQuizScore(0)
     setQuizDone(false)
     setQuizError('')
+    setQuizTopicResults({})
+  }
+
+  async function saveQuizAttemptFn(
+    finalScore: number,
+    finalTotal: number,
+    topicResults: Record<string, { correct: number; total: number }>
+  ) {
+    await fetch('/api/quiz-attempts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        course_id: selectedCourse,
+        score: finalTotal > 0 ? Math.round((finalScore / finalTotal) * 100) : 0,
+        correct_count: finalScore,
+        total_count: finalTotal,
+        topic_scores: topicResults,
+      }),
+    }).catch(() => {}) // silent fail — don't break UI
   }
 
   async function sendAssignmentMessage(e: React.FormEvent) {

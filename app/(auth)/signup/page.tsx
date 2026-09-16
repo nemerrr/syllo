@@ -49,7 +49,7 @@ export default function SignupPage() {
         body: JSON.stringify({ email, name }),
       }).catch(() => {})
     }
-    router.push('/dashboard')
+    router.push('/onboarding')
     router.refresh()
     setLoading(false)
   }

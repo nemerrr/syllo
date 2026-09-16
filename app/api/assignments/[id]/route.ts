@@ -7,9 +7,33 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const body = await req.json()
+
+  const STATUS_VALUES = ['not_started', 'in_progress', 'submitted', 'ready'] as const
+  const IMPORTANCE_VALUES = ['low', 'medium', 'high', 'critical'] as const
+
+  // Whitelist allowed fields — never spread raw body into DB
+  const payload: Record<string, unknown> = {}
+
+  if (body.title !== undefined) payload.title = String(body.title).slice(0, 500)
+  if (body.description !== undefined) payload.description = String(body.description).slice(0, 5000)
+  if (body.status !== undefined) {
+    if (!STATUS_VALUES.includes(body.status)) {
+      return NextResponse.json({ error: `status must be one of: ${STATUS_VALUES.join(', ')}` }, { status: 400 })
+    }
+    payload.status = body.status
+  }
+  if (body.due_date !== undefined) payload.due_date = body.due_date
+  if (body.estimated_hours !== undefined) payload.estimated_hours = Number(body.estimated_hours)
+  if (body.importance !== undefined) {
+    if (!IMPORTANCE_VALUES.includes(body.importance)) {
+      return NextResponse.json({ error: `importance must be one of: ${IMPORTANCE_VALUES.join(', ')}` }, { status: 400 })
+    }
+    payload.importance = body.importance
+  }
+
   const { data, error } = await supabase
     .from('assignments')
-    .update(body)
+    .update(payload)
     .eq('id', params.id)
     .eq('user_id', user.id)
     .select()

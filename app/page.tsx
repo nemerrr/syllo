@@ -33,17 +33,19 @@ export default function LandingPage() {
       </header>
 
       {/* ── HERO ── */}
-      <section className="relative pt-36 pb-24 px-5">
-        <div className="max-w-4xl mx-auto text-center">
+      <section className="relative pt-32 pb-20 px-5">
+        <div className="max-w-3xl mx-auto text-center">
 
-          {/* Badge — product, not pricing */}
-          <div className="inline-flex items-center gap-2 bg-white/[0.05] border border-white/10 rounded-full px-4 py-1.5 text-xs font-semibold mb-8 text-white/50 tracking-wide">
-            <Sparkles size={11} className="text-indigo-400" />
-            AI-powered Academic OS for serious students
+          {/* S Logo mark — prominent, like the CTA section */}
+          <div className="flex justify-center mb-8">
+            <div className="relative">
+              <div className="absolute inset-0 bg-indigo-500/30 blur-2xl rounded-3xl scale-110" />
+              <SylloMark size={72} />
+            </div>
           </div>
 
           {/* Headline */}
-          <h1 className="text-5xl sm:text-6xl lg:text-[72px] font-black leading-[1.02] tracking-tighter mb-6">
+          <h1 className="text-5xl sm:text-6xl lg:text-[70px] font-black leading-[1.04] tracking-tighter mb-5">
             Stop guessing.
             <br />
             <span className="bg-gradient-to-r from-indigo-400 via-violet-400 to-indigo-300 bg-clip-text text-transparent">
@@ -51,40 +53,29 @@ export default function LandingPage() {
             </span>
           </h1>
 
-          <p className="text-lg sm:text-xl text-white/50 leading-relaxed max-w-2xl mx-auto mb-10">
+          <p className="text-base sm:text-lg text-white/45 leading-relaxed max-w-xl mx-auto mb-10">
             Syllo reads your syllabi, tracks your deadlines, and tells you
-            <strong className="text-white/80"> exactly what to study right now</strong> — powered by AI.
+            <strong className="text-white/75 font-semibold"> exactly what to study right now</strong> — powered by AI.
           </p>
 
-          {/* CTA buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6">
+          {/* Single primary CTA */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-5">
             <Link
               href="/signup"
-              className="w-full sm:w-auto group flex items-center justify-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white px-8 py-4 rounded-xl font-bold text-base transition-all shadow-2xl shadow-indigo-500/30 hover:shadow-indigo-500/50"
+              className="w-full sm:w-auto group flex items-center justify-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white px-9 py-4 rounded-2xl font-bold text-base transition-all shadow-2xl shadow-indigo-500/30 hover:shadow-indigo-500/50 hover:-translate-y-0.5"
             >
-              Start free — 7 days on us
+              Get started free
               <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
             </Link>
             <Link
               href="/login"
-              className="w-full sm:w-auto border border-white/10 text-white/50 hover:border-white/20 hover:text-white/80 px-8 py-4 rounded-xl font-semibold text-base transition-all"
+              className="w-full sm:w-auto text-white/45 hover:text-white/75 px-6 py-4 font-medium text-base transition-colors"
             >
-              Sign in
+              Sign in →
             </Link>
           </div>
 
-          {/* One-liner trust signal */}
-          <p className="text-sm text-white/25 mb-10">No credit card required · Cancel anytime</p>
-
-          {/* Social proof */}
-          <div className="flex items-center justify-center gap-1.5 text-sm text-white/30">
-            <div className="flex -space-x-2">
-              {['#6366f1','#8b5cf6','#ec4899','#f59e0b','#10b981'].map((c, i) => (
-                <div key={i} className="w-7 h-7 rounded-full border-2 border-[#030305]" style={{ background: c }} />
-              ))}
-            </div>
-            <span className="ml-2">Trusted by <strong className="text-white/60">1,200+</strong> students worldwide</span>
-          </div>
+          <p className="text-xs text-white/20">7 days free · No credit card · Cancel anytime</p>
         </div>
       </section>
 

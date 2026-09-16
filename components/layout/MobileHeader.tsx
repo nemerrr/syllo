@@ -67,12 +67,14 @@ export default function MobileHeader() {
 
       {/* Avatar → Settings */}
       <motion.div
-        whileTap={{ scale: 0.9 }}
+        whileTap={{ scale: 0.88 }}
         transition={{ type: 'spring', bounce: 0, duration: 0.2 }}
-        className="ml-auto"
+        className="ml-auto -mr-1"
       >
-        <Link href="/settings" className="w-8 h-8 bg-indigo-500 rounded-full flex items-center justify-center shadow shadow-indigo-500/30">
-          <span className="text-xs font-black text-white">{initials}</span>
+        <Link href="/settings" className="flex items-center justify-center w-11 h-11 rounded-full">
+          <div className="w-9 h-9 bg-indigo-500 rounded-full flex items-center justify-center shadow shadow-indigo-500/30">
+            <span className="text-xs font-black text-white">{initials}</span>
+          </div>
         </Link>
       </motion.div>
     </header>

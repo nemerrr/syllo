@@ -10,104 +10,79 @@ export default function Image() {
     (
       <div
         style={{
-          background: '#09090b',
+          background: '#04040a',
           width: '100%',
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          fontFamily: 'sans-serif',
+          fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif',
           position: 'relative',
+          overflow: 'hidden',
         }}
       >
-        {/* Top glow */}
         <div style={{
-          position: 'absolute',
-          top: -80,
-          left: 300,
-          width: 600,
-          height: 400,
-          borderRadius: '50%',
-          background: 'rgba(99,102,241,0.25)',
+          position: 'absolute', top: -120, left: 100,
+          width: 700, height: 700, borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(99,102,241,0.22) 0%, transparent 70%)',
           display: 'flex',
         }} />
-        {/* Bottom glow */}
         <div style={{
-          position: 'absolute',
-          bottom: -80,
-          right: 200,
-          width: 400,
-          height: 400,
-          borderRadius: '50%',
-          background: 'rgba(139,92,246,0.15)',
+          position: 'absolute', bottom: -100, right: 80,
+          width: 500, height: 500, borderRadius: '50%',
+          background: 'radial-gradient(circle, rgba(139,92,246,0.18) 0%, transparent 70%)',
           display: 'flex',
         }} />
 
-        {/* Logo + wordmark */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 48 }}>
+        <div style={{
+          width: 96, height: 96,
+          background: 'linear-gradient(145deg, #6f74f2 0%, #5254e0 100%)',
+          borderRadius: 24,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginBottom: 32,
+          boxShadow: '0 8px 40px rgba(99,102,241,0.5)',
+          position: 'relative',
+        }}>
           <div style={{
-            width: 80,
-            height: 80,
-            background: '#6366f1',
-            borderRadius: 20,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <svg width="44" height="44" viewBox="0 0 32 32" fill="none">
-              <path d="M8 20L16 8L24 20" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M11 17h10" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
-              <circle cx="16" cy="25" r="2.5" fill="white"/>
-            </svg>
-          </div>
-          <span style={{ fontSize: 52, fontWeight: 900, color: '#ffffff', letterSpacing: '-2px' }}>
-            Syllo
-          </span>
+            position: 'absolute', top: 0, left: 0, right: 0, height: 48,
+            background: 'linear-gradient(180deg, rgba(255,255,255,0.1) 0%, transparent 100%)',
+            borderRadius: '24px 24px 0 0', display: 'flex',
+          }} />
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none">
+            <path d="M17 8C17 6.1 14.8 5 12 5C9.2 5 7 6.5 7 9C7 11.5 9.5 12.2 12 12.8C14.5 13.4 17 14.2 17 16.8C17 19.4 14.8 20.5 12 20.5C9.2 20.5 7 19 7 17.2"
+              stroke="white" strokeWidth="2.3" strokeLinecap="round" fill="none" />
+          </svg>
         </div>
 
-        {/* Headline */}
-        <div style={{
-          fontSize: 64,
-          fontWeight: 900,
-          color: '#ffffff',
-          textAlign: 'center',
-          lineHeight: 1.1,
-          letterSpacing: '-2px',
-          maxWidth: 880,
-          marginBottom: 20,
-        }}>
-          Your Academic OS
+        <div style={{ fontSize: 20, fontWeight: 700, color: 'rgba(255,255,255,0.28)', letterSpacing: '0.35em', textTransform: 'uppercase', marginBottom: 22 }}>
+          Syllo · Academic OS
         </div>
 
-        {/* Subtitle */}
-        <div style={{
-          fontSize: 26,
-          color: '#71717a',
-          textAlign: 'center',
-          maxWidth: 620,
-          lineHeight: 1.5,
-          marginBottom: 52,
-        }}>
-          AI-powered study plans, deadlines &amp; tutor — all in one place.
+        <div style={{ fontSize: 76, fontWeight: 900, color: '#ffffff', textAlign: 'center', lineHeight: 1.05, letterSpacing: '-3px', maxWidth: 900, marginBottom: 10 }}>
+          Stop guessing.
+        </div>
+        <div style={{ fontSize: 76, fontWeight: 900, color: '#818cf8', textAlign: 'center', lineHeight: 1.05, letterSpacing: '-3px', maxWidth: 900, marginBottom: 28 }}>
+          Start achieving.
         </div>
 
-        {/* Pills */}
-        <div style={{ display: 'flex', gap: 14 }}>
-          {['AI Tutor', 'Smart Planner', 'Panic Mode'].map(f => (
+        <div style={{ fontSize: 22, color: 'rgba(255,255,255,0.36)', textAlign: 'center', maxWidth: 560, lineHeight: 1.6, marginBottom: 44 }}>
+          AI tutor, smart deadlines &amp; study plans for university students.
+        </div>
+
+        <div style={{ display: 'flex', gap: 12 }}>
+          {['AI Tutor', 'Smart Planner', 'Quiz Generator', 'Panic Mode'].map(f => (
             <div key={f} style={{
-              background: 'rgba(99,102,241,0.15)',
-              border: '1.5px solid rgba(99,102,241,0.4)',
-              borderRadius: 999,
-              padding: '12px 24px',
-              fontSize: 18,
-              color: '#a5b4fc',
-              fontWeight: 700,
-              display: 'flex',
-            }}>
-              {f}
-            </div>
+              background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.35)',
+              borderRadius: 999, padding: '10px 22px', fontSize: 16, color: '#a5b4fc', fontWeight: 600, display: 'flex',
+            }}>{f}</div>
           ))}
+        </div>
+
+        <div style={{ position: 'absolute', bottom: 28, fontSize: 15, color: 'rgba(255,255,255,0.15)', fontWeight: 500, display: 'flex' }}>
+          syllolb.vercel.app
         </div>
       </div>
     ),
