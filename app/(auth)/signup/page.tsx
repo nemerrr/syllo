@@ -12,23 +12,32 @@ export default function SignupPage() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [needsConfirm, setNeedsConfirm] = useState(false)
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
     setError('')
     const supabase = createClient()
-    const { data, error: signupError } = await supabase.auth.signUp({ email, password })
+    const { data, error: signupError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: `${window.location.origin}/dashboard` }
+    })
     if (signupError) {
       setError(signupError.message)
       setLoading(false)
       return
     }
+    // If session is null, email confirmation is required
+    if (!data.session) {
+      setNeedsConfirm(true)
+      setLoading(false)
+      return
+    }
+    // Session available — save profile and go to dashboard
     if (data.user) {
-      await supabase.from('student_profiles').upsert({
-        user_id: data.user.id,
-        full_name: name,
-      })
+      await supabase.from('student_profiles').upsert({ user_id: data.user.id, full_name: name })
     }
     router.push('/dashboard')
     router.refresh()
@@ -54,6 +63,26 @@ export default function SignupPage() {
       <div className="relative w-full max-w-sm">
         <div className="absolute inset-0 bg-indigo-500/5 blur-2xl rounded-3xl" />
         <div className="relative bg-white/[0.04] border border-white/10 rounded-2xl p-8 backdrop-blur-sm">
+
+          {needsConfirm ? (
+            <div className="text-center py-4">
+              <div className="w-14 h-14 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">
+                📧
+              </div>
+              <h2 className="text-xl font-black text-white mb-2">Check your email</h2>
+              <p className="text-white/40 text-sm leading-relaxed mb-4">
+                We sent a confirmation link to<br />
+                <span className="text-indigo-300 font-medium">{email}</span>
+              </p>
+              <p className="text-white/30 text-xs leading-relaxed">
+                Click the link in the email to activate your account, then come back and sign in.
+              </p>
+              <Link href="/login" className="mt-6 inline-block text-sm text-indigo-400 hover:text-indigo-300 font-semibold">
+                Go to Sign In →
+              </Link>
+            </div>
+          ) : (
+            <>
           <h1 className="text-2xl font-black text-white mb-1">Create your Syllo</h1>
           <p className="text-white/40 text-sm mb-7">Your academic OS starts here. Free forever.</p>
 
@@ -110,6 +139,8 @@ export default function SignupPage() {
             Already have an account?{' '}
             <Link href="/login" className="text-indigo-400 hover:text-indigo-300 font-semibold">Sign in</Link>
           </p>
+            </>
+          )}
         </div>
       </div>
     </div>
