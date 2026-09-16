@@ -33,49 +33,35 @@ export default function LandingPage() {
       </header>
 
       {/* ── HERO ── */}
-      <section className="relative pt-32 pb-20 px-5">
-        <div className="max-w-3xl mx-auto text-center">
+      <section className="relative pt-28 sm:pt-36 pb-20 px-5">
+        <div className="max-w-2xl mx-auto text-center">
 
-          {/* S Logo mark — prominent, like the CTA section */}
-          <div className="flex justify-center mb-8">
-            <div className="relative">
-              <div className="absolute inset-0 bg-indigo-500/30 blur-2xl rounded-3xl scale-110" />
-              <SylloMark size={72} />
-            </div>
+          {/* S logo — same style as final CTA */}
+          <div className="w-20 h-20 mx-auto mb-8 relative">
+            <div className="absolute inset-0 bg-indigo-500/25 blur-2xl rounded-3xl" />
+            <SylloMark size={80} />
           </div>
 
-          {/* Headline */}
-          <h1 className="text-5xl sm:text-6xl lg:text-[70px] font-black leading-[1.04] tracking-tighter mb-5">
-            Stop guessing.
-            <br />
-            <span className="bg-gradient-to-r from-indigo-400 via-violet-400 to-indigo-300 bg-clip-text text-transparent">
-              Start achieving.
-            </span>
+          {/* Headline — same weight as bottom CTA */}
+          <h1 className="text-5xl sm:text-6xl lg:text-[68px] font-black text-white leading-[1.04] tracking-tighter mb-5">
+            Your academic life,<br />
+            <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">finally under control.</span>
           </h1>
 
-          <p className="text-base sm:text-lg text-white/45 leading-relaxed max-w-xl mx-auto mb-10">
-            Syllo reads your syllabi, tracks your deadlines, and tells you
-            <strong className="text-white/75 font-semibold"> exactly what to study right now</strong> — powered by AI.
+          <p className="text-white/40 text-lg mb-10 leading-relaxed">
+            AI that reads your syllabi, tracks deadlines, and tells you<br className="hidden sm:block" /> exactly what to study — every single day.
           </p>
 
-          {/* Single primary CTA */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-5">
-            <Link
-              href="/signup"
-              className="w-full sm:w-auto group flex items-center justify-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white px-9 py-4 rounded-2xl font-bold text-base transition-all shadow-2xl shadow-indigo-500/30 hover:shadow-indigo-500/50 hover:-translate-y-0.5"
-            >
-              Get started free
-              <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-            <Link
-              href="/login"
-              className="w-full sm:w-auto text-white/45 hover:text-white/75 px-6 py-4 font-medium text-base transition-colors"
-            >
-              Sign in →
-            </Link>
-          </div>
+          {/* CTA — same style as bottom CTA */}
+          <Link
+            href="/signup"
+            className="inline-flex items-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white px-10 py-4 rounded-2xl font-bold text-base transition-all shadow-2xl shadow-indigo-500/30 hover:shadow-indigo-500/50 group mb-5"
+          >
+            Get started free
+            <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
+          </Link>
 
-          <p className="text-xs text-white/20">7 days free · No credit card · Cancel anytime</p>
+          <p className="text-sm text-white/25">7 days free · No credit card · Cancel anytime</p>
         </div>
       </section>
 
