@@ -1,10 +1,8 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
-import Anthropic from '@anthropic-ai/sdk'
 import { NextResponse } from 'next/server'
-import { rateLimit } from '@/lib/ratelimit'
 
-export const runtime = 'nodejs'
-export const maxDuration = 60
+// Edge runtime streams instantly — no CDN buffering
+export const runtime = 'edge'
 
 export async function POST(req: Request) {
   if (!process.env.ANTHROPIC_API_KEY) {
@@ -15,86 +13,53 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  if (!rateLimit(user.id, 'chat', 20)) {
-    return NextResponse.json({ error: 'Too many requests. Please wait a minute.' }, { status: 429 })
-  }
-
   const { messages, courseId } = await req.json()
 
-  // Validate messages array
   if (!Array.isArray(messages)) {
     return NextResponse.json({ error: 'Invalid messages' }, { status: 400 })
   }
 
   // Get student context
   const [profileRes, coursesRes] = await Promise.all([
-    supabase.from('student_profiles').select('*').eq('user_id', user.id).single(),
+    supabase.from('student_profiles').select('full_name, university, major').eq('user_id', user.id).single(),
     supabase.from('courses').select('name, code, professor').eq('user_id', user.id).eq('is_active', true),
   ])
 
   let courseContext = ''
-  let ragContext = ''
 
   if (courseId) {
     const [courseRes, assignmentsRes, examsRes] = await Promise.all([
-      // SECURITY: always verify ownership
-      supabase.from('courses').select('*').eq('id', courseId).eq('user_id', user.id).single(),
+      supabase.from('courses').select('name, code, professor').eq('id', courseId).eq('user_id', user.id).single(),
       supabase.from('assignments').select('title, due_date, status').eq('course_id', courseId).eq('user_id', user.id).neq('status', 'submitted'),
       supabase.from('exams').select('title, exam_date').eq('course_id', courseId).eq('user_id', user.id).eq('status', 'upcoming'),
     ])
 
     if (courseRes.data) {
-      courseContext = `Current course: ${courseRes.data.name} (${courseRes.data.code}) — Prof. ${courseRes.data.professor}`
+      courseContext = `\nFocused course: ${courseRes.data.name} (${courseRes.data.code}) — Prof. ${courseRes.data.professor}`
     }
-
-    // Search relevant documents if OpenAI available
-    if (process.env.OPENAI_API_KEY && messages.length > 0) {
-      try {
-        const lastUserMessage = [...messages].reverse().find((m: { role: string; content: string }) => m.role === 'user')
-        if (lastUserMessage) {
-          const { searchCourseDocuments } = await import('@/services/search/retrieval')
-          const results = await searchCourseDocuments(lastUserMessage.content, courseId, user.id, 5)
-          if (results.length > 0) {
-            ragContext = '\n\nRelevant course materials:\n' + results.map((r: { pageNumber: number; content: string }) =>
-              `[Page ${r.pageNumber}]: ${r.content}`
-            ).join('\n\n')
-          }
-        }
-      } catch {}
-    }
-
-    const assignmentContext = assignmentsRes.data?.map((a: { title: string; due_date: string; status: string }) =>
-      `${a.title} (due ${new Date(a.due_date).toLocaleDateString()}, ${a.status})`
+    const assignmentList = assignmentsRes.data?.map((a: { title: string; due_date: string }) =>
+      `${a.title} (due ${new Date(a.due_date).toLocaleDateString()})`
     ).join(', ') || ''
-
-    const examContext = examsRes.data?.map((e: { title: string; exam_date: string }) =>
+    const examList = examsRes.data?.map((e: { title: string; exam_date: string }) =>
       `${e.title} on ${new Date(e.exam_date).toLocaleDateString()}`
     ).join(', ') || ''
-
-    if (assignmentContext) courseContext += `\nAssignments: ${assignmentContext}`
-    if (examContext) courseContext += `\nExams: ${examContext}`
+    if (assignmentList) courseContext += `\nAssignments: ${assignmentList}`
+    if (examList) courseContext += `\nExams: ${examList}`
   }
 
-  const systemPrompt = `You are Syllo, an expert AI academic tutor for university students. You are helpful, encouraging, and deeply knowledgeable.
+  const systemPrompt = `You are Syllo, an expert AI academic tutor for university students. Be helpful, encouraging, and educational.
 
 Student: ${profileRes.data?.full_name || 'Student'}
 University: ${profileRes.data?.university || 'University'}
 Major: ${profileRes.data?.major || 'Not specified'}
-Courses: ${coursesRes.data?.map((c: { name: string }) => c.name).join(', ') || 'None added yet'}
-${courseContext ? `\n${courseContext}` : ''}
-${ragContext}
+Courses: ${coursesRes.data?.map((c: { name: string }) => c.name).join(', ') || 'None added yet'}${courseContext}
 
 Guidelines:
-- Answer questions clearly and educationally
-- When using uploaded course materials, cite them: "According to [document name]..."
-- When using general knowledge, say "Based on general knowledge..."
+- Answer clearly and educationally
+- Keep responses focused and well-structured
 - For study advice, consider the student's deadlines and courses
-- Be encouraging but honest
-- Keep responses focused and well-structured`
+- Be encouraging but honest`
 
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
-
-  // Validate and sanitize messages — only allow user/assistant roles
   const safeMessages = messages
     .slice(-20)
     .filter((m: { role: string; content: string }) => m.role === 'user' || m.role === 'assistant')
@@ -107,38 +72,66 @@ Guidelines:
     return NextResponse.json({ error: 'No valid messages' }, { status: 400 })
   }
 
-  const encoder = new TextEncoder()
-  const stream = new ReadableStream({
-    async start(controller) {
-      try {
-        const anthropicStream = await client.messages.stream({
-          model: 'claude-sonnet-4-6',
-          max_tokens: 2000,
-          system: systemPrompt,
-          messages: safeMessages,
-        })
-
-        for await (const chunk of anthropicStream) {
-          if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'text', content: chunk.delta.text })}\n\n`))
-          }
-        }
-
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'done' })}\n\n`))
-        controller.close()
-      } catch (error: unknown) {
-        const msg = error instanceof Error ? error.message : 'Unknown error'
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'error', error: msg })}\n\n`))
-        controller.close()
-      }
-    }
+  // Call Anthropic API directly via fetch (Edge-compatible, no SDK needed)
+  const anthropicRes = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'x-api-key': process.env.ANTHROPIC_API_KEY,
+      'anthropic-version': '2023-06-01',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 2000,
+      stream: true,
+      system: systemPrompt,
+      messages: safeMessages,
+    }),
   })
 
-  return new Response(stream, {
+  if (!anthropicRes.ok || !anthropicRes.body) {
+    const err = await anthropicRes.text().catch(() => 'Unknown error')
+    return NextResponse.json({ error: `Anthropic API error: ${err}` }, { status: 502 })
+  }
+
+  // Transform Anthropic's SSE format into our app's SSE format on-the-fly
+  const encoder = new TextEncoder()
+  const decoder = new TextDecoder()
+
+  const transformed = new TransformStream({
+    transform(chunk, controller) {
+      const text = decoder.decode(chunk, { stream: true })
+      for (const line of text.split('\n')) {
+        if (!line.startsWith('data: ')) continue
+        const payload = line.slice(6).trim()
+        if (payload === '[DONE]') continue
+        try {
+          const event = JSON.parse(payload)
+          if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
+            controller.enqueue(encoder.encode(
+              `data: ${JSON.stringify({ type: 'text', content: event.delta.text })}\n\n`
+            ))
+          } else if (event.type === 'message_stop') {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'done' })}\n\n`))
+          } else if (event.type === 'error') {
+            controller.enqueue(encoder.encode(
+              `data: ${JSON.stringify({ type: 'error', error: event.error?.message || 'API error' })}\n\n`
+            ))
+          }
+        } catch {
+          // ignore malformed SSE lines
+        }
+      }
+    },
+  })
+
+  anthropicRes.body.pipeThrough(transformed)
+
+  return new Response(transformed.readable, {
     headers: {
       'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache',
-      'Connection': 'keep-alive',
+      'Cache-Control': 'no-cache, no-transform',
+      'X-Accel-Buffering': 'no',
     },
   })
 }

@@ -41,6 +41,7 @@ export default function ToolsPage() {
   const [quizScore, setQuizScore] = useState(0)
   const [quizDone, setQuizDone] = useState(false)
   const [quizCount, setQuizCount] = useState(5)
+  const [quizError, setQuizError] = useState('')
 
   // Assignment helper state
   const [assignmentMessages, setAssignmentMessages] = useState<{ role: string; content: string }[]>([])
@@ -125,6 +126,7 @@ export default function ToolsPage() {
     setQuizAnswered(false)
     setQuizScore(0)
     setQuizDone(false)
+    setQuizError('')
     try {
       const res = await fetch('/api/ai/quiz', {
         method: 'POST',
@@ -132,8 +134,14 @@ export default function ToolsPage() {
         body: JSON.stringify({ courseId: selectedCourse, topic, count: quizCount, difficulty: 'medium', type: 'multiple_choice' }),
       })
       const data = await res.json()
-      setQuizQuestions(data.questions || [])
-    } catch {}
+      if (!res.ok || data.error) {
+        setQuizError(data.error || 'Failed to generate quiz. Please try again.')
+      } else {
+        setQuizQuestions(data.questions || [])
+      }
+    } catch {
+      setQuizError('Connection error. Please try again.')
+    }
     setLoading(false)
   }
 
@@ -162,6 +170,7 @@ export default function ToolsPage() {
     setQuizAnswered(false)
     setQuizScore(0)
     setQuizDone(false)
+    setQuizError('')
   }
 
   async function sendAssignmentMessage(e: React.FormEvent) {
@@ -212,7 +221,7 @@ Help the student understand the topic, develop their ideas, and improve their wo
         if (line.startsWith('data: ')) {
           try {
             const json = JSON.parse(line.slice(6))
-            if (json.content) { fullText += json.content; setStreamText(fullText) }
+            if (json.type === 'text' && json.content) { fullText += json.content; setStreamText(fullText) }
             if (json.type === 'done') break
           } catch {}
         }
@@ -396,11 +405,21 @@ Help the student understand the topic, develop their ideas, and improve their wo
                   </button>
                 </div>
               </div>
-              <div className="text-center py-16 text-zinc-500">
-                <Brain size={36} className="mx-auto mb-3 text-zinc-700" />
-                <p className="text-sm">AI will generate multiple choice questions from your course.</p>
-                <p className="text-xs text-zinc-600 mt-1">Works best with uploaded course materials.</p>
-              </div>
+              {quizError ? (
+                <div className="text-center py-12">
+                  <div className="w-12 h-12 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                    <XCircle size={20} className="text-red-400" />
+                  </div>
+                  <p className="text-sm text-red-400 mb-4">{quizError}</p>
+                  <button onClick={() => setQuizError('')} className="text-xs text-zinc-500 hover:text-zinc-300 underline">Try again</button>
+                </div>
+              ) : (
+                <div className="text-center py-16 text-zinc-500">
+                  <Brain size={36} className="mx-auto mb-3 text-zinc-700" />
+                  <p className="text-sm">AI will generate multiple choice questions from your course.</p>
+                  <p className="text-xs text-zinc-600 mt-1">Works even without uploaded materials — AI uses course knowledge.</p>
+                </div>
+              )}
             </>
           )}
 

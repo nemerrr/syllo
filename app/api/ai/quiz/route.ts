@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
   // Verify course ownership (IDOR prevention)
   const { data: course } = await supabase
     .from('courses')
-    .select('id')
+    .select('id, name')
     .eq('id', courseId)
     .eq('user_id', user.id)
     .single()
@@ -26,17 +26,19 @@ export async function POST(request: NextRequest) {
   if (!course) return NextResponse.json({ error: 'Course not found' }, { status: 404 })
 
   try {
-    const questions = await generateQuizFromCourse(courseId, user.id, topic || '', count, difficulty, type)
+    const questions = await generateQuizFromCourse(
+      courseId, user.id, topic || '', count, difficulty, type, course.name
+    )
 
     if (!questions || questions.length === 0) {
-      return NextResponse.json({ error: 'Could not generate questions. Upload course materials first.' }, { status: 422 })
+      return NextResponse.json({ error: 'Could not generate questions. Try a different topic.' }, { status: 422 })
     }
 
-    // Only store quiz if we actually have questions
+    // Store quiz record
     const { data: quiz } = await supabase.from('quizzes').insert({
       user_id: user.id,
       course_id: courseId,
-      title: topic ? `Quiz: ${topic}` : 'Auto-generated Quiz',
+      title: topic ? `Quiz: ${topic}` : `${course.name} Quiz`,
       question_count: questions.length,
       difficulty,
       question_types: [type],
@@ -57,7 +59,8 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ quiz, questions })
-  } catch {
-    return NextResponse.json({ error: 'Failed to generate quiz' }, { status: 500 })
+  } catch (e) {
+    console.error('Quiz generation error:', e)
+    return NextResponse.json({ error: 'Failed to generate quiz. Please try again.' }, { status: 500 })
   }
 }
