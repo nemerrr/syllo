@@ -10,8 +10,14 @@ export const metadata: Metadata = {
   description: 'Your academic life, intelligently organized. Syllo understands your courses, deadlines, and study material — then tells you exactly what to do next.',
   metadataBase: new URL(siteUrl),
   icons: {
-    icon: '/logo.svg',
-    apple: '/logo.svg',
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/logo.svg', type: 'image/svg+xml' },
+    ],
+    apple: [
+      { url: '/apple-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
+    shortcut: '/favicon.ico',
   },
   openGraph: {
     title: 'Syllo — Your Academic OS',
@@ -20,11 +26,13 @@ export const metadata: Metadata = {
     siteName: 'Syllo',
     type: 'website',
     locale: 'en_US',
+    images: [{ url: `${siteUrl}/og-image.png`, width: 1200, height: 630, alt: 'Syllo — Your Academic OS' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Syllo — Your Academic OS',
     description: 'AI-powered academic operating system for university students.',
+    images: [`${siteUrl}/og-image.png`],
   },
   keywords: ['academic', 'university', 'AI tutor', 'study planner', 'student', 'course management'],
   robots: { index: true, follow: true },

@@ -35,9 +35,14 @@ export default function SignupPage() {
       setLoading(false)
       return
     }
-    // Session available — save profile and go to dashboard
+    // Session available — save profile, send welcome email, go to dashboard
     if (data.user) {
       await supabase.from('student_profiles').upsert({ user_id: data.user.id, full_name: name })
+      fetch('/api/send-welcome', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, name }),
+      }).catch(() => {})
     }
     router.push('/dashboard')
     router.refresh()
