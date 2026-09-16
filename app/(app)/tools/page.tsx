@@ -262,20 +262,22 @@ Help the student understand the topic, develop their ideas, and improve their wo
       </div>
 
       {/* Tool selector */}
-      <div className="grid grid-cols-3 gap-3 mb-8">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
         {tools.map(t => (
           <button
             key={t.id}
             onClick={() => setActiveTool(t.id)}
-            className={`p-4 rounded-2xl border text-left transition-all ${
+            className={`p-4 sm:p-5 rounded-2xl border text-left transition-all active:scale-[0.97] ${
               activeTool === t.id
                 ? 'bg-indigo-500/10 border-indigo-500/40 shadow-lg shadow-indigo-500/5'
                 : 'bg-zinc-900 border-zinc-800 hover:border-zinc-700'
             }`}
           >
-            <t.icon size={20} className={activeTool === t.id ? 'text-indigo-400 mb-3' : 'text-zinc-500 mb-3'} />
-            <div className={`text-sm font-semibold mb-1 ${activeTool === t.id ? 'text-zinc-100' : 'text-zinc-300'}`}>{t.label}</div>
-            <div className="text-xs text-zinc-500 leading-relaxed hidden sm:block">{t.desc}</div>
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${activeTool === t.id ? 'bg-indigo-500/20' : 'bg-zinc-800'}`}>
+              <t.icon size={18} className={activeTool === t.id ? 'text-indigo-400' : 'text-zinc-500'} />
+            </div>
+            <div className={`text-xs sm:text-sm font-semibold leading-tight ${activeTool === t.id ? 'text-zinc-100' : 'text-zinc-300'}`}>{t.label}</div>
+            <div className="text-xs text-zinc-500 leading-relaxed hidden sm:block mt-1">{t.desc}</div>
           </button>
         ))}
       </div>
@@ -527,7 +529,7 @@ Help the student understand the topic, develop their ideas, and improve their wo
 
       {/* ─── ASSIGNMENT HELPER ─── */}
       {activeTool === 'assignment' && (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden flex flex-col" style={{ height: '580px' }}>
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden flex flex-col" style={{ height: 'min(580px, calc(100dvh - 280px))' }}>
           <div className="px-6 py-4 border-b border-zinc-800/60 shrink-0">
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-zinc-100">Assignment Helper</h2>

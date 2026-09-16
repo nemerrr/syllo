@@ -16,16 +16,31 @@ const items = [
 export default function MobileNav() {
   const pathname = usePathname()
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-zinc-950 border-t border-zinc-800/50 flex lg:hidden z-50 safe-area-pb">
+    <nav className="fixed bottom-0 left-0 right-0 bg-zinc-950/95 backdrop-blur-xl border-t border-zinc-800/60 flex lg:hidden z-50 pb-safe">
       {items.map(({ href, label, icon: Icon, highlight }) => {
         const active = pathname === href || pathname.startsWith(href + '/')
         return (
-          <Link key={href} href={href} className="flex-1 flex flex-col items-center py-3 gap-1 transition-colors relative">
-            <Icon size={22} className={active ? 'text-indigo-400' : highlight ? 'text-indigo-400/70' : 'text-zinc-600'} />
-            {highlight && !active && (
-              <span className="absolute top-2 right-[calc(50%-16px)] w-1.5 h-1.5 bg-indigo-400 rounded-full" />
+          <Link
+            key={href}
+            href={href}
+            className="flex-1 flex flex-col items-center pt-3 pb-3 gap-1 transition-colors relative"
+          >
+            {active && (
+              <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-indigo-500 rounded-full" />
             )}
-            <span className={cn('text-[10px] font-medium', active ? 'text-indigo-400' : highlight ? 'text-indigo-400/70' : 'text-zinc-600')}>{label}</span>
+            <Icon
+              size={22}
+              className={active ? 'text-indigo-400' : highlight ? 'text-indigo-400/60' : 'text-zinc-600'}
+            />
+            {highlight && !active && (
+              <span className="absolute top-2.5 right-[calc(50%-14px)] w-1.5 h-1.5 bg-indigo-400 rounded-full" />
+            )}
+            <span className={cn(
+              'text-[10px] font-semibold',
+              active ? 'text-indigo-400' : highlight ? 'text-indigo-400/60' : 'text-zinc-600'
+            )}>
+              {label}
+            </span>
           </Link>
         )
       })}

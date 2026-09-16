@@ -19,40 +19,26 @@ export default async function AIPage() {
 
   if (!hasApiKey) {
     return (
-      <div className="flex h-[calc(100vh-4rem)] lg:h-screen items-center justify-center p-6">
+      <div className="flex h-[calc(100dvh-3.5rem-5rem)] lg:h-screen items-center justify-center p-6">
         <div className="max-w-md w-full text-center">
           <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center mx-auto mb-5">
             <AlertCircle size={28} className="text-amber-400" />
           </div>
           <h2 className="text-xl font-bold text-zinc-100 mb-2">AI not configured yet</h2>
-          <p className="text-zinc-400 text-sm leading-relaxed mb-6">
-            To enable the AI Tutor, Panic Mode, and smart recommendations, you need to add your Anthropic API key to Vercel.
+          <p className="text-zinc-400 text-sm leading-relaxed">
+            Add your Anthropic API key to Vercel environment variables to enable AI features.
           </p>
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 text-left text-sm space-y-2 mb-6">
-            <div className="text-zinc-400 font-medium mb-3">How to fix this:</div>
-            <div className="flex gap-2 text-zinc-500">
-              <span className="text-indigo-400 font-bold shrink-0">1.</span>
-              <span>Go to <span className="text-indigo-400">vercel.com</span> → your project → <strong className="text-zinc-300">Environment Variables</strong></span>
-            </div>
-            <div className="flex gap-2 text-zinc-500">
-              <span className="text-indigo-400 font-bold shrink-0">2.</span>
-              <span>Add: <code className="text-indigo-300 bg-zinc-800 px-1 rounded">ANTHROPIC_API_KEY</code> = your key from <span className="text-indigo-400">console.anthropic.com</span></span>
-            </div>
-            <div className="flex gap-2 text-zinc-500">
-              <span className="text-indigo-400 font-bold shrink-0">3.</span>
-              <span>Click <strong className="text-zinc-300">Redeploy</strong> to apply the changes</span>
-            </div>
-          </div>
-          <div className="text-xs text-zinc-600">All other features (courses, planner, calendar) work without AI.</div>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] lg:h-screen bg-zinc-950">
-      {/* Left sidebar */}
-      <div className="w-56 border-r border-zinc-800/50 flex-col bg-zinc-950 hidden sm:flex">
+    // Mobile: full height minus mobile header (3.5rem) and bottom nav (5rem)
+    // Desktop: full screen height
+    <div className="flex h-[calc(100dvh-3.5rem-5rem)] lg:h-screen bg-zinc-950">
+      {/* Left sidebar — desktop only */}
+      <div className="w-56 border-r border-zinc-800/50 flex-col bg-zinc-950 hidden lg:flex">
         <div className="p-4 border-b border-zinc-800/50">
           <div className="flex items-center gap-2">
             <Brain size={16} className="text-indigo-400" />
@@ -76,7 +62,6 @@ export default async function AIPage() {
           </div>
         </div>
 
-        {/* Panic mode button in sidebar */}
         <div className="p-3 border-t border-zinc-800/50">
           <PanicMode compact />
         </div>

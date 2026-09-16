@@ -1,10 +1,9 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { Send, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
+import { Send, Loader2, AlertTriangle } from 'lucide-react'
 import MessageBubble from './MessageBubble'
+import PanicMode from './PanicMode'
 import { cn } from '@/lib/utils'
 
 interface Message {
@@ -35,6 +34,7 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [selectedCourseId, setSelectedCourseId] = useState(initialCourseId || '')
+  const [error, setError] = useState('')
   const bottomRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -45,17 +45,13 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
   async function sendMessage() {
     const text = input.trim()
     if (!text || loading) return
+    setError('')
 
-    const userMsg: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: text,
-    }
+    const userMsg: Message = { id: Date.now().toString(), role: 'user', content: text }
     setMessages(prev => [...prev, userMsg])
     setInput('')
     setLoading(true)
 
-    // Add streaming assistant message
     const assistantId = (Date.now() + 1).toString()
     setMessages(prev => [...prev, { id: assistantId, role: 'assistant', content: '' }])
 
@@ -74,14 +70,15 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
       const reader = res.body?.getReader()
       const decoder = new TextDecoder()
       let fullText = ''
-      let sources: Message['sources'] = []
+      let buffer = ''
 
       if (reader) {
         while (true) {
           const { done, value } = await reader.read()
           if (done) break
-          const chunk = decoder.decode(value)
-          const lines = chunk.split('\n')
+          buffer += decoder.decode(value, { stream: true })
+          const lines = buffer.split('\n')
+          buffer = lines.pop() || ''
           for (const line of lines) {
             if (line.startsWith('data: ')) {
               try {
@@ -91,12 +88,8 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
                   setMessages(prev => prev.map(m =>
                     m.id === assistantId ? { ...m, content: fullText } : m
                   ))
-                } else if (data.type === 'sources') {
-                  sources = data.sources
-                } else if (data.type === 'done') {
-                  setMessages(prev => prev.map(m =>
-                    m.id === assistantId ? { ...m, content: fullText, sources } : m
-                  ))
+                } else if (data.type === 'error') {
+                  setError(data.error || 'AI error occurred')
                 }
               } catch {}
             }
@@ -106,7 +99,7 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
     } catch {
       setMessages(prev => prev.map(m =>
         m.id === assistantId
-          ? { ...m, content: 'Sorry, I encountered an error. Please check your API keys and try again.' }
+          ? { ...m, content: 'Something went wrong. Please try again.' }
           : m
       ))
     } finally {
@@ -123,19 +116,26 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
 
   const selectedCourse = courses.find(c => c.id === selectedCourseId)
 
+  const suggestions = [
+    'Explain the key concepts from my last lecture',
+    'What are the most important topics for my exam?',
+    'Quiz me on this material',
+    'Summarize what I need to know',
+  ]
+
   return (
     <div className="flex flex-col h-full">
-      {/* Course selector */}
-      <div className="px-4 py-3 border-b border-zinc-800 flex items-center gap-2">
-        <span className="text-xs text-zinc-500">Context:</span>
-        <div className="flex gap-2 flex-wrap">
+      {/* Course selector — horizontally scrollable on mobile */}
+      <div className="px-3 py-2.5 border-b border-zinc-800 flex items-center gap-2 overflow-x-auto scrollbar-hide">
+        <span className="text-xs text-zinc-500 shrink-0">Context:</span>
+        <div className="flex gap-1.5 flex-nowrap">
           <button
             onClick={() => setSelectedCourseId('')}
             className={cn(
-              'px-3 py-1 rounded-full text-xs font-medium transition-colors',
+              'px-3 py-1.5 rounded-full text-xs font-medium transition-colors shrink-0 whitespace-nowrap',
               !selectedCourseId
                 ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
-                : 'bg-zinc-800 text-zinc-500 hover:text-zinc-300 border border-zinc-700'
+                : 'bg-zinc-800 text-zinc-400 border border-zinc-700'
             )}
           >
             All courses
@@ -145,14 +145,12 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
               key={course.id}
               onClick={() => setSelectedCourseId(course.id)}
               className={cn(
-                'px-3 py-1 rounded-full text-xs font-medium transition-colors',
-                selectedCourseId === course.id
-                  ? 'text-white border'
-                  : 'bg-zinc-800 text-zinc-500 hover:text-zinc-300 border border-zinc-700'
+                'px-3 py-1.5 rounded-full text-xs font-medium transition-colors shrink-0 whitespace-nowrap border',
+                selectedCourseId === course.id ? 'text-white' : 'bg-zinc-800 text-zinc-400 border-zinc-700'
               )}
               style={selectedCourseId === course.id ? {
-                backgroundColor: course.color + '20',
-                borderColor: course.color + '40',
+                backgroundColor: course.color + '25',
+                borderColor: course.color + '50',
                 color: course.color,
               } : undefined}
             >
@@ -160,33 +158,42 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
             </button>
           ))}
         </div>
+
+        {/* Panic mode — mobile only */}
+        <div className="ml-auto shrink-0 lg:hidden">
+          <PanicMode compact />
+        </div>
       </div>
 
+      {/* Error banner */}
+      {error && (
+        <div className="mx-3 mt-2 flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2 text-xs text-red-400">
+          <AlertTriangle size={12} />
+          {error}
+        </div>
+      )}
+
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-3">
         {messages.length === 0 && (
-          <div className="text-center py-16">
-            <div className="w-14 h-14 bg-indigo-500/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+          <div className="text-center py-10">
+            <div className="w-14 h-14 bg-indigo-500/10 rounded-2xl flex items-center justify-center mx-auto mb-3">
               <span className="text-2xl">🎓</span>
             </div>
-            <h3 className="text-zinc-300 font-medium mb-1">Your AI Tutor</h3>
-            <p className="text-zinc-500 text-sm max-w-sm mx-auto">
-              Ask me anything about your courses. {selectedCourse
-                ? `I'll search your ${selectedCourse.name} materials for relevant answers.`
-                : 'Select a course above to focus on specific materials.'}
+            <h3 className="text-zinc-200 font-semibold mb-1 text-sm">Your AI Tutor</h3>
+            <p className="text-zinc-500 text-xs max-w-xs mx-auto leading-relaxed">
+              {selectedCourse
+                ? `Asking about ${selectedCourse.name}. I'll search your uploaded materials.`
+                : 'Ask me anything about your courses.'}
             </p>
-            <div className="mt-4 flex flex-wrap gap-2 justify-center">
-              {[
-                'Explain the key concepts from my last lecture',
-                'What are the most important topics for my next exam?',
-                'Quiz me on this material',
-              ].map(suggestion => (
+            <div className="mt-5 flex flex-col gap-2 px-4">
+              {suggestions.map(s => (
                 <button
-                  key={suggestion}
-                  onClick={() => setInput(suggestion)}
-                  className="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-full text-xs text-zinc-400 hover:text-zinc-300 transition-colors"
+                  key={s}
+                  onClick={() => setInput(s)}
+                  className="w-full text-left px-4 py-3 bg-zinc-800/60 hover:bg-zinc-800 border border-zinc-700/50 rounded-2xl text-xs text-zinc-300 transition-colors"
                 >
-                  {suggestion}
+                  {s}
                 </button>
               ))}
             </div>
@@ -206,22 +213,35 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
       </div>
 
       {/* Input */}
-      <div className="p-4 border-t border-zinc-800">
-        <div className="flex gap-3 items-end">
-          <Textarea
+      <div className="p-3 border-t border-zinc-800 bg-zinc-950">
+        <div className="flex gap-2 items-end">
+          <textarea
             ref={textareaRef}
             value={input}
-            onChange={e => setInput(e.target.value)}
+            onChange={e => {
+              setInput(e.target.value)
+              // Auto-resize
+              e.target.style.height = 'auto'
+              e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'
+            }}
             onKeyDown={handleKeyDown}
             placeholder="Ask about your course material..."
-            className="flex-1 min-h-[44px] max-h-[160px] resize-none"
             rows={1}
+            className="flex-1 bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none overflow-hidden min-h-[48px]"
+            style={{ height: '48px' }}
           />
-          <Button onClick={sendMessage} disabled={!input.trim() || loading} className="h-[44px] px-4">
-            {loading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-          </Button>
+          <button
+            onClick={sendMessage}
+            disabled={!input.trim() || loading}
+            className="w-12 h-12 bg-indigo-500 hover:bg-indigo-400 disabled:opacity-40 rounded-2xl flex items-center justify-center shrink-0 transition-all active:scale-95"
+          >
+            {loading
+              ? <Loader2 size={18} className="animate-spin text-white" />
+              : <Send size={18} className="text-white" />
+            }
+          </button>
         </div>
-        <p className="text-xs text-zinc-600 mt-2">Enter to send · Shift+Enter for new line</p>
+        <p className="text-[10px] text-zinc-600 mt-1.5 px-1 hidden sm:block">Enter to send · Shift+Enter for new line</p>
       </div>
     </div>
   )
