@@ -29,7 +29,7 @@ export async function middleware(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/signup')
-  const isPublicPage = pathname === '/' || isAuthPage || pathname.startsWith('/api/auth')
+  const isPublicPage = pathname === '/' || isAuthPage || pathname.startsWith('/reset-password') || pathname.startsWith('/api/auth') || pathname.startsWith('/api/send-welcome')
   const isAdminPage = pathname.startsWith('/admin')
 
   if (!user && !isPublicPage) {
