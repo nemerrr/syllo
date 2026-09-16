@@ -1,16 +1,30 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { NextResponse } from 'next/server'
+import { rateLimit } from '@/lib/ratelimit'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
 export async function POST(req: Request) {
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
+  }
+
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+  if (!rateLimit(user.id, 'chat', 20)) {
+    return NextResponse.json({ error: 'Too many requests. Please wait a minute.' }, { status: 429 })
+  }
+
   const { messages, courseId } = await req.json()
+
+  // Validate messages array
+  if (!Array.isArray(messages)) {
+    return NextResponse.json({ error: 'Invalid messages' }, { status: 400 })
+  }
 
   // Get student context
   const [profileRes, coursesRes] = await Promise.all([
@@ -23,9 +37,10 @@ export async function POST(req: Request) {
 
   if (courseId) {
     const [courseRes, assignmentsRes, examsRes] = await Promise.all([
-      supabase.from('courses').select('*').eq('id', courseId).single(),
-      supabase.from('assignments').select('title, due_date, status').eq('course_id', courseId).neq('status', 'submitted'),
-      supabase.from('exams').select('title, exam_date').eq('course_id', courseId).eq('status', 'upcoming'),
+      // SECURITY: always verify ownership
+      supabase.from('courses').select('*').eq('id', courseId).eq('user_id', user.id).single(),
+      supabase.from('assignments').select('title, due_date, status').eq('course_id', courseId).eq('user_id', user.id).neq('status', 'submitted'),
+      supabase.from('exams').select('title, exam_date').eq('course_id', courseId).eq('user_id', user.id).eq('status', 'upcoming'),
     ])
 
     if (courseRes.data) {
@@ -77,11 +92,20 @@ Guidelines:
 - Be encouraging but honest
 - Keep responses focused and well-structured`
 
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
-  }
-
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+
+  // Validate and sanitize messages — only allow user/assistant roles
+  const safeMessages = messages
+    .slice(-20)
+    .filter((m: { role: string; content: string }) => m.role === 'user' || m.role === 'assistant')
+    .map((m: { role: string; content: string }) => ({
+      role: m.role as 'user' | 'assistant',
+      content: String(m.content).slice(0, 10000),
+    }))
+
+  if (safeMessages.length === 0) {
+    return NextResponse.json({ error: 'No valid messages' }, { status: 400 })
+  }
 
   const encoder = new TextEncoder()
   const stream = new ReadableStream({
@@ -91,10 +115,7 @@ Guidelines:
           model: 'claude-sonnet-4-6',
           max_tokens: 2000,
           system: systemPrompt,
-          messages: messages.slice(-20).map((m: { role: string; content: string }) => ({
-            role: m.role as 'user' | 'assistant',
-            content: m.content,
-          })),
+          messages: safeMessages,
         })
 
         for await (const chunk of anthropicStream) {

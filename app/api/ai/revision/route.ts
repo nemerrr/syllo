@@ -1,26 +1,34 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { NextResponse } from 'next/server'
+import { rateLimit } from '@/lib/ratelimit'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
 export async function POST(req: Request) {
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
+  }
+
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
+  if (!rateLimit(user.id, 'revision', 5)) {
+    return NextResponse.json({ error: 'Too many requests. Please wait a minute.' }, { status: 429 })
   }
 
   const { courseId, examId, topic } = await req.json()
   if (!courseId) return NextResponse.json({ error: 'courseId required' }, { status: 400 })
 
   const [courseRes, docsRes, examRes] = await Promise.all([
-    supabase.from('courses').select('*').eq('id', courseId).single(),
+    // SECURITY: always verify ownership with user_id
+    supabase.from('courses').select('*').eq('id', courseId).eq('user_id', user.id).single(),
     supabase.from('documents').select('name, summary').eq('course_id', courseId).eq('user_id', user.id).limit(10),
-    examId ? supabase.from('exams').select('*').eq('id', examId).single() : Promise.resolve({ data: null }),
+    examId
+      ? supabase.from('exams').select('*').eq('id', examId).eq('user_id', user.id).single()
+      : Promise.resolve({ data: null }),
   ])
 
   const course = courseRes.data
@@ -30,23 +38,20 @@ export async function POST(req: Request) {
   const exam = examRes.data
 
   let ragContext = ''
-  if (docs.length > 0) {
-    // Try to get actual document chunks via search if OpenAI available
-    if (process.env.OPENAI_API_KEY) {
-      try {
-        const query = topic || exam?.title || course.name
-        const { searchCourseDocuments } = await import('@/services/search/retrieval')
-        const results = await searchCourseDocuments(query, courseId, user.id, 12)
-        if (results.length > 0) {
-          ragContext = '\n\nCourse material excerpts:\n' + results.map((r: { content: string; pageNumber: number }) =>
-            `[Page ${r.pageNumber}]: ${r.content}`
-          ).join('\n\n')
-        }
-      } catch {}
-    }
-    if (!ragContext) {
-      ragContext = '\n\nCourse documents: ' + docs.map(d => `${d.name}${d.summary ? ` — ${d.summary}` : ''}`).join('; ')
-    }
+  if (process.env.OPENAI_API_KEY) {
+    try {
+      const query = topic || exam?.title || course.name
+      const { searchCourseDocuments } = await import('@/services/search/retrieval')
+      const results = await searchCourseDocuments(query, courseId, user.id, 12)
+      if (results.length > 0) {
+        ragContext = '\n\nCourse material excerpts:\n' + results.map((r: { content: string; pageNumber: number }) =>
+          `[Page ${r.pageNumber}]: ${r.content}`
+        ).join('\n\n')
+      }
+    } catch {}
+  }
+  if (!ragContext && docs.length > 0) {
+    ragContext = '\n\nCourse documents: ' + docs.map(d => `${d.name}${d.summary ? ` — ${d.summary}` : ''}`).join('; ')
   }
 
   const prompt = `You are an expert academic tutor. Generate a comprehensive, well-structured revision sheet for:
@@ -67,7 +72,7 @@ List the 8-12 most important concepts/theories with a 1-2 sentence explanation e
 List 10-15 essential terms and their definitions in a clear format.
 
 ## ⚡ Quick Reference
-Important formulas, rules, frameworks, or frameworks to remember (numbered list).
+Important formulas, rules, frameworks, or principles to remember (numbered list).
 
 ## 🔗 How It All Connects
 A short paragraph explaining how the main ideas relate to each other.

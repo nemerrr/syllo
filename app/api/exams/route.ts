@@ -28,9 +28,35 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const body = await req.json()
+
+  // Whitelist allowed fields — never spread raw body into DB
+  const { course_id, title, exam_date, weight, status, preparation_hours } = body
+
+  if (!course_id || !title || !exam_date) {
+    return NextResponse.json({ error: 'course_id, title, and exam_date are required' }, { status: 400 })
+  }
+
+  // Verify the course belongs to this user
+  const { data: course } = await supabase
+    .from('courses')
+    .select('id')
+    .eq('id', course_id)
+    .eq('user_id', user.id)
+    .single()
+
+  if (!course) return NextResponse.json({ error: 'Course not found' }, { status: 404 })
+
   const { data, error } = await supabase
     .from('exams')
-    .insert({ ...body, user_id: user.id })
+    .insert({
+      user_id: user.id,
+      course_id,
+      title: String(title).slice(0, 500),
+      exam_date,
+      weight: weight !== undefined ? Math.min(100, Math.max(0, Number(weight))) : null,
+      status: ['upcoming', 'completed'].includes(status) ? status : 'upcoming',
+      preparation_hours: preparation_hours ? Number(preparation_hours) : null,
+    })
     .select()
     .single()
 

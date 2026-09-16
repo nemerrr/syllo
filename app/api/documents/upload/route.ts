@@ -4,6 +4,32 @@ import { NextResponse } from 'next/server'
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
+const ALLOWED_EXTENSIONS = /\.(pdf|docx|doc|txt|pptx)$/i
+const ALLOWED_MIME_TYPES = [
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/msword',
+  'text/plain',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+]
+
+// Magic byte signatures for allowed file types
+function validateMagicBytes(buffer: Buffer, filename: string): boolean {
+  if (filename.match(/\.pdf$/i)) {
+    return buffer.slice(0, 4).toString('ascii') === '%PDF'
+  }
+  if (filename.match(/\.(docx|pptx)$/i)) {
+    // ZIP-based Office formats start with PK
+    return buffer[0] === 0x50 && buffer[1] === 0x4B
+  }
+  if (filename.match(/\.doc$/i)) {
+    // Old .doc starts with D0 CF
+    return buffer[0] === 0xD0 && buffer[1] === 0xCF
+  }
+  // .txt — no magic bytes, accept
+  return true
+}
+
 export async function POST(req: Request) {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -17,27 +43,36 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Missing file or courseId' }, { status: 400 })
   }
 
-  const maxSize = 50 * 1024 * 1024 // 50MB
-  if (file.size > maxSize) {
+  // Verify courseId belongs to this user (IDOR prevention)
+  const { data: course } = await supabase
+    .from('courses')
+    .select('id')
+    .eq('id', courseId)
+    .eq('user_id', user.id)
+    .single()
+
+  if (!course) {
+    return NextResponse.json({ error: 'Course not found' }, { status: 404 })
+  }
+
+  if (file.size > 50 * 1024 * 1024) {
     return NextResponse.json({ error: 'File too large (max 50MB)' }, { status: 400 })
   }
 
-  const allowedTypes = [
-    'application/pdf',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/msword',
-    'text/plain',
-    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  ]
+  if (!ALLOWED_MIME_TYPES.includes(file.type) && !ALLOWED_EXTENSIONS.test(file.name)) {
+    return NextResponse.json({ error: 'Unsupported file type. Allowed: PDF, DOCX, DOC, TXT, PPTX' }, { status: 400 })
+  }
 
-  if (!allowedTypes.includes(file.type) && !file.name.match(/\.(pdf|docx|doc|txt|pptx)$/i)) {
-    return NextResponse.json({ error: 'Unsupported file type' }, { status: 400 })
+  const buffer = Buffer.from(await file.arrayBuffer())
+
+  // Magic byte validation — prevents file type spoofing
+  if (!validateMagicBytes(buffer, file.name)) {
+    return NextResponse.json({ error: 'File content does not match its extension' }, { status: 400 })
   }
 
   const serviceClient = createServiceClient()
-  const filePath = `${user.id}/${courseId}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`
-
-  const buffer = Buffer.from(await file.arrayBuffer())
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+  const filePath = `${user.id}/${courseId}/${Date.now()}-${safeName}`
 
   const { error: uploadError } = await serviceClient.storage
     .from('documents')
@@ -62,6 +97,8 @@ export async function POST(req: Request) {
     .single()
 
   if (dbError) {
+    // Clean up orphaned file if DB insert fails
+    await serviceClient.storage.from('documents').remove([filePath])
     return NextResponse.json({ error: dbError.message }, { status: 500 })
   }
 
@@ -77,7 +114,6 @@ export async function DELETE(req: Request) {
   const id = searchParams.get('id')
   if (!id) return NextResponse.json({ error: 'id required' }, { status: 400 })
 
-  // Delete chunks first
   await supabase.from('document_chunks').delete().eq('document_id', id)
 
   const { error } = await supabase

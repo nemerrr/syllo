@@ -1,10 +1,22 @@
 import { NextResponse } from 'next/server'
+import { createServerSupabaseClient } from '@/lib/supabase/server'
 
 export async function POST(req: Request) {
+  // Auth check — only allow calls from authenticated users (their own signup)
+  const supabase = createServerSupabaseClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
   const { email, name } = await req.json()
   if (!email) return NextResponse.json({ error: 'Email required' }, { status: 400 })
 
+  // Only allow sending to the authenticated user's own email
+  if (email !== user.email) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
   const displayName = name || email.split('@')[0]
+  const appUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://unipilot-weld.vercel.app'
 
   const html = `
 <div style="background:#09090b;padding:40px 20px;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;">
@@ -37,14 +49,14 @@ export async function POST(req: Request) {
         </div>
         <div style="display:flex;gap:12px;">
           <span style="font-size:18px;">⚡</span>
-          <span style="color:rgba(255,255,255,0.6);font-size:14px;line-height:1.5;"><strong style="color:#ffffff;">Let AI plan your week</strong><br/>Syllo tells you exactly what to study next</span>
+          <span style="color:rgba(255,255,255,0.6);font-size:14px;line-height:1.5;"><strong style="color:#ffffff;">Generate revision sheets</strong><br/>AI-powered study guides for every exam</span>
         </div>
       </div>
-      <a href="https://unipilot-weld.vercel.app/dashboard" style="display:inline-block;background:#6366f1;color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;padding:15px 40px;border-radius:12px;">
+      <a href="${appUrl}/dashboard" style="display:inline-block;background:#6366f1;color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;padding:15px 40px;border-radius:12px;">
         Go to my dashboard →
       </a>
       <p style="color:rgba(255,255,255,0.15);font-size:12px;margin:28px 0 0;line-height:1.6;">
-        You're receiving this because you signed up at syllo.app
+        You're receiving this because you signed up at Syllo.
       </p>
     </div>
 

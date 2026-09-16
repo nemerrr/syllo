@@ -8,12 +8,12 @@ export async function GET(_: Request, { params }: { params: { id: string } }) {
 
   const [courseRes, docsRes, assignmentsRes, examsRes] = await Promise.all([
     supabase.from('courses').select('*').eq('id', params.id).eq('user_id', user.id).single(),
-    supabase.from('documents').select('*').eq('course_id', params.id).order('created_at', { ascending: false }),
-    supabase.from('assignments').select('*').eq('course_id', params.id).order('due_date'),
-    supabase.from('exams').select('*').eq('course_id', params.id).order('exam_date'),
+    supabase.from('documents').select('*').eq('course_id', params.id).eq('user_id', user.id).order('created_at', { ascending: false }),
+    supabase.from('assignments').select('*').eq('course_id', params.id).eq('user_id', user.id).order('due_date'),
+    supabase.from('exams').select('*').eq('course_id', params.id).eq('user_id', user.id).order('exam_date'),
   ])
 
-  if (courseRes.error) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (courseRes.error || !courseRes.data) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   return NextResponse.json({
     course: courseRes.data,
@@ -29,9 +29,30 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const body = await req.json()
+
+  // Whitelist updatable fields — never pass raw body to update()
+  const {
+    name, code, professor, professor_email, professor_office, professor_hours,
+    color, icon, difficulty, weekly_hours, target_grade, credits, is_active,
+  } = body
+
   const { data, error } = await supabase
     .from('courses')
-    .update(body)
+    .update({
+      ...(name !== undefined && { name: String(name).slice(0, 200) }),
+      ...(code !== undefined && { code: String(code).slice(0, 20) }),
+      ...(professor !== undefined && { professor: String(professor).slice(0, 200) }),
+      ...(professor_email !== undefined && { professor_email: String(professor_email).slice(0, 200) }),
+      ...(professor_office !== undefined && { professor_office: String(professor_office).slice(0, 200) }),
+      ...(professor_hours !== undefined && { professor_hours: String(professor_hours).slice(0, 200) }),
+      ...(color !== undefined && { color }),
+      ...(icon !== undefined && { icon }),
+      ...(difficulty !== undefined && ['easy', 'medium', 'hard'].includes(difficulty) && { difficulty }),
+      ...(weekly_hours !== undefined && { weekly_hours: Number(weekly_hours) }),
+      ...(target_grade !== undefined && { target_grade: String(target_grade).slice(0, 5) }),
+      ...(credits !== undefined && { credits: Number(credits) }),
+      ...(is_active !== undefined && { is_active: Boolean(is_active) }),
+    })
     .eq('id', params.id)
     .eq('user_id', user.id)
     .select()

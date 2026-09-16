@@ -28,9 +28,36 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const body = await req.json()
+
+  // Whitelist allowed fields — never spread raw body into DB
+  const { course_id, title, description, due_date, estimated_hours, importance, status } = body
+
+  if (!course_id || !title || !due_date) {
+    return NextResponse.json({ error: 'course_id, title, and due_date are required' }, { status: 400 })
+  }
+
+  // Verify the course belongs to this user
+  const { data: course } = await supabase
+    .from('courses')
+    .select('id')
+    .eq('id', course_id)
+    .eq('user_id', user.id)
+    .single()
+
+  if (!course) return NextResponse.json({ error: 'Course not found' }, { status: 404 })
+
   const { data, error } = await supabase
     .from('assignments')
-    .insert({ ...body, user_id: user.id })
+    .insert({
+      user_id: user.id,
+      course_id,
+      title: String(title).slice(0, 500),
+      description: description ? String(description).slice(0, 2000) : null,
+      due_date,
+      estimated_hours: estimated_hours ? Number(estimated_hours) : null,
+      importance: ['low', 'medium', 'high', 'critical'].includes(importance) ? importance : 'medium',
+      status: ['not_started', 'in_progress', 'submitted'].includes(status) ? status : 'not_started',
+    })
     .select()
     .single()
 

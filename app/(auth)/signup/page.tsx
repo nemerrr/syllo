@@ -46,6 +46,7 @@ export default function SignupPage() {
     }
     router.push('/dashboard')
     router.refresh()
+    setLoading(false)
   }
 
   return (
