@@ -4,13 +4,14 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, BookOpen, Calendar, Brain,
-  TrendingUp, Settings, Zap, GraduationCap
+  TrendingUp, Settings, Zap, GraduationCap, Sparkles
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/courses', label: 'Courses', icon: BookOpen },
+  { href: '/tools', label: 'Study Tools', icon: Sparkles, highlight: true },
   { href: '/planner', label: 'Planner', icon: Zap },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
   { href: '/ai', label: 'AI Tutor', icon: Brain },
@@ -37,7 +38,7 @@ export default function Sidebar() {
 
       {/* Nav */}
       <nav className="flex-1 p-3 space-y-0.5">
-        {navItems.map(({ href, label, icon: Icon }) => {
+        {navItems.map(({ href, label, icon: Icon, highlight }) => {
           const active = pathname === href || pathname.startsWith(href + '/')
           return (
             <Link
@@ -47,11 +48,16 @@ export default function Sidebar() {
                 'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150',
                 active
                   ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
+                  : highlight
+                  ? 'text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/5'
                   : 'text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900'
               )}
             >
-              <Icon size={16} className={active ? 'text-indigo-400' : ''} />
+              <Icon size={16} className={active || highlight ? 'text-indigo-400' : ''} />
               {label}
+              {highlight && !active && (
+                <span className="ml-auto text-[10px] font-bold bg-indigo-500/20 text-indigo-400 px-1.5 py-0.5 rounded-full">NEW</span>
+              )}
             </Link>
           )
         })}
