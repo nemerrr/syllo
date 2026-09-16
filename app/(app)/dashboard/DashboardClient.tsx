@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { formatDate, daysUntil, formatMinutes } from '@/lib/utils'
-import { BookOpen, Clock, AlertCircle, Zap, TrendingUp, Calendar, ChevronRight, Loader2 } from 'lucide-react'
+import { BookOpen, Clock, AlertCircle, Zap, TrendingUp, Calendar, ChevronRight, Loader2, CheckCircle2, Circle, X } from 'lucide-react'
 import Link from 'next/link'
 
 interface Props {
@@ -22,6 +22,7 @@ function getGreeting() {
 }
 
 export default function DashboardClient({ user, profile, courses, assignments, exams, sessions }: Props) {
+  const [hideChecklist, setHideChecklist] = useState(false)
   const [loading, setLoading] = useState(false)
   const [recommendation, setRecommendation] = useState<{
     title: string
@@ -82,6 +83,83 @@ export default function DashboardClient({ user, profile, courses, assignments, e
             : `You have ${courses.length} course${courses.length !== 1 ? 's' : ''} this semester.`}
         </p>
       </div>
+
+      {/* Getting Started Checklist */}
+      {!hideChecklist && (() => {
+        const hasCourse = courses.length > 0
+        const hasDeadlines = assignments.length > 0 || exams.length > 0
+        const allDone = hasCourse && hasDeadlines
+        if (allDone) return null
+        const steps = [
+          {
+            done: hasCourse,
+            label: 'Add your courses',
+            desc: 'Start by adding all your courses for this semester',
+            href: '/courses',
+            cta: 'Add course',
+          },
+          {
+            done: hasDeadlines,
+            label: 'Add assignments & exams',
+            desc: 'Click into a course → Overview → add your deadlines',
+            href: courses[0] ? `/courses/${courses[0].id}` : '/courses',
+            cta: 'Open course',
+          },
+          {
+            done: false,
+            label: 'Upload course materials',
+            desc: 'Add your syllabus or lecture notes so the AI Tutor can help you',
+            href: courses[0] ? `/courses/${courses[0].id}` : '/courses',
+            cta: 'Upload docs',
+          },
+          {
+            done: false,
+            label: 'Ask your AI Tutor',
+            desc: 'Get instant answers based on your own course materials',
+            href: '/ai',
+            cta: 'Try AI Tutor',
+          },
+        ]
+        const completedCount = steps.filter(s => s.done).length
+        return (
+          <div className="mb-6 bg-zinc-900 border border-indigo-500/20 rounded-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-zinc-800/60 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex gap-1">
+                  {steps.map((s, i) => (
+                    <div key={i} className={`h-1.5 w-8 rounded-full transition-colors ${s.done ? 'bg-indigo-500' : 'bg-zinc-700'}`} />
+                  ))}
+                </div>
+                <span className="text-sm font-semibold text-zinc-300">
+                  Getting started — {completedCount}/{steps.length} done
+                </span>
+              </div>
+              <button onClick={() => setHideChecklist(true)} className="text-zinc-600 hover:text-zinc-400 transition-colors">
+                <X size={16} />
+              </button>
+            </div>
+            <div className="divide-y divide-zinc-800/40">
+              {steps.map((step, i) => (
+                <div key={i} className={`flex items-center gap-4 px-6 py-4 ${step.done ? 'opacity-50' : ''}`}>
+                  {step.done
+                    ? <CheckCircle2 size={20} className="text-indigo-400 shrink-0" />
+                    : <Circle size={20} className="text-zinc-600 shrink-0" />
+                  }
+                  <div className="flex-1 min-w-0">
+                    <div className={`text-sm font-semibold ${step.done ? 'line-through text-zinc-500' : 'text-zinc-200'}`}>{step.label}</div>
+                    {!step.done && <div className="text-xs text-zinc-500 mt-0.5">{step.desc}</div>}
+                  </div>
+                  {!step.done && (
+                    <Link href={step.href} className="shrink-0 text-xs font-semibold text-indigo-400 hover:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 px-3 py-1.5 rounded-lg transition-all">
+                      {step.cta} →
+                    </Link>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      })()}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left column */}
