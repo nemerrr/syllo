@@ -4,10 +4,11 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, BookOpen, Calendar, Brain,
-  TrendingUp, Settings, Zap, GraduationCap, Sparkles, CalendarDays
+  TrendingUp, Settings, Zap, Sparkles, CalendarDays
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { SylloWordmark } from '@/components/ui/SylloLogo'
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -27,14 +28,8 @@ export default function Sidebar() {
     <aside className="fixed left-0 top-0 h-full w-60 bg-zinc-950 border-r border-zinc-800/50 flex flex-col z-40">
       {/* Logo */}
       <div className="p-5 border-b border-zinc-800/50">
-        <Link href="/dashboard" className="flex items-center gap-2.5">
-          <div className="w-7 h-7 bg-indigo-500 rounded-lg flex items-center justify-center">
-            <GraduationCap size={15} className="text-white" />
-          </div>
-          <div>
-            <div className="text-sm font-bold text-zinc-100 tracking-tight">Syllo</div>
-            <div className="text-[10px] text-zinc-500 tracking-wide uppercase">Academic OS</div>
-          </div>
+        <Link href="/dashboard">
+          <SylloWordmark markSize={30} tagline />
         </Link>
       </div>
 

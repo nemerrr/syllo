@@ -16,14 +16,14 @@ const items = [
 export default function MobileNav() {
   const pathname = usePathname()
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-zinc-950/95 backdrop-blur-xl border-t border-zinc-800/60 flex lg:hidden z-50 pb-safe">
+    <nav className="fixed bottom-0 left-0 right-0 bg-zinc-950 border-t border-zinc-800/60 flex lg:hidden z-50 pb-safe">
       {items.map(({ href, label, icon: Icon, highlight }) => {
         const active = pathname === href || pathname.startsWith(href + '/')
         return (
           <Link
             key={href}
             href={href}
-            className="flex-1 flex flex-col items-center pt-3 pb-3 gap-1 transition-colors relative"
+            className="flex-1 flex flex-col items-center pt-3 pb-3 gap-1 relative"
           >
             {active && (
               <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-indigo-500 rounded-full" />

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { SylloMark } from '@/components/ui/SylloLogo'
 
 export default function SignupPage() {
   const router = useRouter()
@@ -55,15 +56,12 @@ export default function SignupPage() {
         <div className="absolute top-[-20%] right-[20%] w-[500px] h-[500px] rounded-full bg-violet-600/8 blur-[120px]" />
       </div>
 
-      <Link href="/" className="flex items-center gap-2.5 mb-10 relative">
-        <div className="w-9 h-9 bg-indigo-500 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
-          <svg width="18" height="18" viewBox="0 0 32 32" fill="none">
-            <path d="M8 20L16 8L24 20" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>
-            <path d="M11 17h10" stroke="white" strokeWidth="3" strokeLinecap="round"/>
-            <circle cx="16" cy="25" r="2.5" fill="white"/>
-          </svg>
+      <Link href="/" className="flex items-center gap-3 mb-10 relative">
+        <SylloMark size={40} />
+        <div>
+          <div className="font-black text-white text-xl tracking-tight leading-none">Syllo</div>
+          <div className="text-[10px] font-semibold text-white/30 tracking-widest uppercase mt-0.5">Academic OS</div>
         </div>
-        <span className="font-black text-white text-xl tracking-tight">Syllo</span>
       </Link>
 
       <div className="relative w-full max-w-sm">

@@ -1,49 +1,58 @@
 import Link from 'next/link'
-import { Brain, Zap, Calendar, Shield, Clock, FileText, Target, Star, ArrowRight } from 'lucide-react'
+import { Brain, Zap, Calendar, Shield, Clock, FileText, Target, Star, ArrowRight, Check, Sparkles } from 'lucide-react'
+import { SylloMark, SylloIcon } from '@/components/ui/SylloLogo'
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#030305] text-white overflow-x-hidden">
+    <div className="relative min-h-screen bg-[#030305] text-white overflow-x-hidden">
 
       {/* ── Background gradient blobs ── */}
-      <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute top-[-20%] left-[10%] w-[600px] h-[600px] rounded-full bg-indigo-600/10 blur-[120px]" />
-        <div className="absolute top-[30%] right-[-10%] w-[500px] h-[500px] rounded-full bg-violet-600/8 blur-[100px]" />
-        <div className="absolute bottom-[-10%] left-[20%] w-[400px] h-[400px] rounded-full bg-indigo-500/6 blur-[80px]" />
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute top-[-20%] left-[10%] w-[600px] h-[600px] rounded-full bg-indigo-600/10 blur-3xl opacity-60" />
+        <div className="absolute top-[30%] right-[-10%] w-[500px] h-[500px] rounded-full bg-violet-600/8 blur-3xl opacity-50" />
+        <div className="absolute bottom-[-10%] left-[20%] w-[400px] h-[400px] rounded-full bg-indigo-500/6 blur-2xl opacity-40" />
+      </div>
+
+      {/* ── ANNOUNCEMENT BAR ── */}
+      <div className="relative z-50 bg-gradient-to-r from-indigo-600/90 via-indigo-500/90 to-violet-600/90 backdrop-blur-sm border-b border-white/10">
+        <div className="max-w-6xl mx-auto px-5 py-2.5 flex items-center justify-center gap-2 text-sm font-semibold text-white">
+          <Sparkles size={14} className="text-yellow-300 shrink-0" />
+          <span>
+            Limited offer — <span className="line-through text-white/60 font-normal">$9.99/mo</span>
+            {' '}<span className="text-yellow-300 font-black">FREE</span> for 7 days &mdash; no sign up required
+          </span>
+          <Link href="/signup" className="ml-2 bg-white/20 hover:bg-white/30 rounded-full px-3 py-0.5 text-xs font-bold transition-colors whitespace-nowrap">
+            Claim now →
+          </Link>
+        </div>
       </div>
 
       {/* ── NAVBAR ── */}
-      <header className="fixed top-0 left-0 right-0 z-50 border-b border-white/5 bg-[#030305]/80 backdrop-blur-xl">
+      <header className="fixed top-9 left-0 right-0 z-40 border-b border-white/5 bg-[#030305]/80 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-indigo-500 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
-              <svg width="17" height="17" viewBox="0 0 32 32" fill="none">
-                <path d="M8 20L16 8L24 20" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M11 17h10" stroke="white" strokeWidth="3" strokeLinecap="round"/>
-                <circle cx="16" cy="25" r="2.5" fill="white"/>
-              </svg>
-            </div>
-            <span className="font-bold text-white text-base tracking-tight">Syllo</span>
+            <SylloMark size={32} />
+            <span className="font-black text-white text-base tracking-tight">Syllo</span>
           </Link>
           <div className="flex items-center gap-3">
             <Link href="/login" className="text-sm text-white/50 hover:text-white transition-colors hidden sm:block px-3 py-2">
               Sign in
             </Link>
-            <Link href="/signup" className="bg-white text-[#030305] hover:bg-white/90 px-5 py-2 rounded-xl text-sm font-bold transition-all shadow-lg">
-              Get started free
+            <Link href="/signup" className="bg-indigo-500 hover:bg-indigo-400 text-white px-5 py-2 rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/30">
+              Start free trial
             </Link>
           </div>
         </div>
       </header>
 
       {/* ── HERO ── */}
-      <section className="relative pt-36 pb-24 px-5">
+      <section className="relative pt-52 pb-24 px-5">
         <div className="max-w-4xl mx-auto text-center">
 
           {/* Badge */}
           <div className="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 rounded-full px-4 py-1.5 text-xs font-semibold mb-8 text-indigo-300 tracking-wide">
             <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
-            AI-Powered Academic OS — Free for Students
+            7-Day Free Trial — No Credit Card, No Sign Up
           </div>
 
           {/* Headline */}
@@ -61,12 +70,12 @@ export default function LandingPage() {
           </p>
 
           {/* CTA buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-12">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-8">
             <Link
               href="/signup"
               className="w-full sm:w-auto group flex items-center justify-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white px-8 py-4 rounded-xl font-bold text-base transition-all shadow-2xl shadow-indigo-500/30 hover:shadow-indigo-500/50"
             >
-              Build my Syllo — it&apos;s free
+              Try free for 7 days
               <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
             </Link>
             <Link
@@ -75,6 +84,15 @@ export default function LandingPage() {
             >
               I have an account
             </Link>
+          </div>
+
+          {/* Pricing nudge */}
+          <div className="flex items-center justify-center gap-2 text-sm text-white/30 mb-10">
+            <span className="line-through text-white/20">$9.99/month</span>
+            <span className="text-white/20">→</span>
+            <span className="text-emerald-400 font-bold">Free for 7 days</span>
+            <span className="text-white/20">·</span>
+            <span>No sign up needed</span>
           </div>
 
           {/* Social proof */}
@@ -93,7 +111,6 @@ export default function LandingPage() {
       <section className="px-5 pb-16">
         <div className="max-w-4xl mx-auto">
           <div className="relative">
-            {/* Glow behind the card */}
             <div className="absolute inset-0 bg-indigo-500/10 blur-3xl rounded-3xl" />
             <div className="relative bg-white/[0.03] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
               {/* Browser chrome */}
@@ -115,8 +132,6 @@ export default function LandingPage() {
                     <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">AI Priority Engine</span>
                   </div>
                 </div>
-
-                {/* Top recommendation */}
                 <div className="bg-indigo-500/10 border border-indigo-500/20 rounded-xl p-4 sm:p-5 mb-4">
                   <div className="flex items-start justify-between gap-4">
                     <div>
@@ -134,13 +149,9 @@ export default function LandingPage() {
                     <span className="flex items-center gap-1.5"><Calendar size={12} /> 3 days left</span>
                   </div>
                 </div>
-
-                {/* AI reasoning */}
                 <div className="text-sm text-white/40 border-l-2 border-indigo-500/30 pl-3 mb-4 leading-relaxed">
                   Your exam is in 3 days. You&apos;re weakest in drug metabolism (42% quiz accuracy). Chapter 8 is a prerequisite for tomorrow&apos;s lecture.
                 </div>
-
-                {/* Action buttons */}
                 <div className="flex gap-2">
                   <div className="flex-1 bg-indigo-500 text-white text-sm font-bold py-2.5 rounded-lg text-center cursor-default">
                     Start Study Session →
@@ -168,42 +179,12 @@ export default function LandingPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
-              {
-                icon: Brain,
-                color: 'text-indigo-400', bg: 'bg-indigo-500/10 border-indigo-500/20',
-                title: 'AI Academic Agent',
-                desc: 'Ask "what should I study now?" and get a data-driven answer based on your deadlines, quiz performance, and weak areas.',
-              },
-              {
-                icon: Zap,
-                color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20',
-                title: 'Panic Mode',
-                desc: 'Exams in 48 hours and behind on everything? Get an emergency recovery plan — realistic, prioritized, and compassionate.',
-              },
-              {
-                icon: FileText,
-                color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20',
-                title: 'Course Knowledge Base',
-                desc: 'Upload your PDFs, slides, and notes. Ask your AI tutor anything — it cites the exact page from your own material.',
-              },
-              {
-                icon: Calendar,
-                color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20',
-                title: 'Intelligent Planner',
-                desc: 'Study sessions automatically scheduled around your availability. Adjusts in real time when you fall behind.',
-              },
-              {
-                icon: Target,
-                color: 'text-purple-400', bg: 'bg-purple-500/10 border-purple-500/20',
-                title: 'Quiz Generator',
-                desc: 'Auto-generate quizzes from your uploaded material. Track weak topics, measure improvement, predict exam readiness.',
-              },
-              {
-                icon: Shield,
-                color: 'text-cyan-400', bg: 'bg-cyan-500/10 border-cyan-500/20',
-                title: 'Completely Private',
-                desc: 'Your academic materials belong to you. Every row is locked to your account — no other student can see your data.',
-              },
+              { icon: Brain, color: 'text-indigo-400', bg: 'bg-indigo-500/10 border-indigo-500/20', title: 'AI Academic Agent', desc: 'Ask "what should I study now?" and get a data-driven answer based on your deadlines, quiz performance, and weak areas.' },
+              { icon: Zap, color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20', title: 'Panic Mode', desc: 'Exams in 48 hours and behind on everything? Get an emergency recovery plan — realistic, prioritized, and compassionate.' },
+              { icon: FileText, color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20', title: 'Course Knowledge Base', desc: 'Upload your PDFs, slides, and notes. Ask your AI tutor anything — it cites the exact page from your own material.' },
+              { icon: Calendar, color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/20', title: 'Intelligent Planner', desc: 'Study sessions automatically scheduled around your availability. Adjusts in real time when you fall behind.' },
+              { icon: Target, color: 'text-purple-400', bg: 'bg-purple-500/10 border-purple-500/20', title: 'Quiz Generator', desc: 'Auto-generate quizzes from your uploaded material. Track weak topics, measure improvement, predict exam readiness.' },
+              { icon: Shield, color: 'text-cyan-400', bg: 'bg-cyan-500/10 border-cyan-500/20', title: 'Completely Private', desc: 'Your academic materials belong to you. Every row is locked to your account — no other student can see your data.' },
             ].map(f => (
               <div key={f.title} className="group bg-white/[0.02] hover:bg-white/[0.04] border border-white/8 hover:border-white/12 rounded-2xl p-6 transition-all duration-200">
                 <div className={`w-10 h-10 ${f.bg} border rounded-xl flex items-center justify-center mb-4`}>
@@ -226,11 +207,8 @@ export default function LandingPage() {
               From signup to study plan<br />in under 5 minutes.
             </h2>
           </div>
-
           <div className="relative">
-            {/* Connector line */}
             <div className="absolute left-5 top-8 bottom-8 w-px bg-gradient-to-b from-indigo-500/40 via-indigo-500/20 to-transparent hidden sm:block" />
-
             <div className="space-y-4">
               {[
                 { step: '01', title: 'Add your courses', desc: 'Enter your courses, professors, exam dates, and weekly schedule. Takes 2 minutes.' },
@@ -242,7 +220,7 @@ export default function LandingPage() {
                   <div className="w-10 h-10 rounded-full bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-xs font-black text-indigo-400 shrink-0 relative z-10">
                     {i + 1}
                   </div>
-                  <div className="flex-1 bg-white/[0.02] border border-white/8 rounded-2xl p-5 sm:ml-0">
+                  <div className="flex-1 bg-white/[0.02] border border-white/8 rounded-2xl p-5">
                     <div className="font-bold text-white mb-1">{s.title}</div>
                     <div className="text-sm text-white/40 leading-relaxed">{s.desc}</div>
                   </div>
@@ -253,7 +231,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── TESTIMONIAL ── */}
+      {/* ── TESTIMONIALS ── */}
       <section className="py-16 px-5">
         <div className="max-w-3xl mx-auto">
           <div className="grid sm:grid-cols-3 gap-4">
@@ -277,27 +255,112 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── CTA ── */}
+      {/* ── PRICING ── */}
       <section className="py-28 px-5">
+        <div className="max-w-lg mx-auto">
+          <div className="text-center mb-12">
+            <div className="inline-block text-xs font-bold uppercase tracking-widest text-indigo-400 mb-4">Pricing</div>
+            <h2 className="text-3xl sm:text-4xl font-black text-white mb-3 tracking-tight">
+              Simple, honest pricing.
+            </h2>
+            <p className="text-white/40">Try everything free. No card required.</p>
+          </div>
+
+          {/* Pricing card */}
+          <div className="relative">
+            {/* Glow */}
+            <div className="absolute inset-0 bg-indigo-500/15 blur-3xl rounded-3xl" />
+
+            <div className="relative bg-white/[0.04] border border-indigo-500/30 rounded-3xl overflow-hidden">
+              {/* Top promo ribbon */}
+              <div className="bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles size={14} className="text-yellow-300" />
+                  <span className="text-sm font-black text-white tracking-wide">LIMITED TIME OFFER</span>
+                </div>
+                <span className="text-xs font-bold bg-white/20 rounded-full px-3 py-1 text-white">7 days free</span>
+              </div>
+
+              <div className="p-8">
+                {/* Price display */}
+                <div className="flex items-end gap-3 mb-2">
+                  <div className="flex items-start gap-1">
+                    <span className="text-lg text-white/30 mt-2 line-through">$9.99</span>
+                  </div>
+                  <div className="flex items-start gap-1">
+                    <span className="text-2xl font-black text-white/60 mt-1">$</span>
+                    <span className="text-7xl font-black text-white leading-none tracking-tighter">0</span>
+                  </div>
+                  <div className="mb-2 text-white/40 text-sm">
+                    <div>/ 7 days</div>
+                    <div className="text-white/25 text-xs">then $9.99/mo</div>
+                  </div>
+                </div>
+
+                <p className="text-white/40 text-sm mb-8">
+                  Full access to every feature. Cancel anytime. No commitment.
+                </p>
+
+                {/* Feature list */}
+                <div className="space-y-3 mb-8">
+                  {[
+                    'AI Tutor — ask anything about your courses',
+                    'Smart study planner & schedule builder',
+                    'Upload unlimited PDFs & lecture slides',
+                    'Auto-generate quizzes from your notes',
+                    'Panic Mode for exam emergencies',
+                    'Progress tracking & weak-area detection',
+                  ].map(f => (
+                    <div key={f} className="flex items-center gap-3 text-sm text-white/70">
+                      <div className="w-5 h-5 rounded-full bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center shrink-0">
+                        <Check size={11} className="text-indigo-400" />
+                      </div>
+                      {f}
+                    </div>
+                  ))}
+                </div>
+
+                {/* CTA */}
+                <Link
+                  href="/signup"
+                  className="w-full flex items-center justify-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white py-4 rounded-2xl font-black text-base transition-all shadow-2xl shadow-indigo-500/30 hover:shadow-indigo-500/50 group"
+                >
+                  Start my free 7-day trial
+                  <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
+                </Link>
+
+                <p className="text-center text-xs text-white/25 mt-4">
+                  No sign up required to explore &mdash; create an account to save your progress
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── FINAL CTA ── */}
+      <section className="py-20 px-5">
         <div className="max-w-2xl mx-auto text-center relative">
           <div className="absolute inset-0 bg-indigo-500/5 blur-3xl rounded-full" />
           <div className="relative">
-            <div className="w-16 h-16 bg-indigo-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-indigo-500/40">
-              <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
-                <path d="M8 20L16 8L24 20" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M11 17h10" stroke="white" strokeWidth="3" strokeLinecap="round"/>
-                <circle cx="16" cy="25" r="2.5" fill="white"/>
-              </svg>
+            {/* New logo mark in CTA */}
+            <div className="w-16 h-16 mx-auto mb-6 relative">
+              <div className="w-16 h-16 bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-2xl flex items-center justify-center shadow-2xl shadow-indigo-500/40">
+                <SylloIcon size={36} className="text-white" strokeWidth={2.3} />
+              </div>
             </div>
             <h2 className="text-4xl sm:text-5xl font-black text-white mb-4 tracking-tight">
               Your best semester<br />starts now.
             </h2>
-            <p className="text-white/40 mb-10 text-lg">Free forever for students. No credit card. No limits.</p>
+            <p className="text-white/40 mb-3 text-lg">7 days completely free.</p>
+            <p className="text-white/25 mb-10 text-sm">
+              <span className="line-through">$9.99/month</span> → <span className="text-emerald-400 font-semibold">$0 for your first week</span>
+            </p>
             <Link
               href="/signup"
               className="inline-flex items-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white px-10 py-4 rounded-xl font-bold text-base transition-all shadow-2xl shadow-indigo-500/30 hover:shadow-indigo-500/50 group"
             >
-              Create my free account
+              Claim my free trial
               <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
             </Link>
           </div>
@@ -307,12 +370,8 @@ export default function LandingPage() {
       {/* ── FOOTER ── */}
       <footer className="border-t border-white/5 py-8 px-5">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 bg-indigo-500 rounded-lg flex items-center justify-center">
-              <svg width="12" height="12" viewBox="0 0 32 32" fill="none">
-                <path d="M8 20L16 8L24 20" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </div>
+          <div className="flex items-center gap-2.5">
+            <SylloMark size={24} />
             <span className="text-sm font-bold text-white">Syllo</span>
             <span className="text-xs text-white/20 ml-1">· Academic OS</span>
           </div>

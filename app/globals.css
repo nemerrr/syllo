@@ -57,6 +57,26 @@ body {
 
 @keyframes blink { 50% { opacity: 0; } }
 
+/* GPU compositing for fixed elements — eliminates scroll jank */
+.fixed {
+  transform: translateZ(0);
+}
+
+/* Disable blur-heavy effects on mobile */
+@media (max-width: 1024px) {
+  .backdrop-blur-xl,
+  .backdrop-blur-lg,
+  .backdrop-blur-md {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Smooth 60fps scrolling on iOS */
+* {
+  -webkit-overflow-scrolling: touch;
+}
+
 /* Fix browser autofill yellow background */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,

@@ -2,7 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { GraduationCap, Settings } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { SylloWordmark } from '@/components/ui/SylloLogo'
 
 const pageTitles: Record<string, string> = {
   '/dashboard': 'Dashboard',
@@ -18,8 +20,26 @@ const pageTitles: Record<string, string> = {
 
 export default function MobileHeader() {
   const pathname = usePathname()
+  const [initials, setInitials] = useState('?')
 
-  // Match route
+  useEffect(() => {
+    const cached = sessionStorage.getItem('syllo_initials')
+    if (cached) { setInitials(cached); return }
+    const supabase = createClient()
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!user) return
+      supabase.from('student_profiles').select('full_name').eq('user_id', user.id).single().then(({ data }) => {
+        const name = data?.full_name || user.email || ''
+        const parts = name.split(' ').filter(Boolean)
+        let computed = '?'
+        if (parts.length >= 2) computed = (parts[0][0] + parts[1][0]).toUpperCase()
+        else if (parts[0]) computed = parts[0].slice(0, 2).toUpperCase()
+        setInitials(computed)
+        sessionStorage.setItem('syllo_initials', computed)
+      })
+    })
+  }, [])
+
   let title = 'Syllo'
   for (const [route, label] of Object.entries(pageTitles)) {
     if (pathname === route || pathname.startsWith(route + '/')) {
@@ -33,11 +53,8 @@ export default function MobileHeader() {
   return (
     <header className="lg:hidden fixed top-0 left-0 right-0 z-50 h-14 bg-zinc-950 border-b border-zinc-800/60 flex items-center px-4">
       {/* Logo */}
-      <Link href="/dashboard" className="flex items-center gap-2 mr-auto">
-        <div className="w-7 h-7 bg-indigo-500 rounded-lg flex items-center justify-center shadow shadow-indigo-500/30">
-          <GraduationCap size={14} className="text-white" />
-        </div>
-        <span className="text-sm font-black text-zinc-100 tracking-tight">Syllo</span>
+      <Link href="/dashboard">
+        <SylloWordmark markSize={26} tagline={false} />
       </Link>
 
       {/* Page title */}
@@ -47,9 +64,9 @@ export default function MobileHeader() {
         </span>
       )}
 
-      {/* Settings */}
-      <Link href="/settings" className="ml-auto w-8 h-8 bg-zinc-800 rounded-full flex items-center justify-center">
-        <Settings size={15} className="text-zinc-400" />
+      {/* Avatar → Settings */}
+      <Link href="/settings" className="ml-auto w-8 h-8 bg-indigo-500 rounded-full flex items-center justify-center shadow shadow-indigo-500/30">
+        <span className="text-xs font-black text-white">{initials}</span>
       </Link>
     </header>
   )

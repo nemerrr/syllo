@@ -1,6 +1,29 @@
-<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="32" height="32" rx="8" fill="#6366f1"/>
-  <path d="M8 20L16 8L24 20" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M11 17h10" stroke="white" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="16" cy="24" r="2" fill="white"/>
+<svg width="160" height="40" viewBox="0 0 160 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="mark-bg" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Mark container -->
+  <rect width="40" height="40" rx="11" fill="url(#mark-bg)"/>
+  <!-- Subtle inner highlight -->
+  <rect width="40" height="20" rx="11" fill="rgba(255,255,255,0.1)"/>
+
+  <!-- S letterform (24x24 viewBox, scaled/centered in 40x40) -->
+  <g transform="translate(7, 7) scale(1.083)">
+    <path
+      d="M17 8C17 6.1 14.8 5 12 5C9.2 5 7 6.5 7 9C7 11.5 9.5 12.2 12 12.8C14.5 13.4 17 14.2 17 16.8C17 19.4 14.8 20.5 12 20.5C9.2 20.5 7 19 7 17.2"
+      stroke="white"
+      stroke-width="2.3"
+      stroke-linecap="round"
+      fill="none"
+    />
+  </g>
+
+  <!-- Wordmark: "Syllo" -->
+  <text x="52" y="24" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="18" font-weight="900" fill="#f4f4f5" letter-spacing="-0.5">Syllo</text>
+  <!-- Tagline -->
+  <text x="53" y="35" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="7.5" font-weight="600" fill="#71717a" letter-spacing="2">ACADEMIC OS</text>
 </svg>

@@ -15,11 +15,19 @@ const withPWA = withPWAInit({
 const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ['pdf-parse'],
+    optimizePackageImports: ['lucide-react'],
   },
   compress: true,
   poweredByHeader: false,
   images: {
     formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 31536000,
+  },
+  // Reduce JS sent to client
+  modularizeImports: {
+    'lucide-react': {
+      transform: 'lucide-react/dist/esm/icons/{{kebabCase member}}',
+    },
   },
 }
 
