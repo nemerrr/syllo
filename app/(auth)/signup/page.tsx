@@ -140,7 +140,15 @@ export default function SignupPage() {
                   transition={spring}
                 >
                   <h1 className="text-2xl font-black text-white tracking-tight mb-1">Create your account</h1>
-                  <p className="text-white/35 text-sm mb-7">7 days free, no credit card needed</p>
+
+                  {/* Pricing nudge */}
+                  <div className="flex items-center gap-2 mb-7">
+                    <span className="text-white/30 text-sm line-through">$9.99/mo</span>
+                    <span className="text-white/20 text-xs">→</span>
+                    <span className="text-emerald-400 font-black text-sm">$0</span>
+                    <span className="text-white/30 text-sm">· 7 days free</span>
+                    <span className="text-white/15 text-xs ml-1">No card needed</span>
+                  </div>
 
                   <AnimatePresence>
                     {error && (
