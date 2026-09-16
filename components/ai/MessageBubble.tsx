@@ -40,9 +40,17 @@ export default function MessageBubble({ role, content, sources, streaming }: Mes
             ? 'bg-indigo-500 text-white rounded-tr-sm'
             : 'bg-zinc-800 text-zinc-200 border border-zinc-700/50 rounded-tl-sm'
         )}>
-          <p className={cn('whitespace-pre-wrap', streaming && role === 'assistant' && 'streaming-cursor')}>
-            {content}
-          </p>
+          {streaming && !content ? (
+            <div className="flex items-center gap-1 py-1">
+              <div className="w-2 h-2 rounded-full bg-zinc-500 animate-bounce" style={{ animationDelay: '0ms' }} />
+              <div className="w-2 h-2 rounded-full bg-zinc-500 animate-bounce" style={{ animationDelay: '150ms' }} />
+              <div className="w-2 h-2 rounded-full bg-zinc-500 animate-bounce" style={{ animationDelay: '300ms' }} />
+            </div>
+          ) : (
+            <p className={cn('whitespace-pre-wrap', streaming && role === 'assistant' && content && 'streaming-cursor')}>
+              {content}
+            </p>
+          )}
         </div>
 
         {/* Sources */}
