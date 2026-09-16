@@ -77,7 +77,7 @@ export default function LoginPage() {
             ) : (
               <>
                 <h1 className="text-2xl font-black text-white mb-1">Reset password</h1>
-                <p className="text-white/40 text-sm mb-7">We'll send you a reset link</p>
+                <p className="text-white/40 text-sm mb-7">We&apos;ll send you a reset link</p>
 
                 {error && (
                   <div className="bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-3 text-sm text-red-400 mb-5">
