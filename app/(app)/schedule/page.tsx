@@ -1,0 +1,433 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { Plus, X, Loader2, GraduationCap, Download } from 'lucide-react'
+
+interface Course { id: string; name: string; code?: string; color?: string; icon?: string; professor?: string }
+interface ScheduleEntry {
+  id: string
+  course_id: string
+  day_of_week: string
+  start_time: string
+  end_time: string
+  room?: string
+  section?: string
+  courses?: { name: string; code?: string; color?: string; icon?: string; professor?: string }
+}
+
+const DAYS = [
+  { key: 'mon', label: 'Monday', short: 'MON' },
+  { key: 'tue', label: 'Tuesday', short: 'TUE' },
+  { key: 'wed', label: 'Wednesday', short: 'WED' },
+  { key: 'thu', label: 'Thursday', short: 'THU' },
+  { key: 'fri', label: 'Friday', short: 'FRI' },
+  { key: 'sat', label: 'Saturday', short: 'SAT' },
+]
+
+const HOURS = Array.from({ length: 13 }, (_, i) => i + 7) // 7 AM to 7 PM
+const GRID_START = 7 * 60 // 7:00 AM in minutes
+const GRID_END = 20 * 60  // 8:00 PM in minutes
+const GRID_HEIGHT = 780   // px total height
+
+function timeToMinutes(t: string) {
+  const [h, m] = t.split(':').map(Number)
+  return h * 60 + m
+}
+
+function minutesToPx(minutes: number) {
+  return ((minutes - GRID_START) / (GRID_END - GRID_START)) * GRID_HEIGHT
+}
+
+function formatTime(t: string) {
+  const [h, m] = t.split(':').map(Number)
+  const ampm = h >= 12 ? 'PM' : 'AM'
+  const hour = h % 12 || 12
+  return `${hour}:${m.toString().padStart(2, '0')} ${ampm}`
+}
+
+export default function SchedulePage() {
+  const [schedule, setSchedule] = useState<ScheduleEntry[]>([])
+  const [courses, setCourses] = useState<Course[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showForm, setShowForm] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [profile, setProfile] = useState<{ full_name?: string; university?: string } | null>(null)
+  const [form, setForm] = useState({
+    course_id: '',
+    days: [] as string[],
+    start_time: '08:00',
+    end_time: '09:15',
+    room: '',
+    section: 'Sec A',
+  })
+
+  useEffect(() => {
+    load()
+  }, [])
+
+  async function load() {
+    const supabase = createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+
+    const [schedRes, coursesRes, profileRes] = await Promise.all([
+      fetch('/api/schedule').then(r => r.json()),
+      supabase.from('courses').select('id,name,code,color,icon,professor').eq('is_active', true).eq('user_id', user.id),
+      supabase.from('student_profiles').select('full_name,university').eq('user_id', user.id).single(),
+    ])
+
+    setSchedule(Array.isArray(schedRes) ? schedRes : [])
+    setCourses(coursesRes.data || [])
+    setProfile(profileRes.data)
+    if (coursesRes.data?.[0]) setForm(f => ({ ...f, course_id: coursesRes.data![0].id }))
+    setLoading(false)
+  }
+
+  async function addClasses() {
+    if (!form.course_id || form.days.length === 0) return
+    setSaving(true)
+    await Promise.all(
+      form.days.map(day =>
+        fetch('/api/schedule', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            course_id: form.course_id,
+            day_of_week: day,
+            start_time: form.start_time,
+            end_time: form.end_time,
+            room: form.room || null,
+            section: form.section || null,
+          }),
+        })
+      )
+    )
+    await load()
+    setShowForm(false)
+    setSaving(false)
+  }
+
+  async function deleteEntry(id: string) {
+    await fetch(`/api/schedule?id=${id}`, { method: 'DELETE' })
+    setSchedule(prev => prev.filter(e => e.id !== id))
+  }
+
+  function toggleDay(day: string) {
+    setForm(f => ({
+      ...f,
+      days: f.days.includes(day) ? f.days.filter(d => d !== day) : [...f.days, day],
+    }))
+  }
+
+  // Get unique courses in schedule for the legend
+  const scheduledCourseIds = Array.from(new Set(schedule.map(e => e.course_id)))
+  const scheduledCourses = scheduledCourseIds.map(id => {
+    const entry = schedule.find(e => e.course_id === id)
+    return entry?.courses
+  }).filter(Boolean)
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <Loader2 size={24} className="animate-spin text-indigo-400" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto">
+
+      {/* Header — Syllo branding */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-indigo-500 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
+              <GraduationCap size={20} className="text-white" />
+            </div>
+            <div>
+              <div className="font-black text-zinc-100 dark:text-zinc-100 text-base tracking-tight leading-none">
+                {profile?.full_name || 'My Schedule'}
+              </div>
+              <div className="text-xs text-indigo-400 font-semibold mt-0.5">
+                {profile?.university || 'Syllo Academic OS'}
+              </div>
+            </div>
+          </div>
+          {profile?.university && (
+            <>
+              <div className="text-zinc-600 text-lg font-light">×</div>
+              <div className="w-10 h-10 bg-zinc-800 border border-zinc-700 rounded-xl flex items-center justify-center">
+                <span className="text-xs font-black text-zinc-400 tracking-tight">
+                  {profile.university.slice(0, 3).toUpperCase()}
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => window.print()}
+            className="flex items-center gap-2 px-4 py-2 border border-zinc-700 dark:border-zinc-700 border-zinc-300 rounded-xl text-sm text-zinc-400 hover:text-zinc-200 hover:border-zinc-600 transition-colors"
+          >
+            <Download size={14} /> Export
+          </button>
+          <button
+            onClick={() => setShowForm(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-400 text-white rounded-xl text-sm font-semibold transition-colors"
+          >
+            <Plus size={16} /> Add Class
+          </button>
+        </div>
+      </div>
+
+      {/* Course legend */}
+      {scheduledCourses.length > 0 && (
+        <div className="flex items-center gap-2 flex-wrap mb-5">
+          <span className="text-xs text-zinc-500 font-medium uppercase tracking-wider mr-1">MY COURSES</span>
+          {scheduledCourses.map((c, i) => (
+            <div key={i} className="flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-semibold" style={{
+              background: (c?.color || '#6366f1') + '18',
+              borderColor: (c?.color || '#6366f1') + '40',
+              color: c?.color || '#6366f1',
+            }}>
+              <div className="w-2 h-2 rounded-full" style={{ background: c?.color || '#6366f1' }} />
+              {c?.code || c?.name}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Weekly Grid */}
+      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm">
+
+        {/* Day headers */}
+        <div className="grid border-b border-zinc-200 dark:border-zinc-800" style={{ gridTemplateColumns: '64px repeat(6, 1fr)' }}>
+          <div className="border-r border-zinc-200 dark:border-zinc-800 p-3" />
+          {DAYS.map(day => {
+            const hasClasses = schedule.some(e => e.day_of_week === day.key)
+            return (
+              <div key={day.key} className={`py-3 px-2 text-center border-r border-zinc-200 dark:border-zinc-800 last:border-r-0 ${hasClasses ? '' : 'opacity-40'}`}>
+                <div className={`text-[11px] font-black tracking-widest uppercase ${hasClasses ? 'text-indigo-400' : 'text-zinc-500'}`}>
+                  {day.short}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Time grid */}
+        <div className="flex overflow-x-auto">
+          {/* Time column */}
+          <div className="shrink-0 w-16 border-r border-zinc-200 dark:border-zinc-800 relative" style={{ height: GRID_HEIGHT }}>
+            {HOURS.map(hour => {
+              const top = minutesToPx(hour * 60)
+              return (
+                <div key={hour} className="absolute right-2 text-[10px] text-zinc-400 dark:text-zinc-600 font-medium -translate-y-2" style={{ top }}>
+                  {hour === 12 ? '12 PM' : hour < 12 ? `${hour} AM` : `${hour - 12} PM`}
+                </div>
+              )
+            })}
+          </div>
+
+          {/* Day columns */}
+          <div className="flex-1 grid" style={{ gridTemplateColumns: 'repeat(6, 1fr)', minWidth: 600 }}>
+            {DAYS.map((day) => {
+              const dayEntries = schedule.filter(e => e.day_of_week === day.key)
+              return (
+                <div
+                  key={day.key}
+                  className="relative border-r border-zinc-200 dark:border-zinc-800 last:border-r-0"
+                  style={{ height: GRID_HEIGHT }}
+                >
+                  {/* Hour gridlines */}
+                  {HOURS.map(hour => (
+                    <div
+                      key={hour}
+                      className="absolute left-0 right-0 border-t border-zinc-100 dark:border-zinc-800/50"
+                      style={{ top: minutesToPx(hour * 60) }}
+                    />
+                  ))}
+                  {/* Half-hour gridlines */}
+                  {HOURS.map(hour => (
+                    <div
+                      key={`${hour}-30`}
+                      className="absolute left-0 right-0 border-t border-dashed border-zinc-100/60 dark:border-zinc-800/30"
+                      style={{ top: minutesToPx(hour * 60 + 30) }}
+                    />
+                  ))}
+
+                  {/* Class blocks */}
+                  {dayEntries.map(entry => {
+                    const startMin = timeToMinutes(entry.start_time)
+                    const endMin = timeToMinutes(entry.end_time)
+                    const top = minutesToPx(startMin)
+                    const height = minutesToPx(endMin) - minutesToPx(startMin)
+                    const color = entry.courses?.color || '#6366f1'
+                    return (
+                      <div
+                        key={entry.id}
+                        className="absolute left-1 right-1 rounded-lg overflow-hidden group cursor-default"
+                        style={{
+                          top: top + 1,
+                          height: height - 2,
+                          background: color + '18',
+                          borderLeft: `3px solid ${color}`,
+                        }}
+                      >
+                        <div className="p-1.5 h-full flex flex-col justify-between">
+                          <div>
+                            <div className="text-[11px] font-black leading-tight" style={{ color }}>
+                              {entry.courses?.code || entry.courses?.name}
+                              {entry.section && <span className="font-medium opacity-70"> ({entry.section})</span>}
+                            </div>
+                            {height > 50 && entry.room && (
+                              <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 mt-0.5">{entry.room}</div>
+                            )}
+                            {height > 65 && entry.courses?.professor && (
+                              <div className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">{entry.courses.professor}</div>
+                            )}
+                            {height > 50 && (
+                              <div className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                                {formatTime(entry.start_time)} – {formatTime(entry.end_time)}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        {/* Delete button on hover */}
+                        <button
+                          onClick={() => deleteEntry(entry.id)}
+                          className="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-500/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <X size={10} />
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+
+      {schedule.length === 0 && (
+        <div className="text-center py-12 mt-4">
+          <div className="text-4xl mb-3">📅</div>
+          <p className="text-zinc-400 font-medium mb-1">No classes added yet</p>
+          <p className="text-zinc-600 text-sm mb-5">Add your weekly class schedule to see it on the grid</p>
+          <button
+            onClick={() => setShowForm(true)}
+            className="bg-indigo-500 hover:bg-indigo-400 text-white px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors"
+          >
+            + Add Your First Class
+          </button>
+        </div>
+      )}
+
+      {/* Add class modal */}
+      {showForm && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 w-full max-w-md shadow-2xl">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-lg font-black text-zinc-900 dark:text-zinc-100">Add Class to Schedule</h2>
+              <button onClick={() => setShowForm(false)} className="text-zinc-400 hover:text-zinc-200 transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {/* Course picker */}
+              <div>
+                <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">Course</label>
+                <select
+                  value={form.course_id}
+                  onChange={e => setForm(f => ({ ...f, course_id: e.target.value }))}
+                  className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-zinc-900 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  {courses.map(c => (
+                    <option key={c.id} value={c.id}>{c.icon} {c.code ? `${c.code} — ` : ''}{c.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Day picker */}
+              <div>
+                <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">Days</label>
+                <div className="flex gap-1.5 flex-wrap">
+                  {DAYS.map(day => (
+                    <button
+                      key={day.key}
+                      type="button"
+                      onClick={() => toggleDay(day.key)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                        form.days.includes(day.key)
+                          ? 'bg-indigo-500 text-white'
+                          : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                      }`}
+                    >
+                      {day.short}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Time */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">Start Time</label>
+                  <input
+                    type="time"
+                    value={form.start_time}
+                    onChange={e => setForm(f => ({ ...f, start_time: e.target.value }))}
+                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-zinc-900 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">End Time</label>
+                  <input
+                    type="time"
+                    value={form.end_time}
+                    onChange={e => setForm(f => ({ ...f, end_time: e.target.value }))}
+                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-zinc-900 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              {/* Room & Section */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">Room</label>
+                  <input
+                    value={form.room}
+                    onChange={e => setForm(f => ({ ...f, room: e.target.value }))}
+                    placeholder="e.g. 208-C"
+                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-zinc-900 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">Section</label>
+                  <input
+                    value={form.section}
+                    onChange={e => setForm(f => ({ ...f, section: e.target.value }))}
+                    placeholder="e.g. Sec A"
+                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-zinc-900 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <button
+                onClick={addClasses}
+                disabled={saving || !form.course_id || form.days.length === 0}
+                className="w-full flex items-center justify-center gap-2 bg-indigo-500 hover:bg-indigo-400 disabled:opacity-50 text-white py-3 rounded-xl font-bold text-sm transition-colors"
+              >
+                {saving ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
+                Add {form.days.length > 1 ? `${form.days.length} classes` : 'class'} to schedule
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, BookOpen, Calendar, Brain,
-  TrendingUp, Settings, Zap, GraduationCap, Sparkles
+  TrendingUp, Settings, Zap, GraduationCap, Sparkles, CalendarDays
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -12,6 +12,7 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/courses', label: 'Courses', icon: BookOpen },
+  { href: '/schedule', label: 'My Schedule', icon: CalendarDays },
   { href: '/tools', label: 'Study Tools', icon: Sparkles, highlight: true },
   { href: '/planner', label: 'Planner', icon: Zap },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
