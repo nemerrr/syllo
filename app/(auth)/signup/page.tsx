@@ -5,12 +5,18 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { SylloMark } from '@/components/ui/SylloLogo'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Eye, EyeOff, ArrowRight, Mail } from 'lucide-react'
+
+const spring = { type: 'spring' as const, bounce: 0, duration: 0.45 }
+const springSnap = { type: 'spring' as const, bounce: 0, duration: 0.2 }
 
 export default function SignupPage() {
   const router = useRouter()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [needsConfirm, setNeedsConfirm] = useState(false)
@@ -30,13 +36,11 @@ export default function SignupPage() {
       setLoading(false)
       return
     }
-    // If session is null, email confirmation is required
     if (!data.session) {
       setNeedsConfirm(true)
       setLoading(false)
       return
     }
-    // Session available — save profile, send welcome email, go to dashboard
     if (data.user) {
       await supabase.from('student_profiles').upsert({ user_id: data.user.id, full_name: name })
       fetch('/api/send-welcome', {
@@ -51,102 +55,230 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#030305] flex flex-col items-center justify-center p-5">
-      <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute top-[-20%] right-[20%] w-[500px] h-[500px] rounded-full bg-violet-600/8 blur-[120px]" />
+    <div className="relative min-h-screen bg-[#04040a] flex flex-col items-center justify-center p-5 overflow-hidden">
+
+      {/* Background */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute top-[-15%] right-[15%] w-[500px] h-[500px] rounded-full bg-violet-600/12 blur-3xl" />
+        <div className="absolute bottom-[-10%] left-[10%] w-[400px] h-[400px] rounded-full bg-indigo-600/10 blur-3xl" />
+        <div className="absolute top-[40%] right-[-10%] w-[300px] h-[300px] rounded-full bg-violet-500/6 blur-3xl" />
       </div>
 
-      <Link href="/" className="flex items-center gap-3 mb-10 relative">
-        <SylloMark size={40} />
-        <div>
-          <div className="font-black text-white text-xl tracking-tight leading-none">Syllo</div>
-          <div className="text-[10px] font-semibold text-white/30 tracking-widest uppercase mt-0.5">Academic OS</div>
+      {/* Logo */}
+      <motion.div
+        initial={{ opacity: 0, y: -16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ ...spring, delay: 0.05 }}
+        className="mb-10 relative"
+      >
+        <Link href="/" className="flex items-center gap-3">
+          <SylloMark size={44} />
+          <div>
+            <div className="font-black text-white text-xl tracking-tight leading-none">Syllo</div>
+            <div className="text-[10px] font-semibold text-white/30 tracking-widest uppercase mt-0.5">Academic OS</div>
+          </div>
+        </Link>
+      </motion.div>
+
+      {/* Card */}
+      <motion.div
+        initial={{ opacity: 0, y: 28, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ ...spring, delay: 0.1 }}
+        className="relative w-full max-w-sm"
+      >
+        {/* Ambient glow */}
+        <div className="absolute inset-0 bg-violet-500/8 blur-3xl rounded-3xl scale-110" />
+
+        {/* Glass card */}
+        <div className="relative bg-white/[0.055] backdrop-blur-2xl border border-white/[0.09] rounded-3xl shadow-2xl shadow-black/50 overflow-hidden">
+
+          {/* Inner top highlight */}
+          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-16 bg-gradient-to-b from-white/[0.04] to-transparent pointer-events-none" />
+
+          <div className="relative p-8">
+            <AnimatePresence mode="wait">
+              {needsConfirm ? (
+                /* ── Email sent ── */
+                <motion.div
+                  key="confirm"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={spring}
+                  className="text-center py-2"
+                >
+                  <motion.div
+                    initial={{ scale: 0.5, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: 'spring', bounce: 0.4, duration: 0.5 }}
+                    className="w-16 h-16 bg-indigo-500/15 border border-indigo-500/25 rounded-2xl flex items-center justify-center mx-auto mb-5"
+                  >
+                    <Mail size={24} className="text-indigo-400" />
+                  </motion.div>
+                  <h2 className="text-xl font-black text-white tracking-tight mb-2">Check your inbox</h2>
+                  <p className="text-white/40 text-sm leading-relaxed mb-1">Confirmation link sent to</p>
+                  <p className="text-indigo-300 font-semibold text-sm mb-2">{email}</p>
+                  <p className="text-white/25 text-xs leading-relaxed mb-6">
+                    Click the link to activate your account, then sign in.
+                  </p>
+                  <Link
+                    href="/login"
+                    className="text-sm text-indigo-400 font-semibold hover:text-indigo-300 transition-colors"
+                  >
+                    Go to sign in →
+                  </Link>
+                </motion.div>
+              ) : (
+                /* ── Sign up form ── */
+                <motion.div
+                  key="signup"
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  transition={spring}
+                >
+                  <h1 className="text-2xl font-black text-white tracking-tight mb-1">Create your account</h1>
+                  <p className="text-white/35 text-sm mb-7">7 days free, no credit card needed</p>
+
+                  <AnimatePresence>
+                    {error && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+                        animate={{ opacity: 1, height: 'auto', marginBottom: 20 }}
+                        exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                        transition={spring}
+                        className="bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 text-sm text-red-400 overflow-hidden"
+                      >
+                        {error}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  <form onSubmit={handleSignup} className="space-y-4">
+                    <InputField label="Full Name" type="text" value={name} onChange={setName} placeholder="Your name" />
+                    <InputField label="Email" type="email" value={email} onChange={setEmail} placeholder="you@university.edu" />
+
+                    {/* Password with show/hide */}
+                    <div>
+                      <label className="block text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-2">
+                        Password
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          value={password}
+                          onChange={e => setPassword(e.target.value)}
+                          placeholder="At least 8 characters"
+                          required
+                          minLength={8}
+                          className="w-full bg-white/[0.06] border border-white/[0.09] rounded-xl px-4 py-3 pr-11 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all"
+                        />
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.85 }}
+                          transition={springSnap}
+                          onClick={() => setShowPassword(v => !v)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors p-1"
+                        >
+                          {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </motion.button>
+                      </div>
+                    </div>
+
+                    <SubmitButton loading={loading} label="Create account" />
+                  </form>
+
+                  <p className="text-center text-sm text-white/30 mt-6">
+                    Already have an account?{' '}
+                    <Link href="/login" className="text-indigo-400 font-semibold hover:text-indigo-300 transition-colors">
+                      Sign in
+                    </Link>
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
-      </Link>
+      </motion.div>
 
-      <div className="relative w-full max-w-sm">
-        <div className="absolute inset-0 bg-indigo-500/5 blur-2xl rounded-3xl" />
-        <div className="relative bg-white/[0.04] border border-white/10 rounded-2xl p-8 backdrop-blur-sm">
-
-          {needsConfirm ? (
-            <div className="text-center py-4">
-              <div className="w-14 h-14 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">
-                📧
-              </div>
-              <h2 className="text-xl font-black text-white mb-2">Check your email</h2>
-              <p className="text-white/40 text-sm leading-relaxed mb-4">
-                We sent a confirmation link to<br />
-                <span className="text-indigo-300 font-medium">{email}</span>
-              </p>
-              <p className="text-white/30 text-xs leading-relaxed">
-                Click the link in the email to activate your account, then come back and sign in.
-              </p>
-              <Link href="/login" className="mt-6 inline-block text-sm text-indigo-400 hover:text-indigo-300 font-semibold">
-                Go to Sign In →
-              </Link>
-            </div>
-          ) : (
-            <>
-          <h1 className="text-2xl font-black text-white mb-1">Create your Syllo</h1>
-          <p className="text-white/40 text-sm mb-7">Your academic OS starts here. Free forever.</p>
-
-          {error && (
-            <div className="bg-red-500/10 border border-red-500/20 rounded-lg px-4 py-3 text-sm text-red-400 mb-5">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSignup} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-white/40 mb-1.5 uppercase tracking-wide">Full Name</label>
-              <input
-                value={name}
-                onChange={e => setName(e.target.value)}
-                placeholder="Your name"
-                required
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-white/40 mb-1.5 uppercase tracking-wide">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="you@university.edu"
-                required
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-white/40 mb-1.5 uppercase tracking-wide">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder="At least 8 characters"
-                required
-                minLength={8}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-indigo-500 hover:bg-indigo-400 disabled:opacity-60 text-white py-3 rounded-xl font-bold text-sm transition-colors mt-2 shadow-lg shadow-indigo-500/25"
-            >
-              {loading ? 'Creating your account...' : 'Build my Syllo'}
-            </button>
-          </form>
-
-          <p className="text-center text-sm text-white/30 mt-6">
-            Already have an account?{' '}
-            <Link href="/login" className="text-indigo-400 hover:text-indigo-300 font-semibold">Sign in</Link>
-          </p>
-            </>
-          )}
-        </div>
-      </div>
+      {/* Footer hint */}
+      <motion.p
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.4, duration: 0.4 }}
+        className="mt-8 text-xs text-white/15 relative"
+      >
+        Cancel anytime · No commitment
+      </motion.p>
     </div>
+  )
+}
+
+/* ── Shared sub-components ── */
+
+function InputField({
+  label, type, value, onChange, placeholder,
+}: {
+  label: string
+  type: string
+  value: string
+  onChange: (v: string) => void
+  placeholder: string
+}) {
+  return (
+    <div>
+      <label className="block text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-2">
+        {label}
+      </label>
+      <input
+        type={type}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder={placeholder}
+        required
+        className="w-full bg-white/[0.06] border border-white/[0.09] rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all"
+      />
+    </div>
+  )
+}
+
+function SubmitButton({ loading, label }: { loading: boolean; label: string }) {
+  return (
+    <motion.button
+      type="submit"
+      disabled={loading}
+      whileTap={{ scale: 0.97 }}
+      transition={{ type: 'spring', bounce: 0, duration: 0.2 }}
+      className="relative w-full overflow-hidden rounded-xl py-3.5 font-bold text-sm text-white disabled:opacity-50 mt-1"
+      style={{
+        background: loading
+          ? 'rgba(99,102,241,0.5)'
+          : 'linear-gradient(180deg, #6f74f2 0%, #5254e0 100%)',
+        boxShadow: loading ? 'none' : '0 2px 20px rgba(99,102,241,0.35), inset 0 1px 0 rgba(255,255,255,0.15)',
+      }}
+    >
+      {/* Inner top highlight */}
+      <span className="absolute inset-x-0 top-0 h-px bg-white/20" />
+
+      <span className="relative flex items-center justify-center gap-2">
+        {loading ? (
+          <>
+            <motion.span
+              animate={{ rotate: 360 }}
+              transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
+              className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full inline-block"
+            />
+            Creating account…
+          </>
+        ) : (
+          <>
+            {label}
+            <ArrowRight size={15} />
+          </>
+        )}
+      </span>
+    </motion.button>
   )
 }

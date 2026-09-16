@@ -13,22 +13,9 @@ export default function LandingPage() {
         <div className="absolute bottom-[-10%] left-[20%] w-[400px] h-[400px] rounded-full bg-indigo-500/6 blur-2xl opacity-40" />
       </div>
 
-      {/* ── ANNOUNCEMENT BAR ── */}
-      <div className="relative z-50 bg-gradient-to-r from-indigo-600/90 via-indigo-500/90 to-violet-600/90 backdrop-blur-sm border-b border-white/10">
-        <div className="max-w-6xl mx-auto px-5 py-2.5 flex items-center justify-center gap-2 text-sm font-semibold text-white">
-          <Sparkles size={14} className="text-yellow-300 shrink-0" />
-          <span>
-            Limited offer — <span className="line-through text-white/60 font-normal">$9.99/mo</span>
-            {' '}<span className="text-yellow-300 font-black">FREE</span> for 7 days &mdash; no sign up required
-          </span>
-          <Link href="/signup" className="ml-2 bg-white/20 hover:bg-white/30 rounded-full px-3 py-0.5 text-xs font-bold transition-colors whitespace-nowrap">
-            Claim now →
-          </Link>
-        </div>
-      </div>
 
       {/* ── NAVBAR ── */}
-      <header className="fixed top-9 left-0 right-0 z-40 border-b border-white/5 bg-[#030305]/80 backdrop-blur-xl">
+      <header className="fixed top-0 left-0 right-0 z-40 border-b border-white/5 bg-[#030305]/80 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
             <SylloMark size={32} />
@@ -46,13 +33,13 @@ export default function LandingPage() {
       </header>
 
       {/* ── HERO ── */}
-      <section className="relative pt-52 pb-24 px-5">
+      <section className="relative pt-36 pb-24 px-5">
         <div className="max-w-4xl mx-auto text-center">
 
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 rounded-full px-4 py-1.5 text-xs font-semibold mb-8 text-indigo-300 tracking-wide">
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
-            7-Day Free Trial — No Credit Card, No Sign Up
+          {/* Badge — product, not pricing */}
+          <div className="inline-flex items-center gap-2 bg-white/[0.05] border border-white/10 rounded-full px-4 py-1.5 text-xs font-semibold mb-8 text-white/50 tracking-wide">
+            <Sparkles size={11} className="text-indigo-400" />
+            AI-powered Academic OS for serious students
           </div>
 
           {/* Headline */}
@@ -70,30 +57,24 @@ export default function LandingPage() {
           </p>
 
           {/* CTA buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-8">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6">
             <Link
               href="/signup"
               className="w-full sm:w-auto group flex items-center justify-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white px-8 py-4 rounded-xl font-bold text-base transition-all shadow-2xl shadow-indigo-500/30 hover:shadow-indigo-500/50"
             >
-              Try free for 7 days
+              Start free — 7 days on us
               <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
             </Link>
             <Link
               href="/login"
-              className="w-full sm:w-auto border border-white/10 text-white/70 hover:border-white/20 hover:text-white px-8 py-4 rounded-xl font-semibold text-base transition-all"
+              className="w-full sm:w-auto border border-white/10 text-white/50 hover:border-white/20 hover:text-white/80 px-8 py-4 rounded-xl font-semibold text-base transition-all"
             >
-              I have an account
+              Sign in
             </Link>
           </div>
 
-          {/* Pricing nudge */}
-          <div className="flex items-center justify-center gap-2 text-sm text-white/30 mb-10">
-            <span className="line-through text-white/20">$9.99/month</span>
-            <span className="text-white/20">→</span>
-            <span className="text-emerald-400 font-bold">Free for 7 days</span>
-            <span className="text-white/20">·</span>
-            <span>No sign up needed</span>
-          </div>
+          {/* One-liner trust signal */}
+          <p className="text-sm text-white/25 mb-10">No credit card required · Cancel anytime</p>
 
           {/* Social proof */}
           <div className="flex items-center justify-center gap-1.5 text-sm text-white/30">
@@ -352,15 +333,12 @@ export default function LandingPage() {
             <h2 className="text-4xl sm:text-5xl font-black text-white mb-4 tracking-tight">
               Your best semester<br />starts now.
             </h2>
-            <p className="text-white/40 mb-3 text-lg">7 days completely free.</p>
-            <p className="text-white/25 mb-10 text-sm">
-              <span className="line-through">$9.99/month</span> → <span className="text-emerald-400 font-semibold">$0 for your first week</span>
-            </p>
+            <p className="text-white/40 mb-10 text-lg">First 7 days free. Then $9.99/month.</p>
             <Link
               href="/signup"
               className="inline-flex items-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white px-10 py-4 rounded-xl font-bold text-base transition-all shadow-2xl shadow-indigo-500/30 hover:shadow-indigo-500/50 group"
             >
-              Claim my free trial
+              Get started free
               <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
             </Link>
           </div>

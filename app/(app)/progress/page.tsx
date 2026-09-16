@@ -41,13 +41,6 @@ export default async function ProgressPage() {
     return 'text-red-400'
   }
 
-  function scoreBg(score: number | null) {
-    if (score === null) return 'bg-zinc-800'
-    if (score >= 80) return 'bg-emerald-500'
-    if (score >= 60) return 'bg-amber-500'
-    return 'bg-red-500'
-  }
-
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto">
 
