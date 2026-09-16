@@ -1,10 +1,7 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
-import Anthropic from '@anthropic-ai/sdk'
 import { NextResponse } from 'next/server'
-import { rateLimit } from '@/lib/ratelimit'
 
-export const runtime = 'nodejs'
-export const maxDuration = 60
+export const runtime = 'edge'
 
 export async function POST(req: Request) {
   if (!process.env.ANTHROPIC_API_KEY) {
@@ -15,19 +12,14 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  if (!rateLimit(user.id, 'revision', 5)) {
-    return NextResponse.json({ error: 'Too many requests. Please wait a minute.' }, { status: 429 })
-  }
-
   const { courseId, examId, topic } = await req.json()
   if (!courseId) return NextResponse.json({ error: 'courseId required' }, { status: 400 })
 
   const [courseRes, docsRes, examRes] = await Promise.all([
-    // SECURITY: always verify ownership with user_id
-    supabase.from('courses').select('*').eq('id', courseId).eq('user_id', user.id).single(),
+    supabase.from('courses').select('name, code, professor').eq('id', courseId).eq('user_id', user.id).single(),
     supabase.from('documents').select('name, summary').eq('course_id', courseId).eq('user_id', user.id).limit(10),
     examId
-      ? supabase.from('exams').select('*').eq('id', examId).eq('user_id', user.id).single()
+      ? supabase.from('exams').select('title, exam_date, weight').eq('id', examId).eq('user_id', user.id).single()
       : Promise.resolve({ data: null }),
   ])
 
@@ -37,29 +29,19 @@ export async function POST(req: Request) {
   const docs = docsRes.data || []
   const exam = examRes.data
 
-  let ragContext = ''
-  if (process.env.OPENAI_API_KEY) {
-    try {
-      const query = topic || exam?.title || course.name
-      const { searchCourseDocuments } = await import('@/services/search/retrieval')
-      const results = await searchCourseDocuments(query, courseId, user.id, 12)
-      if (results.length > 0) {
-        ragContext = '\n\nCourse material excerpts:\n' + results.map((r: { content: string; pageNumber: number }) =>
-          `[Page ${r.pageNumber}]: ${r.content}`
-        ).join('\n\n')
-      }
-    } catch {}
-  }
-  if (!ragContext && docs.length > 0) {
-    ragContext = '\n\nCourse documents: ' + docs.map(d => `${d.name}${d.summary ? ` — ${d.summary}` : ''}`).join('; ')
+  // Build context from document summaries (no vector search on Edge)
+  let docContext = ''
+  if (docs.length > 0) {
+    docContext = '\n\nUploaded course materials: ' + docs.map(d =>
+      `${d.name}${d.summary ? ` — ${d.summary}` : ''}`
+    ).join('; ')
   }
 
-  const prompt = `You are an expert academic tutor. Generate a comprehensive, well-structured revision sheet for:
+  const prompt = `You are an expert academic tutor. Generate a comprehensive, well-structured revision sheet.
 
 Course: ${course.name} (${course.code || ''}) — Professor: ${course.professor || 'N/A'}
 ${exam ? `Exam: ${exam.title} on ${new Date(exam.exam_date).toLocaleDateString()} (worth ${exam.weight || '?'}% of grade)` : ''}
-${topic ? `Focus topic: ${topic}` : ''}
-${ragContext}
+${topic ? `Focus topic: ${topic}` : ''}${docContext}
 
 Create a revision sheet with these exact sections using markdown:
 
@@ -69,7 +51,7 @@ Create a revision sheet with these exact sections using markdown:
 List the 8-12 most important concepts/theories with a 1-2 sentence explanation each.
 
 ## 📝 Key Definitions
-List 10-15 essential terms and their definitions in a clear format.
+List 10-15 essential terms and their definitions.
 
 ## ⚡ Quick Reference
 Important formulas, rules, frameworks, or principles to remember (numbered list).
@@ -78,40 +60,67 @@ Important formulas, rules, frameworks, or principles to remember (numbered list)
 A short paragraph explaining how the main ideas relate to each other.
 
 ## ❓ Practice Questions
-Write 5 exam-style questions (mix of short answer and essay style) with brief answer guides.
+Write 5 exam-style questions with brief answer guides.
 
 ## ✅ Must-Know Checklist
 A checklist of 10 things the student must know before the exam.
 
 Keep it focused, exam-ready, and student-friendly. Use real examples where possible.`
 
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
-
-  const encoder = new TextEncoder()
-  const stream = new ReadableStream({
-    async start(controller) {
-      try {
-        const anthropicStream = await client.messages.stream({
-          model: 'claude-sonnet-4-6',
-          max_tokens: 3000,
-          messages: [{ role: 'user', content: prompt }],
-        })
-        for await (const chunk of anthropicStream) {
-          if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: chunk.delta.text })}\n\n`))
-          }
-        }
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`))
-        controller.close()
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Error'
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: msg })}\n\n`))
-        controller.close()
-      }
-    }
+  const anthropicRes = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'x-api-key': process.env.ANTHROPIC_API_KEY,
+      'anthropic-version': '2023-06-01',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 3000,
+      stream: true,
+      messages: [{ role: 'user', content: prompt }],
+    }),
   })
 
-  return new Response(stream, {
-    headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' },
+  if (!anthropicRes.ok || !anthropicRes.body) {
+    return NextResponse.json({ error: 'AI request failed' }, { status: 502 })
+  }
+
+  const encoder = new TextEncoder()
+  const decoder = new TextDecoder()
+
+  const transformed = new TransformStream({
+    transform(chunk, controller) {
+      const text = decoder.decode(chunk, { stream: true })
+      for (const line of text.split('\n')) {
+        if (!line.startsWith('data: ')) continue
+        const payload = line.slice(6).trim()
+        if (payload === '[DONE]') continue
+        try {
+          const event = JSON.parse(payload)
+          if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
+            controller.enqueue(encoder.encode(
+              `data: ${JSON.stringify({ text: event.delta.text })}\n\n`
+            ))
+          } else if (event.type === 'message_stop') {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`))
+          } else if (event.type === 'error') {
+            controller.enqueue(encoder.encode(
+              `data: ${JSON.stringify({ error: event.error?.message || 'API error' })}\n\n`
+            ))
+          }
+        } catch {}
+      }
+    },
+  })
+
+  anthropicRes.body.pipeThrough(transformed)
+
+  return new Response(transformed.readable, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+      'X-Accel-Buffering': 'no',
+    },
   })
 }
