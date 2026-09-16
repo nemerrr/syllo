@@ -84,7 +84,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
 
       {/* ── HEADER ── */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-zinc-100">{getGreeting()}, {name}.</h1>
+        <h1 className="text-2xl font-bold text-zinc-100 tracking-tight">{getGreeting()}, {name}.</h1>
         <p className="text-zinc-500 text-sm mt-0.5">
           {courses.length === 0 ? "Let's get you set up." : `${courses.length} course${courses.length !== 1 ? 's' : ''} this semester`}
         </p>
@@ -188,7 +188,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
                   <p className="text-zinc-500 text-sm mb-5">Syllo analyzes your deadlines and tells you exactly what needs attention.</p>
                   <button
                     onClick={runAgent}
-                    className="w-full sm:w-auto bg-indigo-500 hover:bg-indigo-400 text-white px-6 py-3 rounded-xl font-semibold text-sm transition-all active:scale-[0.98]"
+                    className="w-full sm:w-auto bg-indigo-500 hover:bg-indigo-400 text-white px-6 py-3 rounded-xl font-semibold text-sm transition-all active:scale-[0.97]"
                   >
                     Analyze My Academic State
                   </button>
@@ -251,7 +251,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
 
           {/* Quick actions — mobile only */}
           <div className="grid grid-cols-2 gap-2 lg:hidden">
-            <Link href="/tools" className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 rounded-2xl px-4 py-3.5 transition-colors active:bg-zinc-800">
+            <Link href="/tools" className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 rounded-2xl px-4 py-3.5 active:scale-[0.97] transition-all duration-150">
               <div className="w-8 h-8 bg-indigo-500/10 rounded-xl flex items-center justify-center shrink-0">
                 <Zap size={15} className="text-indigo-400" />
               </div>
@@ -260,7 +260,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
                 <div className="text-xs text-zinc-600">Quiz & revision</div>
               </div>
             </Link>
-            <Link href="/ai" className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 rounded-2xl px-4 py-3.5 transition-colors active:bg-zinc-800">
+            <Link href="/ai" className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 rounded-2xl px-4 py-3.5 active:scale-[0.97] transition-all duration-150">
               <div className="w-8 h-8 bg-violet-500/10 rounded-xl flex items-center justify-center shrink-0">
                 <TrendingUp size={15} className="text-violet-400" />
               </div>
@@ -306,7 +306,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 {courses.slice(0, 4).map(course => (
-                  <Link key={course.id} href={`/courses/${course.id}`} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 hover:border-zinc-700 active:bg-zinc-800 transition-colors group">
+                  <Link key={course.id} href={`/courses/${course.id}`} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 hover:border-zinc-700 active:scale-[0.97] transition-all duration-150 group">
                     <div className="flex items-start justify-between mb-3">
                       <div className="w-2.5 h-2.5 rounded-full mt-0.5" style={{ background: course.color || '#6366f1' }} />
                       <ChevronRight size={13} className="text-zinc-600 group-hover:text-zinc-400" />

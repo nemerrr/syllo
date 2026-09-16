@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
 import { createClient } from '@/lib/supabase/client'
 import { SylloWordmark } from '@/components/ui/SylloLogo'
 
@@ -51,7 +52,7 @@ export default function MobileHeader() {
   const isAI = pathname.startsWith('/ai')
 
   return (
-    <header className="lg:hidden fixed top-0 left-0 right-0 z-50 h-14 bg-zinc-950 border-b border-zinc-800/60 flex items-center px-4">
+    <header className="lg:hidden fixed top-0 left-0 right-0 z-50 h-14 bg-zinc-950/90 backdrop-blur-md saturate-150 border-b border-zinc-800/40 shadow-sm shadow-black/20 flex items-center px-4">
       {/* Logo */}
       <Link href="/dashboard">
         <SylloWordmark markSize={26} tagline={false} />
@@ -65,9 +66,15 @@ export default function MobileHeader() {
       )}
 
       {/* Avatar → Settings */}
-      <Link href="/settings" className="ml-auto w-8 h-8 bg-indigo-500 rounded-full flex items-center justify-center shadow shadow-indigo-500/30">
-        <span className="text-xs font-black text-white">{initials}</span>
-      </Link>
+      <motion.div
+        whileTap={{ scale: 0.9 }}
+        transition={{ type: 'spring', bounce: 0, duration: 0.2 }}
+        className="ml-auto"
+      >
+        <Link href="/settings" className="w-8 h-8 bg-indigo-500 rounded-full flex items-center justify-center shadow shadow-indigo-500/30">
+          <span className="text-xs font-black text-white">{initials}</span>
+        </Link>
+      </motion.div>
     </header>
   )
 }

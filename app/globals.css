@@ -57,24 +57,52 @@ body {
 
 @keyframes blink { 50% { opacity: 0; } }
 
-/* GPU compositing for fixed elements — eliminates scroll jank */
-.fixed {
-  transform: translateZ(0);
+/* ── Foundation: eliminate tap delay + tap highlight on mobile ── */
+* {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
-/* Disable blur-heavy effects on mobile */
+/* Restore touch-action for scrollable containers */
+[data-scroll], .overflow-auto, .overflow-y-auto, .overflow-x-auto, .overflow-y-scroll {
+  touch-action: pan-y;
+}
+
+/* GPU compositing for fixed elements */
+.fixed {
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+/* Disable expensive blur on mobile */
 @media (max-width: 1024px) {
   .backdrop-blur-xl,
-  .backdrop-blur-lg,
-  .backdrop-blur-md {
+  .backdrop-blur-lg {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 }
 
 /* Smooth 60fps scrolling on iOS */
-* {
+html {
   -webkit-overflow-scrolling: touch;
+}
+
+/* ── Typography: size-specific tracking (Apple WWDC approach) ── */
+h1, .text-4xl, .text-5xl, .text-6xl, .text-7xl, [class*="text-[7"] {
+  letter-spacing: -0.03em;
+}
+h2, .text-3xl {
+  letter-spacing: -0.02em;
+}
+h3, .text-2xl, .text-xl {
+  letter-spacing: -0.01em;
+}
+
+/* ── Spring-feel press state for all interactive elements ── */
+button, a, [role="button"] {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* Fix browser autofill yellow background */
