@@ -55,7 +55,7 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#04040a] flex flex-col items-center justify-center p-5 overflow-hidden">
+    <div className="relative min-h-screen bg-[#04040a] flex flex-col items-center justify-center px-4 py-8 overflow-hidden">
 
       {/* Background */}
       <div className="absolute inset-0 pointer-events-none">
@@ -69,7 +69,7 @@ export default function SignupPage() {
         initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...spring, delay: 0.05 }}
-        className="mb-10 relative"
+        className="mb-8 relative"
       >
         <Link href="/" className="flex items-center gap-3">
           <SylloMark size={44} />
@@ -139,15 +139,13 @@ export default function SignupPage() {
                   exit={{ opacity: 0, x: 20 }}
                   transition={spring}
                 >
-                  <h1 className="text-2xl font-black text-white tracking-tight mb-1">Create your account</h1>
+                  <h1 className="text-2xl font-black text-white tracking-tight mb-3">Create your account</h1>
 
-                  {/* Pricing nudge */}
-                  <div className="flex items-center gap-2 mb-7">
-                    <span className="text-white/30 text-sm line-through">$9.99/mo</span>
-                    <span className="text-white/20 text-xs">→</span>
-                    <span className="text-emerald-400 font-black text-sm">$0</span>
-                    <span className="text-white/30 text-sm">· 7 days free</span>
-                    <span className="text-white/15 text-xs ml-1">No card needed</span>
+                  {/* Pricing badge */}
+                  <div className="inline-flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-3 py-1.5 mb-7">
+                    <span className="text-white/35 text-xs line-through">$9.99/mo</span>
+                    <span className="text-emerald-400 font-black text-xs">→ FREE</span>
+                    <span className="text-white/35 text-xs">· 7 days · no card</span>
                   </div>
 
                   <AnimatePresence>

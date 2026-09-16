@@ -45,7 +45,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#04040a] flex flex-col items-center justify-center p-5 overflow-hidden">
+    <div className="relative min-h-screen bg-[#04040a] flex flex-col items-center justify-center px-4 py-8 overflow-hidden">
 
       {/* Background — absolute so it doesn't repaint on scroll */}
       <div className="absolute inset-0 pointer-events-none">
@@ -59,7 +59,7 @@ export default function LoginPage() {
         initial={{ opacity: 0, y: -16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ ...spring, delay: 0.05 }}
-        className="mb-10 relative"
+        className="mb-8 relative"
       >
         <Link href="/" className="flex items-center gap-3">
           <SylloMark size={44} />
