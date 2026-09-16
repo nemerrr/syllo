@@ -32,13 +32,11 @@ export const metadata: Metadata = {
     siteName: 'Syllo',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: `${siteUrl}/og-image.png`, width: 1200, height: 630, alt: 'Syllo — Your Academic OS' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Syllo — Your Academic OS',
     description: 'AI-powered academic operating system for university students.',
-    images: [`${siteUrl}/og-image.png`],
   },
   keywords: ['academic', 'university', 'AI tutor', 'study planner', 'student', 'course management'],
   robots: { index: true, follow: true },
