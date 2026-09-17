@@ -26,7 +26,7 @@ export default async function AIPage() {
           </div>
           <h2 className="text-xl font-bold text-zinc-100 mb-2">AI not configured yet</h2>
           <p className="text-zinc-400 text-sm leading-relaxed">
-            Add your Anthropic API key to Vercel environment variables to enable AI features.
+            Add your <strong className="text-zinc-200">GEMINI_API_KEY</strong> to Vercel environment variables to enable AI features. Get a free key at aistudio.google.com.
           </p>
         </div>
       </div>
