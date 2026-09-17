@@ -1,6 +1,6 @@
 import type { AIProvider, DocumentAnalysis, AIAnswer, StudyPlan, QuizQuestion, AgentResponse, PanicPlan } from './provider'
 
-const MODEL = 'llama3-8b-8192'
+const MODEL = 'llama-3.3-70b-versatile'
 
 async function generate(prompt: string, maxTokens = 1000): Promise<string> {
   const apiKey = process.env.GROQ_API_KEY
