@@ -90,6 +90,16 @@ html {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Mobile top padding = nav bar height (56px) + status bar safe area */
+.mobile-safe-top {
+  padding-top: calc(3.5rem + env(safe-area-inset-top, 0px));
+}
+@media (min-width: 1024px) {
+  .mobile-safe-top {
+    padding-top: 0;
+  }
+}
+
 /* ── Typography: size-specific tracking (Apple WWDC approach) ── */
 h1, .text-4xl, .text-5xl, .text-6xl, .text-7xl, [class*="text-[7"] {
   letter-spacing: -0.03em;

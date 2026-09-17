@@ -48,28 +48,38 @@ export default function MobileHeader() {
   const isAI = pathname.startsWith('/ai')
 
   return (
-    <header className="lg:hidden fixed top-0 left-0 right-0 z-50 h-14 flex items-center px-4 gap-3"
-      style={{ background: 'rgba(9,9,15,0.92)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+    <header
+      className="lg:hidden fixed top-0 left-0 right-0 z-50"
+      style={{
+        background: 'rgba(9,9,15,0.92)',
+        backdropFilter: 'blur(20px)',
+        borderBottom: '1px solid rgba(255,255,255,0.05)',
+        paddingTop: 'env(safe-area-inset-top, 0px)',
+      }}
+    >
+      {/* Content row — always 56px tall, sits below the status bar */}
+      <div className="h-14 flex items-center px-4 gap-3 relative">
 
-      {/* Logo */}
-      <Link href="/dashboard" className="shrink-0">
-        <SylloMark size={28} />
-      </Link>
-
-      {/* Title */}
-      {!isAI && (
-        <span className="absolute left-1/2 -translate-x-1/2 text-[13px] font-bold text-white/90 tracking-tight">
-          {title}
-        </span>
-      )}
-
-      {/* Right: avatar */}
-      <div className="ml-auto">
-        <Link href="/settings"
-          className="w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-black text-white shrink-0"
-          style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', boxShadow: '0 2px 12px rgba(99,102,241,0.35)' }}>
-          {initials}
+        {/* Logo */}
+        <Link href="/dashboard" className="shrink-0">
+          <SylloMark size={28} />
         </Link>
+
+        {/* Title */}
+        {!isAI && (
+          <span className="absolute left-1/2 -translate-x-1/2 text-[13px] font-bold text-white/90 tracking-tight">
+            {title}
+          </span>
+        )}
+
+        {/* Right: avatar */}
+        <div className="ml-auto">
+          <Link href="/settings"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-black text-white shrink-0"
+            style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', boxShadow: '0 2px 12px rgba(99,102,241,0.35)' }}>
+            {initials}
+          </Link>
+        </div>
       </div>
     </header>
   )
