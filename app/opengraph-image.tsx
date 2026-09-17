@@ -1,15 +1,17 @@
 import { ImageResponse } from 'next/og'
-import { readFile } from 'fs/promises'
-import { join } from 'path'
 
-export const runtime = 'nodejs'
+export const runtime = 'edge'
 export const alt = 'Syllo — Your Academic OS'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
 export default async function Image() {
-  const logoData = await readFile(join(process.cwd(), 'public', 'syllo-logo.png'))
-  const logoBase64 = `data:image/png;base64,${logoData.toString('base64')}`
+  // Fetch the real logo for embedding in the OG image
+  const logoUrl = new URL('/syllo-logo.jpg', 'https://syllolb.vercel.app')
+  const logoRes = await fetch(logoUrl)
+  const logoArrayBuffer = await logoRes.arrayBuffer()
+  const logoBase64 = Buffer.from(logoArrayBuffer).toString('base64')
+  const logoSrc = `data:image/jpeg;base64,${logoBase64}`
 
   return new ImageResponse(
     (
@@ -26,57 +28,82 @@ export default async function Image() {
           overflow: 'hidden',
         }}
       >
-        {/* Background glow top-left */}
+        {/* Background glows */}
         <div style={{
           position: 'absolute', top: -200, left: -100,
           width: 700, height: 700, borderRadius: '50%',
           background: 'radial-gradient(circle, rgba(99,102,241,0.2) 0%, transparent 65%)',
           display: 'flex',
         }} />
-        {/* Background glow bottom-right */}
         <div style={{
           position: 'absolute', bottom: -150, right: -80,
           width: 600, height: 600, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(139,92,246,0.15) 0%, transparent 65%)',
+          background: 'radial-gradient(circle, rgba(139,92,246,0.16) 0%, transparent 65%)',
+          display: 'flex',
+        }} />
+        {/* Grid */}
+        <div style={{
+          position: 'absolute', inset: 0,
+          backgroundImage: 'linear-gradient(rgba(99,102,241,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(99,102,241,0.04) 1px, transparent 1px)',
+          backgroundSize: '60px 60px',
           display: 'flex',
         }} />
 
         {/* Main content */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0, padding: '0 80px', width: '100%', position: 'relative' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 80, padding: '0 80px', width: '100%', position: 'relative' }}>
 
-          {/* Logo */}
+          {/* LEFT: Real logo image */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, flexShrink: 0 }}>
+            <img
+              src={logoSrc}
+              width={200}
+              height={200}
+              style={{
+                borderRadius: 40,
+                boxShadow: '0 0 100px rgba(99,102,241,0.55), 0 24px 64px rgba(0,0,0,0.6)',
+              }}
+            />
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.25)', letterSpacing: '3px', textTransform: 'uppercase', display: 'flex' }}>
+              Academic OS
+            </div>
+          </div>
+
+          {/* Divider */}
           <div style={{
-            width: 220, height: 220,
-            borderRadius: 48,
-            overflow: 'hidden',
-            marginBottom: 40,
-            boxShadow: '0 0 100px rgba(99,102,241,0.5), 0 30px 80px rgba(0,0,0,0.6)',
+            width: 1, height: 260, flexShrink: 0,
+            background: 'linear-gradient(180deg, transparent, rgba(99,102,241,0.4), transparent)',
             display: 'flex',
-          }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logoBase64} width={220} height={220} alt="Syllo" style={{ display: 'flex' }} />
-          </div>
+          }} />
 
-          {/* Headline */}
-          <div style={{ fontSize: 62, fontWeight: 900, color: '#ffffff', textAlign: 'center', lineHeight: 1.1, letterSpacing: '-2.5px', marginBottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <span>Your academic life,</span>
-            <span style={{ color: '#818cf8' }}>finally under control.</span>
-          </div>
+          {/* RIGHT: Headline */}
+          <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.3)',
+              borderRadius: 999, padding: '8px 20px', marginBottom: 28, alignSelf: 'flex-start',
+            }}>
+              <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#6366f1', display: 'flex' }} />
+              <div style={{ fontSize: 15, fontWeight: 700, color: '#a5b4fc' }}>7 days free · No card required</div>
+            </div>
 
-          {/* Subtitle */}
-          <div style={{ fontSize: 22, color: 'rgba(255,255,255,0.38)', textAlign: 'center', marginBottom: 36, display: 'flex' }}>
-            AI tutor · Smart planner · Quiz generator · Panic Mode
-          </div>
+            <div style={{ fontSize: 58, fontWeight: 900, lineHeight: 1.08, letterSpacing: '-2.5px', marginBottom: 20, display: 'flex', flexDirection: 'column' }}>
+              <span style={{ color: '#ffffff' }}>Your academic life,</span>
+              <span style={{ color: '#818cf8' }}>finally under control.</span>
+            </div>
 
-          {/* Pills */}
-          <div style={{ display: 'flex', gap: 12 }}>
-            {['7 days free', 'No credit card', 'For students'].map(f => (
-              <div key={f} style={{
-                background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.3)',
-                borderRadius: 999, padding: '10px 24px',
-                fontSize: 16, color: '#a5b4fc', fontWeight: 600, display: 'flex',
-              }}>{f}</div>
-            ))}
+            <div style={{ fontSize: 20, color: 'rgba(255,255,255,0.38)', lineHeight: 1.5, marginBottom: 32, display: 'flex' }}>
+              AI tutor · Smart planner · Quiz generator · Panic Mode
+            </div>
+
+            <div style={{ display: 'flex', gap: 10 }}>
+              {['AI Tutor', 'Deadlines', 'Study Plans', 'Progress'].map(f => (
+                <div key={f} style={{
+                  background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)',
+                  borderRadius: 10, padding: '10px 18px',
+                  fontSize: 15, color: 'rgba(255,255,255,0.5)', fontWeight: 600, display: 'flex',
+                }}>{f}</div>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -87,8 +114,12 @@ export default async function Image() {
           padding: '14px 80px',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         }}>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.2)', fontWeight: 500, display: 'flex' }}>syllo.app</div>
-          <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.15)', display: 'flex' }}>Academic OS for university students</div>
+          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.18)', fontWeight: 500, display: 'flex' }}>syllo.app</div>
+          <div style={{ display: 'flex', gap: 24 }}>
+            {['For university students', 'AI-powered', 'Private & secure'].map(t => (
+              <div key={t} style={{ fontSize: 13, color: 'rgba(255,255,255,0.15)', display: 'flex' }}>{t}</div>
+            ))}
+          </div>
         </div>
       </div>
     ),

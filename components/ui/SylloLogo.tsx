@@ -1,12 +1,10 @@
 /**
  * Syllo brand logo components
- * All components now use the official syllo logo image.
  *
- * SylloMark     — square logo mark (rounded corners), used in navbars & icons
- * SylloWordmark — horizontal lockup: mark + optional "Academic OS" tagline
- * SylloIcon     — raw SVG S letterform, for OG images / special use
+ * SylloIcon     — the raw SVG mark (S letterform), no background — kept for OG/icon use
+ * SylloMark     — the real syllo logo image (rounded square)
+ * SylloWordmark — full horizontal lockup: logo mark + logotype text
  */
-import Image from 'next/image'
 
 interface SylloIconProps {
   size?: number
@@ -14,7 +12,7 @@ interface SylloIconProps {
   strokeWidth?: number
 }
 
-/** Raw SVG S — kept for opengraph-image and special contexts */
+/** Raw S stroke — used in OG image and places that need a pure SVG mark */
 export function SylloIcon({ size = 20, className = 'text-white', strokeWidth = 2.4 }: SylloIconProps) {
   return (
     <svg
@@ -40,23 +38,25 @@ interface SylloMarkProps {
   size?: number
 }
 
-/** Square logo mark — shows the official syllo logo image with rounded corners */
+/** The official syllo logo image — square format with purple background */
 export function SylloMark({ size = 28 }: SylloMarkProps) {
   const radius = Math.round(size * 0.22)
   return (
-    <div
-      className="relative shrink-0 overflow-hidden shadow-lg shadow-indigo-500/30"
-      style={{ width: size, height: size, borderRadius: radius }}
-    >
-      <Image
-        src="/syllo-logo.png"
-        alt="Syllo"
-        width={size}
-        height={size}
-        className="object-cover"
-        priority
-      />
-    </div>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/syllo-logo.jpg"
+      alt="Syllo"
+      width={size}
+      height={size}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: radius,
+        display: 'block',
+        objectFit: 'cover',
+        flexShrink: 0,
+      }}
+    />
   )
 }
 
@@ -67,19 +67,19 @@ interface SylloWordmarkProps {
   markSize?: number
 }
 
-/**
- * Horizontal lockup: logo mark + "Academic OS" tagline (optional)
- * The logo already contains the "syllo" wordmark so no extra text is needed.
- */
+/** Full lockup: logo image + "Syllo" text */
 export function SylloWordmark({ tagline = true, markSize = 28 }: SylloWordmarkProps) {
   return (
     <div className="flex items-center gap-2.5">
       <SylloMark size={markSize} />
-      {tagline && (
-        <div className="text-[10px] font-semibold text-zinc-500 tracking-widest uppercase leading-none">
-          Academic OS
-        </div>
-      )}
+      <div>
+        <div className="text-sm font-black text-zinc-100 tracking-tight leading-none">Syllo</div>
+        {tagline && (
+          <div className="text-[10px] font-semibold text-zinc-500 tracking-widest uppercase mt-0.5 leading-none">
+            Academic OS
+          </div>
+        )}
+      </div>
     </div>
   )
 }
