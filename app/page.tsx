@@ -15,7 +15,7 @@ export default function LandingPage() {
 
 
       {/* ── NAVBAR ── */}
-      <header className="fixed top-0 left-0 right-0 z-40 border-b border-white/5 bg-[#030305]/80 backdrop-blur-xl">
+      <header className="fixed top-0 left-0 right-0 z-40 border-b border-white/5 bg-[#030305]/80 backdrop-blur-xl" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
             <SylloMark size={32} />
@@ -33,7 +33,7 @@ export default function LandingPage() {
       </header>
 
       {/* ── HERO ── */}
-      <section className="relative pt-28 sm:pt-36 pb-20 px-5">
+      <section className="relative pb-20 px-5" style={{ paddingTop: 'calc(7rem + env(safe-area-inset-top))' }}>
         <div className="max-w-2xl mx-auto text-center">
 
           {/* S logo — same style as final CTA */}
