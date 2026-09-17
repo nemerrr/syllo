@@ -1,12 +1,12 @@
 import type { AIProvider, DocumentAnalysis, AIAnswer, StudyPlan, QuizQuestion, AgentResponse, PanicPlan } from './provider'
 
-const MODEL = 'gemini-1.5-flash'
+const MODEL = 'gemini-1.5-flash-latest'
 
 async function generate(prompt: string, maxTokens = 1000): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) return ''
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`,
+    `https://generativelanguage.googleapis.com/v1/models/${MODEL}:generateContent?key=${apiKey}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

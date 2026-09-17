@@ -67,7 +67,7 @@ A checklist of 10 things the student must know before the exam.
 Keep it focused, exam-ready, and student-friendly. Use real examples where possible.`
 
   const geminiRes = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:streamGenerateContent?key=${process.env.GEMINI_API_KEY}&alt=sse`,
+    `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash-latest:streamGenerateContent?key=${process.env.GEMINI_API_KEY}&alt=sse`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
