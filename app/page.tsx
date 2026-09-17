@@ -14,7 +14,8 @@ export default function LandingPage() {
       </div>
 
       {/* ── NAVBAR ── */}
-      <header className="fixed top-0 left-0 right-0 z-40 border-b border-white/5 bg-[#030305]/80 backdrop-blur-xl">
+      <header className="fixed top-0 left-0 right-0 z-40 border-b border-white/5 bg-[#030305]/80 backdrop-blur-xl"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
         <div className="max-w-6xl mx-auto px-5 h-14 sm:h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <SylloMark size={28} />
@@ -32,7 +33,7 @@ export default function LandingPage() {
       </header>
 
       {/* ── HERO ── */}
-      <section className="relative pt-24 sm:pt-32 pb-14 sm:pb-20 px-5">
+      <section className="relative pb-14 sm:pb-20 px-5 landing-hero-pt">
         <div className="max-w-2xl mx-auto text-center">
 
           <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-6 sm:mb-8 relative">

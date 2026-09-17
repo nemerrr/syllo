@@ -90,13 +90,23 @@ html {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Mobile top padding = nav bar height (56px) + status bar safe area */
+/* App pages: top padding = nav bar (56px) + status bar */
 .mobile-safe-top {
   padding-top: calc(3.5rem + env(safe-area-inset-top, 0px));
 }
 @media (min-width: 1024px) {
   .mobile-safe-top {
     padding-top: 0;
+  }
+}
+
+/* Landing page hero: top padding = navbar (56px) + extra breathing room + status bar */
+.landing-hero-pt {
+  padding-top: calc(6rem + env(safe-area-inset-top, 0px));
+}
+@media (min-width: 640px) {
+  .landing-hero-pt {
+    padding-top: calc(8rem + env(safe-area-inset-top, 0px));
   }
 }
 
