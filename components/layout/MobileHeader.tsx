@@ -3,14 +3,13 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
 import { createClient } from '@/lib/supabase/client'
-import { SylloWordmark } from '@/components/ui/SylloLogo'
+import { SylloMark } from '@/components/ui/SylloLogo'
 
 const pageTitles: Record<string, string> = {
   '/dashboard': 'Dashboard',
   '/courses': 'Courses',
-  '/schedule': 'My Schedule',
+  '/schedule': 'Schedule',
   '/tools': 'Study Tools',
   '/planner': 'Planner',
   '/calendar': 'Calendar',
@@ -30,8 +29,8 @@ export default function MobileHeader() {
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) return
       supabase.from('student_profiles').select('full_name').eq('user_id', user.id).single().then(({ data }) => {
-        const name = data?.full_name || user.email || ''
-        const parts = name.split(' ').filter(Boolean)
+        const n = data?.full_name || user.email || ''
+        const parts = n.split(' ').filter(Boolean)
         let computed = '?'
         if (parts.length >= 2) computed = (parts[0][0] + parts[1][0]).toUpperCase()
         else if (parts[0]) computed = parts[0].slice(0, 2).toUpperCase()
@@ -43,40 +42,35 @@ export default function MobileHeader() {
 
   let title = 'Syllo'
   for (const [route, label] of Object.entries(pageTitles)) {
-    if (pathname === route || pathname.startsWith(route + '/')) {
-      title = label
-      break
-    }
+    if (pathname === route || pathname.startsWith(route + '/')) { title = label; break }
   }
 
   const isAI = pathname.startsWith('/ai')
 
   return (
-    <header className="lg:hidden fixed top-0 left-0 right-0 z-50 h-14 bg-zinc-950/90 backdrop-blur-md saturate-150 border-b border-zinc-800/40 shadow-sm shadow-black/20 flex items-center px-4">
+    <header className="lg:hidden fixed top-0 left-0 right-0 z-50 h-14 flex items-center px-4 gap-3"
+      style={{ background: 'rgba(9,9,15,0.92)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+
       {/* Logo */}
-      <Link href="/dashboard">
-        <SylloWordmark markSize={26} tagline={false} />
+      <Link href="/dashboard" className="shrink-0">
+        <SylloMark size={28} />
       </Link>
 
-      {/* Page title */}
+      {/* Title */}
       {!isAI && (
-        <span className="absolute left-1/2 -translate-x-1/2 text-sm font-semibold text-zinc-100">
+        <span className="absolute left-1/2 -translate-x-1/2 text-[13px] font-bold text-white/90 tracking-tight">
           {title}
         </span>
       )}
 
-      {/* Avatar → Settings */}
-      <motion.div
-        whileTap={{ scale: 0.88 }}
-        transition={{ type: 'spring', bounce: 0, duration: 0.2 }}
-        className="ml-auto -mr-1"
-      >
-        <Link href="/settings" className="flex items-center justify-center w-11 h-11 rounded-full">
-          <div className="w-9 h-9 bg-indigo-500 rounded-full flex items-center justify-center shadow shadow-indigo-500/30">
-            <span className="text-xs font-black text-white">{initials}</span>
-          </div>
+      {/* Right: avatar */}
+      <div className="ml-auto">
+        <Link href="/settings"
+          className="w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-black text-white shrink-0"
+          style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', boxShadow: '0 2px 12px rgba(99,102,241,0.35)' }}>
+          {initials}
         </Link>
-      </motion.div>
+      </div>
     </header>
   )
 }
