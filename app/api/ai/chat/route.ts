@@ -1,11 +1,10 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
-// Edge runtime streams instantly — no CDN buffering
 export const runtime = 'edge'
 
 export async function POST(req: Request) {
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.GEMINI_API_KEY) {
     return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
   }
 
@@ -64,37 +63,32 @@ Guidelines:
     .slice(-20)
     .filter((m: { role: string; content: string }) => m.role === 'user' || m.role === 'assistant')
     .map((m: { role: string; content: string }) => ({
-      role: m.role as 'user' | 'assistant',
-      content: String(m.content).slice(0, 10000),
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: String(m.content).slice(0, 10000) }],
     }))
 
   if (safeMessages.length === 0) {
     return NextResponse.json({ error: 'No valid messages' }, { status: 400 })
   }
 
-  // Call Anthropic API directly via fetch (Edge-compatible, no SDK needed)
-  const anthropicRes = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'x-api-key': process.env.ANTHROPIC_API_KEY,
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 2000,
-      stream: true,
-      system: systemPrompt,
-      messages: safeMessages,
-    }),
-  })
+  const geminiRes = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:streamGenerateContent?key=${process.env.GEMINI_API_KEY}&alt=sse`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents: safeMessages,
+        generationConfig: { maxOutputTokens: 2000 },
+      }),
+    }
+  )
 
-  if (!anthropicRes.ok || !anthropicRes.body) {
-    const err = await anthropicRes.text().catch(() => 'Unknown error')
-    return NextResponse.json({ error: `Anthropic API error: ${err}` }, { status: 502 })
+  if (!geminiRes.ok || !geminiRes.body) {
+    const err = await geminiRes.text().catch(() => 'Unknown error')
+    return NextResponse.json({ error: `Gemini API error: ${err}` }, { status: 502 })
   }
 
-  // Transform Anthropic's SSE format into our app's SSE format on-the-fly
   const encoder = new TextEncoder()
   const decoder = new TextDecoder()
 
@@ -104,19 +98,17 @@ Guidelines:
       for (const line of text.split('\n')) {
         if (!line.startsWith('data: ')) continue
         const payload = line.slice(6).trim()
-        if (payload === '[DONE]') continue
+        if (!payload) continue
         try {
           const event = JSON.parse(payload)
-          if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
+          const textChunk = event.candidates?.[0]?.content?.parts?.[0]?.text
+          if (textChunk) {
             controller.enqueue(encoder.encode(
-              `data: ${JSON.stringify({ type: 'text', content: event.delta.text })}\n\n`
+              `data: ${JSON.stringify({ type: 'text', content: textChunk })}\n\n`
             ))
-          } else if (event.type === 'message_stop') {
+          }
+          if (event.candidates?.[0]?.finishReason === 'STOP') {
             controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'done' })}\n\n`))
-          } else if (event.type === 'error') {
-            controller.enqueue(encoder.encode(
-              `data: ${JSON.stringify({ type: 'error', error: event.error?.message || 'API error' })}\n\n`
-            ))
           }
         } catch {
           // ignore malformed SSE lines
@@ -125,7 +117,7 @@ Guidelines:
     },
   })
 
-  anthropicRes.body.pipeThrough(transformed)
+  geminiRes.body.pipeThrough(transformed)
 
   return new Response(transformed.readable, {
     headers: {

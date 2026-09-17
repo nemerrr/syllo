@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 export const runtime = 'edge'
 
 export async function POST(req: Request) {
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.GEMINI_API_KEY) {
     return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
   }
 
@@ -29,10 +29,9 @@ export async function POST(req: Request) {
   const docs = docsRes.data || []
   const exam = examRes.data
 
-  // Build context from document summaries (no vector search on Edge)
   let docContext = ''
   if (docs.length > 0) {
-    docContext = '\n\nUploaded course materials: ' + docs.map(d =>
+    docContext = '\n\nUploaded course materials: ' + docs.map((d: { name: string; summary?: string }) =>
       `${d.name}${d.summary ? ` — ${d.summary}` : ''}`
     ).join('; ')
   }
@@ -45,7 +44,7 @@ ${topic ? `Focus topic: ${topic}` : ''}${docContext}
 
 Create a revision sheet with these exact sections using markdown:
 
-# 📚 Revision Sheet: ${topic || exam?.title || course.name}
+# 📚 Revision Sheet: ${topic || (exam as { title?: string } | null)?.title || course.name}
 
 ## 🎯 Key Concepts
 List the 8-12 most important concepts/theories with a 1-2 sentence explanation each.
@@ -67,23 +66,21 @@ A checklist of 10 things the student must know before the exam.
 
 Keep it focused, exam-ready, and student-friendly. Use real examples where possible.`
 
-  const anthropicRes = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'x-api-key': process.env.ANTHROPIC_API_KEY,
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 3000,
-      stream: true,
-      messages: [{ role: 'user', content: prompt }],
-    }),
-  })
+  const geminiRes = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:streamGenerateContent?key=${process.env.GEMINI_API_KEY}&alt=sse`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 3000 },
+      }),
+    }
+  )
 
-  if (!anthropicRes.ok || !anthropicRes.body) {
-    return NextResponse.json({ error: 'AI request failed' }, { status: 502 })
+  if (!geminiRes.ok || !geminiRes.body) {
+    const err = await geminiRes.text().catch(() => 'Unknown error')
+    return NextResponse.json({ error: `AI request failed: ${err}` }, { status: 502 })
   }
 
   const encoder = new TextEncoder()
@@ -95,26 +92,24 @@ Keep it focused, exam-ready, and student-friendly. Use real examples where possi
       for (const line of text.split('\n')) {
         if (!line.startsWith('data: ')) continue
         const payload = line.slice(6).trim()
-        if (payload === '[DONE]') continue
+        if (!payload) continue
         try {
           const event = JSON.parse(payload)
-          if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
+          const textChunk = event.candidates?.[0]?.content?.parts?.[0]?.text
+          if (textChunk) {
             controller.enqueue(encoder.encode(
-              `data: ${JSON.stringify({ text: event.delta.text })}\n\n`
+              `data: ${JSON.stringify({ text: textChunk })}\n\n`
             ))
-          } else if (event.type === 'message_stop') {
+          }
+          if (event.candidates?.[0]?.finishReason === 'STOP') {
             controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`))
-          } else if (event.type === 'error') {
-            controller.enqueue(encoder.encode(
-              `data: ${JSON.stringify({ error: event.error?.message || 'API error' })}\n\n`
-            ))
           }
         } catch {}
       }
     },
   })
 
-  anthropicRes.body.pipeThrough(transformed)
+  geminiRes.body.pipeThrough(transformed)
 
   return new Response(transformed.readable, {
     headers: {

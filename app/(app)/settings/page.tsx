@@ -320,13 +320,13 @@ export default function SettingsPage() {
           onToggle={() => setActiveSection(s => s === 'ai' ? null : 'ai')}
         >
           <p className="text-sm text-zinc-400 mb-4 leading-relaxed">
-            AI Tutor, Panic Mode, and smart recommendations require an Anthropic API key on Vercel.
+            AI Tutor, Panic Mode, and smart recommendations run on Google Gemini (free).
           </p>
           <div className="space-y-3">
             {[
-              { step: '1', text: 'Get your key at console.anthropic.com' },
+              { step: '1', text: 'Get your free key at aistudio.google.com → Get API key' },
               { step: '2', text: 'Open Vercel → Project → Settings → Environment Variables' },
-              { step: '3', text: 'Add ANTHROPIC_API_KEY with your key' },
+              { step: '3', text: 'Add GEMINI_API_KEY with your key' },
               { step: '4', text: 'Redeploy — AI features activate immediately' },
             ].map(s => (
               <div key={s.step} className="flex gap-3 items-start">

@@ -15,7 +15,7 @@ export default async function AIPage() {
     .eq('user_id', user.id)
     .eq('is_active', true)
 
-  const hasApiKey = !!process.env.ANTHROPIC_API_KEY
+  const hasApiKey = !!process.env.GEMINI_API_KEY
 
   if (!hasApiKey) {
     return (
