@@ -65,7 +65,14 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
         }),
       })
 
-      if (!res.ok) throw new Error('API error')
+      if (!res.ok) {
+        let errMsg = 'AI service error'
+        try {
+          const body = await res.json()
+          errMsg = body.error || errMsg
+        } catch {}
+        throw new Error(errMsg)
+      }
 
       const reader = res.body?.getReader()
       const decoder = new TextDecoder()
@@ -96,12 +103,10 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
           }
         }
       }
-    } catch {
-      setMessages(prev => prev.map(m =>
-        m.id === assistantId
-          ? { ...m, content: 'Something went wrong. Please try again.' }
-          : m
-      ))
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Something went wrong. Please try again.'
+      setMessages(prev => prev.filter(m => m.id !== assistantId))
+      setError(msg)
     } finally {
       setLoading(false)
     }
