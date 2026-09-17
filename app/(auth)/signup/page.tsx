@@ -72,11 +72,8 @@ export default function SignupPage() {
         className="mb-8 relative"
       >
         <Link href="/" className="flex items-center gap-3">
-          <SylloMark size={44} />
-          <div>
-            <div className="font-black text-white text-xl tracking-tight leading-none">Syllo</div>
-            <div className="text-[10px] font-semibold text-white/30 tracking-widest uppercase mt-0.5">Academic OS</div>
-          </div>
+          <SylloMark size={52} />
+          <div className="text-[10px] font-semibold text-white/30 tracking-widest uppercase mt-0.5">Academic OS</div>
         </Link>
       </motion.div>
 

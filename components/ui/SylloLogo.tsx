@@ -1,10 +1,12 @@
 /**
  * Syllo brand logo components
+ * All components now use the official syllo logo image.
  *
- * SylloIcon   — the raw SVG mark (S letterform), no background
- * SylloMark   — icon inside the branded container (indigo rounded square)
- * SylloWordmark — full horizontal lockup: mark + logotype + tagline
+ * SylloMark     — square logo mark (rounded corners), used in navbars & icons
+ * SylloWordmark — horizontal lockup: mark + optional "Academic OS" tagline
+ * SylloIcon     — raw SVG S letterform, for OG images / special use
  */
+import Image from 'next/image'
 
 interface SylloIconProps {
   size?: number
@@ -12,6 +14,7 @@ interface SylloIconProps {
   strokeWidth?: number
 }
 
+/** Raw SVG S — kept for opengraph-image and special contexts */
 export function SylloIcon({ size = 20, className = 'text-white', strokeWidth = 2.4 }: SylloIconProps) {
   return (
     <svg
@@ -22,7 +25,6 @@ export function SylloIcon({ size = 20, className = 'text-white', strokeWidth = 2
       className={className}
       aria-hidden="true"
     >
-      {/* Professional S letterform — two flowing arcs meeting at center */}
       <path
         d="M17 8C17 6.1 14.8 5 12 5C9.2 5 7 6.5 7 9C7 11.5 9.5 12.2 12 12.8C14.5 13.4 17 14.2 17 16.8C17 19.4 14.8 20.5 12 20.5C9.2 20.5 7 19 7 17.2"
         stroke="currentColor"
@@ -38,41 +40,22 @@ interface SylloMarkProps {
   size?: number
 }
 
+/** Square logo mark — shows the official syllo logo image with rounded corners */
 export function SylloMark({ size = 28 }: SylloMarkProps) {
-  const iconSize = Math.round(size * 0.62)
+  const radius = Math.round(size * 0.22)
   return (
     <div
-      style={{ width: size, height: size }}
-      className="relative shrink-0 rounded-[30%] flex items-center justify-center overflow-hidden"
+      className="relative shrink-0 overflow-hidden shadow-lg shadow-indigo-500/30"
+      style={{ width: size, height: size, borderRadius: radius }}
     >
-      {/* Gradient background */}
-      <svg
+      <Image
+        src="/syllo-logo.png"
+        alt="Syllo"
         width={size}
         height={size}
-        viewBox="0 0 28 28"
-        className="absolute inset-0"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="syllo-bg" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#6366f1" />
-            <stop offset="100%" stopColor="#4f46e5" />
-          </linearGradient>
-          <linearGradient id="syllo-glow" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#818cf8" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#4f46e5" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <rect width="28" height="28" rx="8" fill="url(#syllo-bg)" />
-        {/* Subtle inner top-left shine */}
-        <rect width="28" height="14" rx="8" fill="url(#syllo-glow)" />
-      </svg>
-      {/* Drop shadow layer */}
-      <div
-        className="absolute inset-0 rounded-[30%] shadow-lg shadow-indigo-500/40"
-        aria-hidden="true"
+        className="object-cover"
+        priority
       />
-      <SylloIcon size={iconSize} className="relative text-white" strokeWidth={2.5} />
     </div>
   )
 }
@@ -84,18 +67,19 @@ interface SylloWordmarkProps {
   markSize?: number
 }
 
+/**
+ * Horizontal lockup: logo mark + "Academic OS" tagline (optional)
+ * The logo already contains the "syllo" wordmark so no extra text is needed.
+ */
 export function SylloWordmark({ tagline = true, markSize = 28 }: SylloWordmarkProps) {
   return (
     <div className="flex items-center gap-2.5">
       <SylloMark size={markSize} />
-      <div>
-        <div className="text-sm font-black text-zinc-100 tracking-tight leading-none">Syllo</div>
-        {tagline && (
-          <div className="text-[10px] font-semibold text-zinc-500 tracking-widest uppercase mt-0.5 leading-none">
-            Academic OS
-          </div>
-        )}
-      </div>
+      {tagline && (
+        <div className="text-[10px] font-semibold text-zinc-500 tracking-widest uppercase leading-none">
+          Academic OS
+        </div>
+      )}
     </div>
   )
 }

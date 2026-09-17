@@ -17,9 +17,8 @@ export default function LandingPage() {
       {/* ── NAVBAR ── */}
       <header className="fixed top-0 left-0 right-0 z-40 border-b border-white/5 bg-[#030305]/80 backdrop-blur-xl" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5">
-            <SylloMark size={32} />
-            <span className="font-black text-white text-base tracking-tight">Syllo</span>
+          <Link href="/" className="flex items-center gap-2">
+            <SylloMark size={38} />
           </Link>
           <div className="flex items-center gap-3">
             <Link href="/login" className="text-sm text-white/50 hover:text-white transition-colors hidden sm:block px-3 py-2">
@@ -36,10 +35,10 @@ export default function LandingPage() {
       <section className="relative pb-20 px-5" style={{ paddingTop: 'calc(7rem + env(safe-area-inset-top))' }}>
         <div className="max-w-2xl mx-auto text-center">
 
-          {/* S logo — same style as final CTA */}
-          <div className="w-20 h-20 mx-auto mb-8 relative">
-            <div className="absolute inset-0 bg-indigo-500/25 blur-2xl rounded-3xl" />
-            <SylloMark size={80} />
+          {/* Logo — centered hero mark */}
+          <div className="mx-auto mb-8 relative inline-block">
+            <div className="absolute inset-0 bg-indigo-500/30 blur-2xl rounded-3xl scale-110" />
+            <SylloMark size={88} />
           </div>
 
           {/* Headline — same weight as bottom CTA */}
@@ -301,11 +300,10 @@ export default function LandingPage() {
         <div className="max-w-2xl mx-auto text-center relative">
           <div className="absolute inset-0 bg-indigo-500/5 blur-3xl rounded-full" />
           <div className="relative">
-            {/* New logo mark in CTA */}
-            <div className="w-16 h-16 mx-auto mb-6 relative">
-              <div className="w-16 h-16 bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-2xl flex items-center justify-center shadow-2xl shadow-indigo-500/40">
-                <SylloIcon size={36} className="text-white" strokeWidth={2.3} />
-              </div>
+            {/* Logo mark in CTA */}
+            <div className="mx-auto mb-6 relative inline-block">
+              <div className="absolute inset-0 bg-indigo-500/30 blur-2xl rounded-3xl scale-125" />
+              <SylloMark size={80} />
             </div>
             <h2 className="text-4xl sm:text-5xl font-black text-white mb-4 tracking-tight">
               Your best semester<br />starts now.
@@ -326,9 +324,8 @@ export default function LandingPage() {
       <footer className="border-t border-white/5 py-8 px-5">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <SylloMark size={24} />
-            <span className="text-sm font-bold text-white">Syllo</span>
-            <span className="text-xs text-white/20 ml-1">· Academic OS</span>
+            <SylloMark size={28} />
+            <span className="text-xs text-white/20">· Academic OS</span>
           </div>
           <p className="text-xs text-white/20">© 2026 Syllo. Built for students, by students.</p>
           <div className="flex gap-5">
