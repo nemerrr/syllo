@@ -5,14 +5,7 @@ export const alt = 'Syllo — Your Academic OS'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
-export default async function Image() {
-  // Fetch the real logo for embedding in the OG image
-  const logoUrl = new URL('/syllo-logo.jpg', 'https://syllolb.vercel.app')
-  const logoRes = await fetch(logoUrl)
-  const logoArrayBuffer = await logoRes.arrayBuffer()
-  const logoBase64 = Buffer.from(logoArrayBuffer).toString('base64')
-  const logoSrc = `data:image/jpeg;base64,${logoBase64}`
-
+export default function Image() {
   return new ImageResponse(
     (
       <div
@@ -41,7 +34,6 @@ export default async function Image() {
           background: 'radial-gradient(circle, rgba(139,92,246,0.16) 0%, transparent 65%)',
           display: 'flex',
         }} />
-        {/* Grid */}
         <div style={{
           position: 'absolute', inset: 0,
           backgroundImage: 'linear-gradient(rgba(99,102,241,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(99,102,241,0.04) 1px, transparent 1px)',
@@ -52,18 +44,30 @@ export default async function Image() {
         {/* Main content */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 80, padding: '0 80px', width: '100%', position: 'relative' }}>
 
-          {/* LEFT: Real logo image */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, flexShrink: 0 }}>
-            <img
-              src={logoSrc}
-              width={200}
-              height={200}
-              style={{
-                borderRadius: 40,
-                boxShadow: '0 0 100px rgba(99,102,241,0.55), 0 24px 64px rgba(0,0,0,0.6)',
-              }}
-            />
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.25)', letterSpacing: '3px', textTransform: 'uppercase', display: 'flex' }}>
+          {/* LEFT: Logo box */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20, flexShrink: 0 }}>
+            <div style={{
+              width: 200, height: 200,
+              background: 'linear-gradient(145deg, #6366f1 0%, #4338ca 100%)',
+              borderRadius: 44,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 0 100px rgba(99,102,241,0.55), 0 24px 64px rgba(0,0,0,0.6)',
+              position: 'relative',
+            }}>
+              <div style={{
+                position: 'absolute', top: 0, left: 0, right: 0, height: 100,
+                background: 'linear-gradient(180deg, rgba(255,255,255,0.12) 0%, transparent 100%)',
+                borderRadius: '44px 44px 0 0', display: 'flex',
+              }} />
+              {/* syllo text in SVG */}
+              <div style={{
+                fontSize: 56, fontWeight: 900, color: 'white',
+                letterSpacing: '-2px', display: 'flex',
+              }}>syllo</div>
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.3)', letterSpacing: '3px', textTransform: 'uppercase', display: 'flex' }}>
               Academic OS
             </div>
           </div>
