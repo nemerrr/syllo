@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 export const runtime = 'edge'
 
 export async function POST(req: Request) {
-  if (!process.env.GEMINI_API_KEY) {
+  if (!process.env.GROQ_API_KEY) {
     return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
   }
 
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   const prompt = `You are an expert academic tutor. Generate a comprehensive, well-structured revision sheet.
 
 Course: ${course.name} (${course.code || ''}) — Professor: ${course.professor || 'N/A'}
-${exam ? `Exam: ${exam.title} on ${new Date(exam.exam_date).toLocaleDateString()} (worth ${exam.weight || '?'}% of grade)` : ''}
+${exam ? `Exam: ${(exam as { title: string; exam_date: string; weight?: number }).title} on ${new Date((exam as { exam_date: string }).exam_date).toLocaleDateString()} (worth ${(exam as { weight?: number }).weight || '?'}% of grade)` : ''}
 ${topic ? `Focus topic: ${topic}` : ''}${docContext}
 
 Create a revision sheet with these exact sections using markdown:
@@ -66,20 +66,22 @@ A checklist of 10 things the student must know before the exam.
 
 Keep it focused, exam-ready, and student-friendly. Use real examples where possible.`
 
-  const geminiRes = await fetch(
-    `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash-latest:streamGenerateContent?key=${process.env.GEMINI_API_KEY}&alt=sse`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 3000 },
-      }),
-    }
-  )
+  const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'llama-3.1-8b-instant',
+      messages: [{ role: 'user', content: prompt }],
+      max_tokens: 3000,
+      stream: true,
+    }),
+  })
 
-  if (!geminiRes.ok || !geminiRes.body) {
-    const err = await geminiRes.text().catch(() => 'Unknown error')
+  if (!groqRes.ok || !groqRes.body) {
+    const err = await groqRes.text().catch(() => 'Unknown error')
     return NextResponse.json({ error: `AI request failed: ${err}` }, { status: 502 })
   }
 
@@ -92,24 +94,24 @@ Keep it focused, exam-ready, and student-friendly. Use real examples where possi
       for (const line of text.split('\n')) {
         if (!line.startsWith('data: ')) continue
         const payload = line.slice(6).trim()
-        if (!payload) continue
+        if (payload === '[DONE]') {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`))
+          continue
+        }
         try {
           const event = JSON.parse(payload)
-          const textChunk = event.candidates?.[0]?.content?.parts?.[0]?.text
-          if (textChunk) {
+          const content = event.choices?.[0]?.delta?.content
+          if (content) {
             controller.enqueue(encoder.encode(
-              `data: ${JSON.stringify({ text: textChunk })}\n\n`
+              `data: ${JSON.stringify({ text: content })}\n\n`
             ))
-          }
-          if (event.candidates?.[0]?.finishReason === 'STOP') {
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ done: true })}\n\n`))
           }
         } catch {}
       }
     },
   })
 
-  geminiRes.body.pipeThrough(transformed)
+  groqRes.body.pipeThrough(transformed)
 
   return new Response(transformed.readable, {
     headers: {

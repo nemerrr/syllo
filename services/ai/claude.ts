@@ -1,24 +1,25 @@
 import type { AIProvider, DocumentAnalysis, AIAnswer, StudyPlan, QuizQuestion, AgentResponse, PanicPlan } from './provider'
 
-const MODEL = 'gemini-1.5-flash-latest'
+const MODEL = 'llama-3.1-8b-instant'
 
 async function generate(prompt: string, maxTokens = 1000): Promise<string> {
-  const apiKey = process.env.GEMINI_API_KEY
+  const apiKey = process.env.GROQ_API_KEY
   if (!apiKey) return ''
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1/models/${MODEL}:generateContent?key=${apiKey}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: maxTokens },
-      }),
-    }
-  )
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      messages: [{ role: 'user', content: prompt }],
+      max_tokens: maxTokens,
+    }),
+  })
   if (!res.ok) return ''
   const data = await res.json()
-  return data.candidates?.[0]?.content?.parts?.[0]?.text || ''
+  return data.choices?.[0]?.message?.content || ''
 }
 
 function extractJSON(text: string): unknown {
@@ -58,13 +59,7 @@ ${contextText}
 
 QUESTION: ${question}
 
-Rules:
-- If the answer is in the materials, cite them explicitly
-- If using general knowledge, say "Based on general knowledge..."
-- If uncertain, say so
-- Be educational and clear
-
-Answer:`, 1500)
+Answer clearly and educationally:`, 1500)
     const type = contextChunks.length > 0 ? 'grounded' : 'general'
     return { answer: raw, sources: [], confidence: 'high', type } as AIAnswer
   },
@@ -117,7 +112,7 @@ Give a clear, structured explanation with examples if helpful.`, 1000)
   },
 
   async prioritizeTasks(tasks, studentState) {
-    return generate(`Given this student's state and tasks, determine the single most important thing they should do right now. Be specific and motivating.
+    return generate(`Given this student's state and tasks, determine the single most important thing they should do right now.
 
 STUDENT STATE:
 ${studentState}
@@ -125,11 +120,7 @@ ${studentState}
 TASKS AND DEADLINES:
 ${tasks}
 
-Return a focused recommendation with:
-1. What to do (specific task, course, chapter)
-2. Why this is the priority
-3. How long it will take
-4. Start instruction`, 1000)
+Give a focused, motivating recommendation:`, 1000)
   },
 
   async reschedulePlan(missedSession, remainingPlan) {
@@ -138,7 +129,7 @@ Return a focused recommendation with:
 MISSED: ${missedSession}
 REMAINING PLAN: ${remainingPlan}
 
-Be realistic. Don't overload them. Explain the adjustment briefly.`, 800)
+Be realistic and brief.`, 800)
   },
 
   async summarizeLecture(text) {
@@ -146,10 +137,9 @@ Be realistic. Don't overload them. Explain the adjustment briefly.`, 800)
   },
 
   async academicAgent(messages, tools) {
-    // Gemini doesn't use tool_use the same way — simplified to text-only for now
     const prompt = messages.map(m => `${m.role}: ${m.content}`).join('\n')
     const toolsDesc = tools.map(t => `${t.name}: ${t.description}`).join('\n')
-    const raw = await generate(`You are an academic AI agent with these tools available:\n${toolsDesc}\n\nConversation:\n${prompt}\n\nRespond helpfully:`, 2000)
+    const raw = await generate(`You are an academic AI agent with these tools:\n${toolsDesc}\n\nConversation:\n${prompt}\n\nRespond helpfully:`, 2000)
     return { content: raw, toolCalls: [] } as AgentResponse
   },
 
@@ -158,8 +148,6 @@ Be realistic. Don't overload them. Explain the adjustment briefly.`, 800)
 
 SITUATION: ${situation}
 STUDENT STATE: ${studentState}
-
-Be realistic, compassionate, and practical.
 
 Return:
 {
@@ -170,7 +158,7 @@ Return:
   "priorities": [
     {"rank": 1, "title": "task name", "course": "course", "reason": "why prioritized", "hours": number}
   ],
-  "droppedItems": ["what we're skipping tonight"],
+  "droppedItems": ["what to skip"],
   "emergencySchedule": [
     {"time": "8:00 PM", "task": "task name", "duration": 90, "priority": "critical|high|medium"}
   ],
