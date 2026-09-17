@@ -52,7 +52,7 @@ export default function MobileHeader() {
   const isAI = pathname.startsWith('/ai')
 
   return (
-    <header className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-zinc-950/90 backdrop-blur-md saturate-150 border-b border-zinc-800/40 shadow-sm shadow-black/20 flex items-center px-4" style={{ paddingTop: 'env(safe-area-inset-top)', minHeight: 'calc(3.5rem + env(safe-area-inset-top))' }}>
+    <header className="lg:hidden fixed top-0 left-0 right-0 z-50 h-14 bg-zinc-950/90 backdrop-blur-md saturate-150 border-b border-zinc-800/40 shadow-sm shadow-black/20 flex items-center px-4">
       {/* Logo */}
       <Link href="/dashboard">
         <SylloWordmark markSize={26} tagline={false} />

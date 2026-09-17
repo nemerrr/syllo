@@ -16,8 +16,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Mobile bottom nav */}
       <MobileNav />
 
-      {/* Main content — dynamic pt on mobile for header + safe area, pl-60 on desktop for sidebar */}
-      <main className="lg:pl-60 lg:pt-0 pb-20 lg:pb-0 min-h-screen overflow-x-hidden" style={{ paddingTop: 'calc(3.5rem + env(safe-area-inset-top))' }}>
+      {/* Main content — pt-14 on mobile for header, pl-60 on desktop for sidebar */}
+      <main className="lg:pl-60 pt-14 lg:pt-0 pb-20 lg:pb-0 min-h-screen overflow-x-hidden">
         {children}
       </main>
     </div>
