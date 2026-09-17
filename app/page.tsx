@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Brain, Zap, Calendar, Target, ArrowRight, Check, Star } from 'lucide-react'
-import { SylloMark, SylloIcon } from '@/components/ui/SylloLogo'
+import { SylloMark } from '@/components/ui/SylloLogo'
 
 export default function LandingPage() {
   return (
@@ -188,31 +188,6 @@ export default function LandingPage() {
                 </p>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── FINAL CTA ── */}
-      <section className="py-14 sm:py-20 px-5">
-        <div className="max-w-2xl mx-auto text-center relative">
-          <div className="absolute inset-0 bg-indigo-500/5 blur-3xl rounded-full" />
-          <div className="relative">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 mx-auto mb-5 sm:mb-6">
-              <div className="w-full h-full bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-2xl shadow-indigo-500/40">
-                <SylloIcon size={30} className="text-white" strokeWidth={2.3} />
-              </div>
-            </div>
-            <h2 className="text-3xl sm:text-5xl font-black text-white mb-3 sm:mb-4 tracking-tight">
-              Your best semester<br />starts now.
-            </h2>
-            <p className="text-white/40 mb-8 sm:mb-10 text-base sm:text-lg">First 7 days free. Then $9.99/month.</p>
-            <Link
-              href="/signup"
-              className="inline-flex items-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white px-8 sm:px-10 py-3.5 sm:py-4 rounded-xl font-bold text-base transition-all shadow-2xl shadow-indigo-500/30 group"
-            >
-              Get started free
-              <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
-            </Link>
           </div>
         </div>
       </section>
