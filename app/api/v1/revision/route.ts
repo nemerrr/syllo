@@ -75,7 +75,7 @@ Include: key concepts, important formulas/rules, and bullet-point summary. Use c
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
+      model: 'groq/compound',
       messages: [{ role: 'user', content: prompt }],
       max_tokens: 2000,
       stream: false,
