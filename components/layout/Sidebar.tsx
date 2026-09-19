@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
   LayoutDashboard, BookOpen, CalendarDays, Sparkles,
-  Zap, Calendar, Brain, TrendingUp, Settings, LogOut
+  Zap, Calendar, Brain, TrendingUp, Settings, LogOut, Code2
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SylloMark } from '@/components/ui/SylloLogo'
@@ -20,6 +20,7 @@ const navItems = [
   { href: '/calendar', label: 'Calendar', icon: Calendar },
   { href: '/ai', label: 'AI Tutor', icon: Brain },
   { href: '/progress', label: 'Progress', icon: TrendingUp },
+  { href: '/developer', label: 'Developer API', icon: Code2 },
 ]
 
 export default function Sidebar() {
