@@ -3,20 +3,18 @@ import './globals.css'
 import { Toaster } from 'sonner'
 import { ThemeProvider } from '@/components/ThemeProvider'
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://unipilot-weld.vercel.app'
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://syllolb.vercel.app'
 
 export const viewport: Viewport = {
   themeColor: '#6366f1',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: 'cover',
 }
 
 export const metadata: Metadata = {
-  title: { default: 'Syllo — Your Academic OS', template: '%s | Syllo' },
-  description: 'Your academic life, intelligently organized. Syllo understands your courses, deadlines, and study material — then tells you exactly what to do next.',
+  title: { default: 'Syllo — Study smarter. Stress less.', template: '%s | Syllo' },
+  description: 'Syllo is an AI academic assistant for university students. Get a personal AI tutor, smart study plans, and deadline tracking — all in one place.',
   metadataBase: new URL(siteUrl),
   manifest: '/manifest.webmanifest',
   appleWebApp: {
@@ -26,8 +24,8 @@ export const metadata: Metadata = {
   },
   formatDetection: { telephone: false },
   openGraph: {
-    title: 'Syllo — Your Academic OS',
-    description: 'AI-powered academic operating system. Deadlines, study plans, AI tutor and course materials — all in one place.',
+    title: 'Syllo — Study smarter. Stress less.',
+    description: 'AI academic assistant for university students. Personalized tutor, study plans, and deadline tracking.',
     url: siteUrl,
     siteName: 'Syllo',
     type: 'website',
@@ -35,10 +33,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Syllo — Your Academic OS',
-    description: 'AI-powered academic operating system for university students.',
+    title: 'Syllo — Study smarter. Stress less.',
+    description: 'AI academic assistant for university students. Personalized tutor, study plans, and deadline tracking.',
   },
-  keywords: ['academic', 'university', 'AI tutor', 'study planner', 'student', 'course management'],
   robots: { index: true, follow: true },
 }
 

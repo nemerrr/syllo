@@ -93,7 +93,7 @@ export default function SettingsPage() {
       if (!user) return
       const { error } = await supabase.from('student_profiles').upsert({
         user_id: user.id, ...profile, updated_at: new Date().toISOString(),
-      })
+      }, { onConflict: 'user_id' })
       if (error) throw error
       toast.success('Profile saved successfully')
     } catch {
@@ -320,13 +320,13 @@ export default function SettingsPage() {
           onToggle={() => setActiveSection(s => s === 'ai' ? null : 'ai')}
         >
           <p className="text-sm text-zinc-400 mb-4 leading-relaxed">
-            AI Tutor, Panic Mode, and smart recommendations run on Groq (free, 14,400 req/day).
+            AI Tutor, Panic Mode, and smart recommendations run on Gemini 2.0 Flash.
           </p>
           <div className="space-y-3">
             {[
-              { step: '1', text: 'Get your free key at console.groq.com → API Keys → Create' },
+              { step: '1', text: 'Get your free key at aistudio.google.com → Get API Key' },
               { step: '2', text: 'Open Vercel → Project → Settings → Environment Variables' },
-              { step: '3', text: 'Add GROQ_API_KEY with your key' },
+              { step: '3', text: 'Add GEMINI_API_KEY with your key' },
               { step: '4', text: 'Redeploy — AI features activate immediately' },
             ].map(s => (
               <div key={s.step} className="flex gap-3 items-start">

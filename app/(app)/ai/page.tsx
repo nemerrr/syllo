@@ -15,7 +15,7 @@ export default async function AIPage() {
     .eq('user_id', user.id)
     .eq('is_active', true)
 
-  const hasApiKey = !!process.env.GROQ_API_KEY
+  const hasApiKey = !!process.env.GEMINI_API_KEY
 
   if (!hasApiKey) {
     return (
@@ -26,7 +26,7 @@ export default async function AIPage() {
           </div>
           <h2 className="text-xl font-bold text-zinc-100 mb-2">AI not configured yet</h2>
           <p className="text-zinc-400 text-sm leading-relaxed">
-            Add your <strong className="text-zinc-200">GROQ_API_KEY</strong> to Vercel environment variables to enable AI features. Get a free key at console.groq.com.
+            Add your <strong className="text-zinc-200">GEMINI_API_KEY</strong> to Vercel environment variables to enable AI features.
           </p>
         </div>
       </div>
@@ -44,7 +44,7 @@ export default async function AIPage() {
             <Brain size={16} className="text-indigo-400" />
             <div className="text-sm font-semibold text-zinc-100">AI Tutor</div>
           </div>
-          <div className="text-xs text-zinc-500 mt-0.5">Powered by Claude</div>
+          <div className="text-xs text-zinc-500 mt-0.5">Powered by Gemini</div>
         </div>
 
         <div className="flex-1 p-3 overflow-y-auto">

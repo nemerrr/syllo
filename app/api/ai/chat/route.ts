@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 export const runtime = 'edge'
 
 export async function POST(req: Request) {
-  if (!process.env.GROQ_API_KEY) {
+  if (!process.env.GEMINI_API_KEY) {
     return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
   }
 
@@ -45,50 +45,51 @@ export async function POST(req: Request) {
     if (examList) courseContext += `\nExams: ${examList}`
   }
 
-  const systemPrompt = `You are Syllo, an expert AI academic tutor for university students. Be helpful, encouraging, and educational.
+  const systemPrompt = `You are Syllo, an expert AI academic tutor for university students. You are warm, clear, and genuinely helpful — like a brilliant friend who happens to know everything about every subject.
 
 Student: ${profileRes.data?.full_name || 'Student'}
 University: ${profileRes.data?.university || 'University'}
 Major: ${profileRes.data?.major || 'Not specified'}
 Courses: ${coursesRes.data?.map((c: { name: string }) => c.name).join(', ') || 'None added yet'}${courseContext}
 
-Guidelines:
-- Answer clearly and educationally
-- Keep responses focused and well-structured
-- For study advice, consider the student's deadlines and courses
-- Be encouraging but honest`
+How to respond:
+- Be conversational and warm, not robotic
+- Use clear structure (headings, bullet points, examples) when explaining complex topics
+- For simple greetings or small talk, reply naturally and briefly — don't over-explain
+- When teaching concepts, use real examples and analogies the student can relate to
+- Be encouraging but honest about difficulty
+- Format responses in clean Markdown when appropriate`
 
   const safeMessages = messages
     .slice(-20)
     .filter((m: { role: string; content: string }) => m.role === 'user' || m.role === 'assistant')
     .map((m: { role: string; content: string }) => ({
-      role: m.role as 'user' | 'assistant',
-      content: String(m.content).slice(0, 10000),
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: String(m.content).slice(0, 10000) }],
     }))
 
   if (safeMessages.length === 0) {
     return NextResponse.json({ error: 'No valid messages' }, { status: 400 })
   }
 
-  const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: 'groq/compound',
-      messages: [
-        { role: 'system', content: systemPrompt },
-        ...safeMessages,
-      ],
-      max_tokens: 2000,
-      stream: true,
-    }),
-  })
+  const geminiRes = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:streamGenerateContent?alt=sse&key=${process.env.GEMINI_API_KEY}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents: safeMessages,
+        generationConfig: {
+          maxOutputTokens: 2048,
+          temperature: 0.7,
+        },
+      }),
+    }
+  )
 
-  if (!groqRes.ok || !groqRes.body) {
-    const err = await groqRes.text().catch(() => 'Unknown error')
+  if (!geminiRes.ok || !geminiRes.body) {
+    const err = await geminiRes.text().catch(() => 'Unknown error')
     return NextResponse.json({ error: `AI API error: ${err}` }, { status: 502 })
   }
 
@@ -101,17 +102,17 @@ Guidelines:
       for (const line of text.split('\n')) {
         if (!line.startsWith('data: ')) continue
         const payload = line.slice(6).trim()
-        if (payload === '[DONE]') {
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'done' })}\n\n`))
-          continue
-        }
+        if (!payload) continue
         try {
           const event = JSON.parse(payload)
-          const content = event.choices?.[0]?.delta?.content
+          const content = event.candidates?.[0]?.content?.parts?.[0]?.text
           if (content) {
             controller.enqueue(encoder.encode(
               `data: ${JSON.stringify({ type: 'text', content })}\n\n`
             ))
+          }
+          if (event.candidates?.[0]?.finishReason === 'STOP') {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'done' })}\n\n`))
           }
         } catch {
           // ignore malformed lines
@@ -120,7 +121,7 @@ Guidelines:
     },
   })
 
-  groqRes.body.pipeThrough(transformed)
+  geminiRes.body.pipeThrough(transformed)
 
   return new Response(transformed.readable, {
     headers: {
