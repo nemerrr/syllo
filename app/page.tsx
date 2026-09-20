@@ -264,11 +264,12 @@ export default function LandingPage() {
             <span className="text-xs text-white/15 ml-1">Academic OS</span>
           </div>
           <p className="text-xs text-white/15 order-last sm:order-none">© 2026 Syllo</p>
-          <div className="flex gap-5">
+          <div className="flex flex-wrap justify-center gap-5">
             <Link href="/login" className="text-xs text-white/25 hover:text-white/60 transition-colors">Sign in</Link>
             <Link href="/signup" className="text-xs text-white/25 hover:text-white/60 transition-colors">Sign up</Link>
             <Link href="/privacy" className="text-xs text-white/25 hover:text-white/60 transition-colors">Privacy</Link>
             <Link href="/terms" className="text-xs text-white/25 hover:text-white/60 transition-colors">Terms</Link>
+            <a href="https://wa.me/96171813883" target="_blank" rel="noopener noreferrer" className="text-xs text-green-400/60 hover:text-green-400 transition-colors">+961 71 813 883</a>
           </div>
         </div>
       </footer>
