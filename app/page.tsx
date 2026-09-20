@@ -17,7 +17,6 @@ export default function LandingPage() {
           <Link href="/" className="flex items-center gap-2.5">
             <SylloMark size={26} />
             <span className="font-black text-white text-sm tracking-tight">Syllo</span>
-            <span className="hidden sm:inline text-[10px] font-semibold text-indigo-400/70 border border-indigo-500/25 rounded-full px-2 py-0.5 ml-0.5">BETA</span>
           </Link>
           <nav className="hidden sm:flex items-center gap-6 text-sm text-white/40">
             <a href="#features" className="hover:text-white transition-colors">Features</a>
