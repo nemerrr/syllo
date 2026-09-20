@@ -200,7 +200,7 @@ export default function LandingPage() {
         <div className="max-w-md mx-auto">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight mb-2">Start free. No card needed.</h2>
-            <p className="text-white/30 text-sm sm:text-base">7 days of full access, then $9.99/month. Cancel before and pay nothing.</p>
+            <p className="text-white/30 text-sm sm:text-base">Free for 7 days, then $9.99/month. We&apos;ll ask before charging you.</p>
           </div>
 
           <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border border-indigo-500/20"
@@ -267,6 +267,8 @@ export default function LandingPage() {
           <div className="flex gap-5">
             <Link href="/login" className="text-xs text-white/25 hover:text-white/60 transition-colors">Sign in</Link>
             <Link href="/signup" className="text-xs text-white/25 hover:text-white/60 transition-colors">Sign up</Link>
+            <Link href="/privacy" className="text-xs text-white/25 hover:text-white/60 transition-colors">Privacy</Link>
+            <Link href="/terms" className="text-xs text-white/25 hover:text-white/60 transition-colors">Terms</Link>
           </div>
         </div>
       </footer>

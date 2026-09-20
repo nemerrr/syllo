@@ -44,7 +44,7 @@ export default async function AIPage() {
             <Brain size={16} className="text-indigo-400" />
             <div className="text-sm font-semibold text-zinc-100">AI Tutor</div>
           </div>
-          <div className="text-xs text-zinc-500 mt-0.5">Powered by Gemini</div>
+          <div className="text-xs text-zinc-500 mt-0.5">Powered by Groq</div>
         </div>
 
         <div className="flex-1 p-3 overflow-y-auto">
