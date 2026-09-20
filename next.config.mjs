@@ -22,6 +22,9 @@ const nextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 31536000,
+    remotePatterns: [
+      { protocol: 'https', hostname: 'logo.clearbit.com' },
+    ],
   },
   // Reduce JS sent to client
   modularizeImports: {
