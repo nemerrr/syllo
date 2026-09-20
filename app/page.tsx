@@ -73,7 +73,7 @@ export default function LandingPage() {
             </Link>
           </div>
 
-          <p className="text-xs text-white/20">No credit card required · Cancel anytime</p>
+          <p className="text-xs text-white/20">Free for 7 days · Cancel anytime</p>
         </div>
 
         {/* Product screenshot mockup */}
@@ -199,7 +199,7 @@ export default function LandingPage() {
       <section id="pricing" className="py-16 sm:py-24 px-5 border-t border-white/[0.04]">
         <div className="max-w-md mx-auto">
           <div className="text-center mb-10">
-            <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight mb-2">Start free. No card needed.</h2>
+            <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight mb-2">Simple pricing. Cancel anytime.</h2>
             <p className="text-white/30 text-sm sm:text-base">Free for 7 days, then $9.99/month. We&apos;ll ask before charging you.</p>
           </div>
 
@@ -248,7 +248,7 @@ export default function LandingPage() {
 
               <div className="flex items-center justify-center gap-1.5 mt-4 text-xs text-white/18">
                 <Shield size={11} />
-                No credit card · Cancel anytime · Account pauses, not charges
+                Cancel anytime · Account pauses if you stop paying
               </div>
             </div>
           </div>
