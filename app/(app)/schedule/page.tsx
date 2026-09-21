@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Plus, X, Loader2, GraduationCap, Download, AlertCircle } from 'lucide-react'
+import { Plus, X, Loader2, GraduationCap, Image, AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface Course { id: string; name: string; code?: string; color?: string; icon?: string; professor?: string }
@@ -54,6 +54,8 @@ export default function SchedulePage() {
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  const [exporting, setExporting] = useState(false)
+  const scheduleRef = useRef<HTMLDivElement>(null)
   const [profile, setProfile] = useState<{ full_name?: string; university?: string } | null>(null)
   const [form, setForm] = useState({
     course_id: '',
@@ -129,6 +131,29 @@ export default function SchedulePage() {
     setSchedule(prev => prev.filter(e => e.id !== id))
   }
 
+  async function saveAsImage() {
+    if (!scheduleRef.current) return
+    setExporting(true)
+    try {
+      const html2canvas = (await import('html2canvas')).default
+      const canvas = await html2canvas(scheduleRef.current, {
+        backgroundColor: '#09090f',
+        scale: 2,
+        useCORS: true,
+        logging: false,
+      })
+      const link = document.createElement('a')
+      link.download = `syllo-schedule-${new Date().toISOString().slice(0, 10)}.png`
+      link.href = canvas.toDataURL('image/png')
+      link.click()
+      toast.success('Schedule saved as image')
+    } catch {
+      toast.error('Could not save image. Try again.')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   function toggleDay(day: string) {
     setForm(f => ({
       ...f,
@@ -153,6 +178,8 @@ export default function SchedulePage() {
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto">
+
+      <div ref={scheduleRef} className="p-4 rounded-2xl" style={{ background: 'transparent' }}>
 
       {/* Header — Syllo branding */}
       <div className="flex items-center justify-between mb-6">
@@ -183,10 +210,12 @@ export default function SchedulePage() {
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => window.print()}
-            className="flex items-center gap-2 px-4 py-2 border border-zinc-700 dark:border-zinc-700 border-zinc-300 rounded-xl text-sm text-zinc-400 hover:text-zinc-200 hover:border-zinc-600 transition-colors"
+            onClick={saveAsImage}
+            disabled={exporting}
+            className="flex items-center gap-2 px-4 py-2 border border-zinc-700 rounded-xl text-sm text-zinc-400 hover:text-zinc-200 hover:border-zinc-600 transition-colors disabled:opacity-50"
           >
-            <Download size={14} /> Export
+            {exporting ? <Loader2 size={14} className="animate-spin" /> : <Image size={14} />}
+            {exporting ? 'Saving…' : 'Save as Image'}
           </button>
           <button
             onClick={() => { setShowForm(true); setFormError(''); setForm(f => ({ ...f, days: [], room: '', section: 'Sec A' })) }}
@@ -340,6 +369,8 @@ export default function SchedulePage() {
           </button>
         </div>
       )}
+
+      </div>{/* end scheduleRef */}
 
       {/* Add class modal */}
       {showForm && (
