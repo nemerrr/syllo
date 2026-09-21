@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Plus, X, Loader2, GraduationCap, Download } from 'lucide-react'
+import { Plus, X, Loader2, GraduationCap, Download, AlertCircle } from 'lucide-react'
+import { toast } from 'sonner'
 
 interface Course { id: string; name: string; code?: string; color?: string; icon?: string; professor?: string }
 interface ScheduleEntry {
@@ -52,6 +53,7 @@ export default function SchedulePage() {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState('')
   const [profile, setProfile] = useState<{ full_name?: string; university?: string } | null>(null)
   const [form, setForm] = useState({
     course_id: '',
@@ -87,25 +89,39 @@ export default function SchedulePage() {
   async function addClasses() {
     if (!form.course_id || form.days.length === 0) return
     setSaving(true)
-    await Promise.all(
-      form.days.map(day =>
-        fetch('/api/schedule', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            course_id: form.course_id,
-            day_of_week: day,
-            start_time: form.start_time,
-            end_time: form.end_time,
-            room: form.room || null,
-            section: form.section || null,
-          }),
-        })
+    setFormError('')
+    try {
+      const results = await Promise.all(
+        form.days.map(day =>
+          fetch('/api/schedule', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              course_id: form.course_id,
+              day_of_week: day,
+              start_time: form.start_time,
+              end_time: form.end_time,
+              room: form.room || null,
+              section: form.section || null,
+            }),
+          }).then(r => r.json())
+        )
       )
-    )
-    await load()
-    setShowForm(false)
-    setSaving(false)
+      const failed = results.find(r => r.error)
+      if (failed) {
+        setFormError(failed.error || 'Failed to save. Try again.')
+        setSaving(false)
+        return
+      }
+      await load()
+      setShowForm(false)
+      setForm(f => ({ ...f, days: [], room: '', section: 'Sec A' }))
+      toast.success('Class added to schedule')
+    } catch {
+      setFormError('Something went wrong. Check your connection and try again.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function deleteEntry(id: string) {
@@ -173,7 +189,7 @@ export default function SchedulePage() {
             <Download size={14} /> Export
           </button>
           <button
-            onClick={() => setShowForm(true)}
+            onClick={() => { setShowForm(true); setFormError(''); setForm(f => ({ ...f, days: [], room: '', section: 'Sec A' })) }}
             className="flex items-center gap-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-400 text-white rounded-xl text-sm font-semibold transition-colors"
           >
             <Plus size={16} /> Add Class
@@ -416,13 +432,20 @@ export default function SchedulePage() {
                 </div>
               </div>
 
+              {formError && (
+                <div className="flex items-start gap-2 px-3 py-2.5 bg-red-500/10 border border-red-500/20 rounded-xl">
+                  <AlertCircle size={14} className="text-red-400 shrink-0 mt-0.5" />
+                  <p className="text-xs text-red-400 leading-snug">{formError}</p>
+                </div>
+              )}
+
               <button
                 onClick={addClasses}
                 disabled={saving || !form.course_id || form.days.length === 0}
-                className="w-full flex items-center justify-center gap-2 bg-indigo-500 hover:bg-indigo-400 disabled:opacity-50 text-white py-3 rounded-xl font-bold text-sm transition-colors"
+                className="w-full flex items-center justify-center gap-2 bg-indigo-500 hover:bg-indigo-400 disabled:opacity-50 disabled:cursor-not-allowed text-white py-3 rounded-xl font-bold text-sm transition-colors"
               >
                 {saving ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
-                Add {form.days.length > 1 ? `${form.days.length} classes` : 'class'} to schedule
+                {form.days.length === 0 ? 'Select at least one day' : `Add ${form.days.length > 1 ? `${form.days.length} classes` : 'class'} to schedule`}
               </button>
             </div>
           </div>
