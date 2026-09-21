@@ -10,7 +10,7 @@ import {
 import { cn } from '@/lib/utils'
 import { SylloMark } from '@/components/ui/SylloLogo'
 import { createClient } from '@/lib/supabase/client'
-import { getUniversityLogoUrl, getUniversityShortName } from '@/lib/universities'
+import { getUniversityLogoUrl, getUniversityShortName, getUniversityFromEmail } from '@/lib/universities'
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -46,10 +46,17 @@ export default function Sidebar() {
         if (parts.length >= 2) setInitials((parts[0][0] + parts[1][0]).toUpperCase())
         else if (parts[0]) setInitials(parts[0].slice(0, 2).toUpperCase())
 
-        if (data?.university) {
-          setUniversity(data.university)
-          const url = getUniversityLogoUrl(data.university)
-          setLogoUrl(url)
+        // Try profile university first, fall back to email domain detection
+        const profileUni = data?.university || ''
+        if (profileUni) {
+          setUniversity(profileUni)
+          setLogoUrl(getUniversityLogoUrl(profileUni))
+        } else {
+          const detected = getUniversityFromEmail(user.email || '')
+          if (detected) {
+            setUniversity(detected.name)
+            setLogoUrl(`https://logo.clearbit.com/${detected.domain}`)
+          }
         }
       })
     })

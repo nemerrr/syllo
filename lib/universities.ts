@@ -27,29 +27,32 @@ const UNIVERSITIES: University[] = [
   { name: 'Middle East University', domain: 'meu.edu.lb', shortName: 'MEU' },
 ]
 
-export function getUniversityLogoUrl(universityName: string): string | null {
-  if (!universityName) return null
-  const lower = universityName.toLowerCase().trim()
-
-  const match = UNIVERSITIES.find(u =>
+function findMatch(query: string): University | null {
+  const lower = query.toLowerCase().trim()
+  return UNIVERSITIES.find(u =>
     lower.includes(u.shortName.toLowerCase()) ||
     lower.includes(u.name.toLowerCase()) ||
     u.name.toLowerCase().includes(lower) ||
-    u.shortName.toLowerCase() === lower
-  )
+    u.shortName.toLowerCase() === lower ||
+    lower.includes(u.domain.toLowerCase())
+  ) || null
+}
 
+export function getUniversityFromEmail(email: string): University | null {
+  if (!email) return null
+  // e.g. 52030689@students.liu.edu.lb → liu.edu.lb
+  const domain = email.split('@')[1] || ''
+  return UNIVERSITIES.find(u => domain.endsWith(u.domain)) || null
+}
+
+export function getUniversityLogoUrl(universityName: string): string | null {
+  if (!universityName) return null
+  const match = findMatch(universityName)
   if (!match) return null
   return `https://logo.clearbit.com/${match.domain}`
 }
 
 export function getUniversityShortName(universityName: string): string | null {
   if (!universityName) return null
-  const lower = universityName.toLowerCase().trim()
-  const match = UNIVERSITIES.find(u =>
-    lower.includes(u.shortName.toLowerCase()) ||
-    lower.includes(u.name.toLowerCase()) ||
-    u.name.toLowerCase().includes(lower) ||
-    u.shortName.toLowerCase() === lower
-  )
-  return match?.shortName || null
+  return findMatch(universityName)?.shortName || null
 }
