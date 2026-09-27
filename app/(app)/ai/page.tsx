@@ -15,11 +15,11 @@ export default async function AIPage() {
     .eq('user_id', user.id)
     .eq('is_active', true)
 
-  const hasApiKey = !!process.env.GROQ_API_KEY
+  const hasApiKey = !!process.env.OPENAI_API_KEY
 
   if (!hasApiKey) {
     return (
-      <div className="flex h-[calc(100dvh-3.5rem-5rem)] lg:h-screen items-center justify-center p-6">
+      <div className="flex h-[calc(100dvh_-_3.5rem_-_5rem)] lg:h-screen items-center justify-center p-6">
         <div className="max-w-md w-full text-center">
           <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center mx-auto mb-5">
             <AlertCircle size={28} className="text-amber-400" />
@@ -34,7 +34,7 @@ export default async function AIPage() {
   }
 
   return (
-    <div className="flex lg:h-screen bg-zinc-950 h-[calc(100dvh-3.5rem-5rem)] lg:h-screen" suppressHydrationWarning>
+    <div className="flex bg-zinc-950 lg:h-screen" style={{ height: 'calc(100dvh - 3.5rem - 5rem)' }} suppressHydrationWarning>
       {/* Left sidebar — desktop only */}
       <div className="w-56 border-r border-zinc-800/50 flex-col bg-zinc-950 hidden lg:flex">
         <div className="p-4 border-b border-zinc-800/50">
@@ -66,7 +66,7 @@ export default async function AIPage() {
       </div>
 
       {/* Main chat area */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         <ChatInterface courses={courses || []} />
       </div>
     </div>

@@ -143,41 +143,42 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
     <div className="flex flex-col h-full">
       {showVoice && <VoiceTutor courses={courses} onClose={() => setShowVoice(false)} />}
       {/* Course selector — horizontally scrollable on mobile */}
-      <div className="px-3 py-2.5 border-b border-zinc-800 flex items-center gap-2 overflow-x-auto scrollbar-hide">
-        <span className="text-xs text-zinc-500 shrink-0">Context:</span>
-        <div className="flex gap-1.5 flex-nowrap">
-          <button
-            onClick={() => setSelectedCourseId('')}
-            className={cn(
-              'px-3 py-1.5 rounded-full text-xs font-medium transition-colors shrink-0 whitespace-nowrap',
-              !selectedCourseId
-                ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
-                : 'bg-zinc-800 text-zinc-400 border border-zinc-700'
-            )}
-          >
-            All courses
-          </button>
-          {courses.map(course => (
+      <div className="border-b border-zinc-800 flex items-center min-w-0">
+        <div className="flex-1 flex items-center gap-2 px-3 py-2.5 overflow-x-auto scrollbar-hide min-w-0">
+          <span className="text-xs text-zinc-500 shrink-0">Context:</span>
+          <div className="flex gap-1.5 flex-nowrap">
             <button
-              key={course.id}
-              onClick={() => setSelectedCourseId(course.id)}
+              onClick={() => setSelectedCourseId('')}
               className={cn(
-                'px-3 py-1.5 rounded-full text-xs font-medium transition-colors shrink-0 whitespace-nowrap border',
-                selectedCourseId === course.id ? 'text-white' : 'bg-zinc-800 text-zinc-400 border-zinc-700'
+                'px-3 py-1.5 rounded-full text-xs font-medium transition-colors shrink-0 whitespace-nowrap',
+                !selectedCourseId
+                  ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
+                  : 'bg-zinc-800 text-zinc-400 border border-zinc-700'
               )}
-              style={selectedCourseId === course.id ? {
-                backgroundColor: course.color + '25',
-                borderColor: course.color + '50',
-                color: course.color,
-              } : undefined}
             >
-              {course.name}
+              All courses
             </button>
-          ))}
+            {courses.map(course => (
+              <button
+                key={course.id}
+                onClick={() => setSelectedCourseId(course.id)}
+                className={cn(
+                  'px-3 py-1.5 rounded-full text-xs font-medium transition-colors shrink-0 whitespace-nowrap border',
+                  selectedCourseId === course.id ? 'text-white' : 'bg-zinc-800 text-zinc-400 border-zinc-700'
+                )}
+                style={selectedCourseId === course.id ? {
+                  backgroundColor: course.color + '25',
+                  borderColor: course.color + '50',
+                  color: course.color,
+                } : undefined}
+              >
+                {course.name}
+              </button>
+            ))}
+          </div>
         </div>
-
-        {/* Panic mode — mobile only */}
-        <div className="ml-auto shrink-0 lg:hidden">
+        {/* Panic mode — outside the scroll area so it never overflows */}
+        <div className="shrink-0 pr-3 lg:hidden">
           <PanicMode compact />
         </div>
       </div>

@@ -17,7 +17,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <MobileNav />
 
       {/* Main content */}
-      <main className="lg:pl-60 lg:pt-0 pb-24 lg:pb-0 min-h-screen overflow-x-hidden mobile-safe-top">
+      <main className="lg:pl-60 lg:pt-0 pb-24 lg:pb-0 min-h-screen overflow-x-clip w-full mobile-safe-top">
         {children}
       </main>
     </div>
