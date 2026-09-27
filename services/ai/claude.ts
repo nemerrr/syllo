@@ -1,11 +1,11 @@
 import type { AIProvider, DocumentAnalysis, AIAnswer, StudyPlan, QuizQuestion, AgentResponse, PanicPlan } from './provider'
 
-const MODEL = 'groq/compound'
+const MODEL = 'gpt-4o-mini'
 
-async function generate(prompt: string, maxTokens = 1000): Promise<string> {
-  const apiKey = process.env.GROQ_API_KEY
+async function generate(prompt: string, maxTokens = 1000, jsonMode = false): Promise<string> {
+  const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) return ''
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${apiKey}`,
@@ -15,6 +15,7 @@ async function generate(prompt: string, maxTokens = 1000): Promise<string> {
       model: MODEL,
       messages: [{ role: 'user', content: prompt }],
       max_tokens: maxTokens,
+      ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
     }),
   })
   if (!res.ok) return ''
@@ -44,7 +45,7 @@ Return:
   "topics": ["main topics covered"],
   "keyPoints": ["5-8 key points"],
   "pageCount": estimated_pages_number
-}`, 1024)
+}`, 1024, true)
     return (extractJSON(raw) as DocumentAnalysis) || { summary: documentName, topics: [], keyPoints: [], pageCount: 1 }
   },
 
@@ -78,28 +79,33 @@ Return:
   ],
   "rationale": "brief explanation",
   "totalHours": number
-}`, 1500)
+}`, 1500, true)
     return (extractJSON(raw) as StudyPlan) || { sessions: [], rationale: 'Could not generate plan', totalHours: 0 }
   },
 
   async generateQuiz(context, count, difficulty, type) {
-    const raw = await generate(`Generate ${count} ${difficulty} quiz questions from this material. Return JSON array only.
+    const raw = await generate(`Generate ${count} ${difficulty} quiz questions from this material. Return JSON only.
 
 MATERIAL:
 ${context.slice(0, 5000)}
 
 TYPE: ${type}
 
-Return array:
-[{
-  "question": "string",
-  "type": "multiple_choice|true_false|short_answer",
-  "options": ["A", "B", "C", "D"] or null,
-  "correctAnswer": "string",
-  "explanation": "why this is correct",
-  "topic": "topic this tests"
-}]`, 3000)
-    return (extractJSON(raw) as QuizQuestion[]) || []
+Return a JSON object with a "questions" array:
+{
+  "questions": [{
+    "question": "string",
+    "type": "multiple_choice",
+    "options": ["A", "B", "C", "D"],
+    "correctAnswer": "string",
+    "explanation": "why this is correct",
+    "topic": "topic this tests"
+  }]
+}`, 3000, true)
+    const parsed = extractJSON(raw) as { questions?: QuizQuestion[] } | QuizQuestion[] | null
+    if (Array.isArray(parsed)) return parsed
+    if (parsed && 'questions' in parsed && Array.isArray(parsed.questions)) return parsed.questions
+    return []
   },
 
   async explainConcept(concept, context) {
@@ -163,7 +169,7 @@ Return:
     {"time": "8:00 PM", "task": "task name", "duration": 90, "priority": "critical|high|medium"}
   ],
   "recoveryMessage": "motivating but honest message"
-}`, 2000)
+}`, 2000, true)
     return (extractJSON(raw) as PanicPlan) || {
       assessment: 'Unable to analyze. Please try again.',
       availableHours: 0,

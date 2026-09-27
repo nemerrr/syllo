@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 export const runtime = 'edge'
 
 export async function POST(req: Request) {
-  if (!process.env.GROQ_API_KEY) {
+  if (!process.env.OPENAI_API_KEY) {
     return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
   }
 
@@ -66,16 +66,16 @@ A checklist of 10 things the student must know before the exam.
 
 Keep it focused, exam-ready, and student-friendly. Use real examples where possible.`
 
-  const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+  const groqRes = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+      'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'groq/compound',
+      model: 'gpt-4o-mini',
       messages: [{ role: 'user', content: prompt }],
-      max_tokens: 3000,
+      max_tokens: 2000,
       stream: true,
     }),
   })

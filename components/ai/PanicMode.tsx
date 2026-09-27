@@ -110,7 +110,7 @@ export default function PanicMode({ compact }: PanicModeProps) {
       )}
 
       <Dialog open={open} onOpenChange={(o) => { if (!o) reset(); setOpen(o) }}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-lg mx-auto">
           {step === 'select' && (
             <>
               <DialogHeader>
@@ -154,7 +154,7 @@ export default function PanicMode({ compact }: PanicModeProps) {
           )}
 
           {step === 'result' && plan && (
-            <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+            <div className="space-y-4 max-h-[70dvh] overflow-y-auto pr-1">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   {plan.canFinishEverything ? (

@@ -59,16 +59,16 @@ export async function POST(req: Request) {
   }
 Help students understand concepts deeply. Use examples, analogies, and step-by-step explanations.`
 
-  const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+  const groqRes = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+      'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'groq/compound',
+      model: 'gpt-4o-mini',
       messages: [{ role: 'system', content: systemPrompt }, ...safeMessages],
-      max_tokens: 2000,
+      max_tokens: 1200,
       stream,
     }),
   })
