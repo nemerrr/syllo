@@ -15,7 +15,7 @@ export default async function AIPage() {
     .eq('user_id', user.id)
     .eq('is_active', true)
 
-  const hasApiKey = !!process.env.GEMINI_API_KEY
+  const hasApiKey = !!process.env.GROQ_API_KEY
 
   if (!hasApiKey) {
     return (
@@ -26,7 +26,7 @@ export default async function AIPage() {
           </div>
           <h2 className="text-xl font-bold text-zinc-100 mb-2">AI not configured yet</h2>
           <p className="text-zinc-400 text-sm leading-relaxed">
-            Add your <strong className="text-zinc-200">GEMINI_API_KEY</strong> to Vercel environment variables to enable AI features.
+            Add your <strong className="text-zinc-200">GROQ_API_KEY</strong> to Vercel environment variables to enable AI features.
           </p>
         </div>
       </div>
@@ -34,9 +34,7 @@ export default async function AIPage() {
   }
 
   return (
-    // Mobile: full height minus mobile header (3.5rem) and bottom nav (5rem)
-    // Desktop: full screen height
-    <div className="flex lg:h-screen bg-zinc-950" style={{ height: 'calc(100dvh - 3.5rem - env(safe-area-inset-top, 0px) - 5rem)' }} suppressHydrationWarning>
+    <div className="flex lg:h-screen bg-zinc-950 h-[calc(100dvh-3.5rem-5rem)] lg:h-screen" suppressHydrationWarning>
       {/* Left sidebar — desktop only */}
       <div className="w-56 border-r border-zinc-800/50 flex-col bg-zinc-950 hidden lg:flex">
         <div className="p-4 border-b border-zinc-800/50">
@@ -44,7 +42,7 @@ export default async function AIPage() {
             <Brain size={16} className="text-indigo-400" />
             <div className="text-sm font-semibold text-zinc-100">AI Tutor</div>
           </div>
-          <div className="text-xs text-zinc-500 mt-0.5">Powered by Groq</div>
+          <div className="text-xs text-zinc-500 mt-0.5">Powered by OpenAI</div>
         </div>
 
         <div className="flex-1 p-3 overflow-y-auto">

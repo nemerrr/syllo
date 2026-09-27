@@ -70,8 +70,8 @@ body {
   touch-action: pan-y;
 }
 
-/* GPU compositing for fixed elements */
-.fixed {
+/* GPU compositing for fixed nav/header elements only — NOT dialogs */
+header.fixed, nav.fixed, [data-fixed-nav] {
   transform: translateZ(0);
   will-change: transform;
 }

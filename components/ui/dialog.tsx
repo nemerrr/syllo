@@ -11,7 +11,7 @@ export const DialogClose = DialogPrimitive.Close
 export function DialogOverlay({ className, ...props }: DialogPrimitive.DialogOverlayProps) {
   return (
     <DialogPrimitive.Overlay
-      className={cn('fixed inset-0 z-50 bg-black/80 backdrop-blur-sm', className)}
+      className={cn('fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4', className)}
       {...props}
     />
   )
@@ -20,19 +20,20 @@ export function DialogOverlay({ className, ...props }: DialogPrimitive.DialogOve
 export function DialogContent({ className, children, ...props }: DialogPrimitive.DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
-      <DialogOverlay />
-      <DialogPrimitive.Content
-        className={cn(
-          'fixed left-[50%] top-[50%] z-50 translate-x-[-50%] translate-y-[-50%] bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6',
-          className
-        )}
-        {...props}
-      >
-        {children}
-        <DialogPrimitive.Close className="absolute right-4 top-4 text-zinc-500 hover:text-zinc-300 transition-colors">
-          <X size={18} />
-        </DialogPrimitive.Close>
-      </DialogPrimitive.Content>
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+        <DialogPrimitive.Content
+          className={cn(
+            'relative bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[85dvh] overflow-y-auto p-6',
+            className
+          )}
+          {...props}
+        >
+          {children}
+          <DialogPrimitive.Close className="absolute right-4 top-4 text-zinc-500 hover:text-zinc-300 transition-colors">
+            <X size={18} />
+          </DialogPrimitive.Close>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Overlay>
     </DialogPrimitive.Portal>
   )
 }

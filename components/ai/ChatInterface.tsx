@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { Send, Loader2, AlertTriangle } from 'lucide-react'
+import { Send, Loader2, AlertTriangle, Mic, X } from 'lucide-react'
 import MessageBubble from './MessageBubble'
 import PanicMode from './PanicMode'
+import VoiceTutor from './VoiceTutor'
 import { cn } from '@/lib/utils'
 
 interface Message {
@@ -34,6 +35,7 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [selectedCourseId, setSelectedCourseId] = useState(initialCourseId || '')
+  const [showVoice, setShowVoice] = useState(false)
   const [error, setError] = useState('')
   const bottomRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -69,7 +71,11 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
         let errMsg = 'AI service error'
         try {
           const body = await res.json()
-          errMsg = body.error || errMsg
+          if (body.error === 'daily_limit') {
+            errMsg = `You've used all ${body.limit} daily credits. ${body.plan === 'free' ? 'Upgrade to Plus for 50 credits/day.' : 'Resets at midnight.'}`
+          } else {
+            errMsg = body.error || errMsg
+          }
         } catch {}
         throw new Error(errMsg)
       }
@@ -102,6 +108,11 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
             }
           }
         }
+        // Remove empty assistant bubble if no content received
+        if (!fullText) {
+          setMessages(prev => prev.filter(m => m.id !== assistantId))
+          setError('No response received. Please try again.')
+        }
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Something went wrong. Please try again.'
@@ -130,6 +141,7 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
 
   return (
     <div className="flex flex-col h-full">
+      {showVoice && <VoiceTutor courses={courses} onClose={() => setShowVoice(false)} />}
       {/* Course selector — horizontally scrollable on mobile */}
       <div className="px-3 py-2.5 border-b border-zinc-800 flex items-center gap-2 overflow-x-auto scrollbar-hide">
         <span className="text-xs text-zinc-500 shrink-0">Context:</span>
@@ -173,8 +185,11 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
       {/* Error banner */}
       {error && (
         <div className="mx-3 mt-2 flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2 text-xs text-red-400">
-          <AlertTriangle size={12} />
-          {error}
+          <AlertTriangle size={12} className="shrink-0" />
+          <span className="flex-1">{error}</span>
+          <button onClick={() => setError('')} className="shrink-0 hover:text-red-300 transition-colors">
+            <X size={12} />
+          </button>
         </div>
       )}
 
@@ -218,8 +233,8 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
       </div>
 
       {/* Input */}
-      <div className="p-3 border-t border-zinc-800 bg-zinc-950">
-        <div className="flex gap-2 items-end">
+      <div className="px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-zinc-800 bg-zinc-950">
+        <div className="flex gap-2 items-end min-w-0">
           <textarea
             ref={textareaRef}
             value={input}
@@ -232,9 +247,16 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
             onKeyDown={handleKeyDown}
             placeholder="Ask about your course material..."
             rows={1}
-            className="flex-1 bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none overflow-hidden min-h-[48px]"
+            className="flex-1 min-w-0 bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none overflow-hidden min-h-[48px]"
             style={{ height: '48px' }}
           />
+          <button
+            onClick={() => setShowVoice(true)}
+            className="w-12 h-12 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-2xl flex items-center justify-center shrink-0 transition-all active:scale-95"
+            title="Voice Tutor"
+          >
+            <Mic size={18} className="text-zinc-300" />
+          </button>
           <button
             onClick={sendMessage}
             disabled={!input.trim() || loading}

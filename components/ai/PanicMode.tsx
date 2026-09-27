@@ -110,7 +110,7 @@ export default function PanicMode({ compact }: PanicModeProps) {
       )}
 
       <Dialog open={open} onOpenChange={(o) => { if (!o) reset(); setOpen(o) }}>
-        <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-lg mx-auto">
+        <DialogContent>
           {step === 'select' && (
             <>
               <DialogHeader>
