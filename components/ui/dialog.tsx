@@ -11,7 +11,7 @@ export const DialogClose = DialogPrimitive.Close
 export function DialogOverlay({ className, ...props }: DialogPrimitive.DialogOverlayProps) {
   return (
     <DialogPrimitive.Overlay
-      className={cn('fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4', className)}
+      className={cn('fixed inset-0 z-50 bg-black/80', className)}
       {...props}
     />
   )
@@ -20,12 +20,18 @@ export function DialogOverlay({ className, ...props }: DialogPrimitive.DialogOve
 export function DialogContent({ className, children, ...props }: DialogPrimitive.DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+      {/* Backdrop */}
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/80" />
+
+      {/* Plain div (not a Radix component) — safe to flex-center */}
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
         <DialogPrimitive.Content
           className={cn(
-            'relative bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[85dvh] overflow-y-auto p-6',
+            'pointer-events-auto bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[85dvh] overflow-y-auto p-6',
             className
           )}
+          // Override Radix's own fixed+translate positioning with inline styles (beats CSS specificity)
+          style={{ position: 'relative', top: 'auto', left: 'auto', transform: 'none', margin: 0 }}
           {...props}
         >
           {children}
@@ -33,7 +39,7 @@ export function DialogContent({ className, children, ...props }: DialogPrimitive
             <X size={18} />
           </DialogPrimitive.Close>
         </DialogPrimitive.Content>
-      </DialogPrimitive.Overlay>
+      </div>
     </DialogPrimitive.Portal>
   )
 }
