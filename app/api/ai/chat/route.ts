@@ -17,21 +17,34 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
   }
 
+  // ── Parse body and verify auth IN PARALLEL ──
   const supabase = createServerSupabaseClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const [{ data: { user } }, body] = await Promise.all([
+    supabase.auth.getUser(),
+    req.json(),
+  ])
+
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { messages, courseId } = await req.json()
+  const { messages, courseId } = body
   if (!Array.isArray(messages)) return NextResponse.json({ error: 'Invalid messages' }, { status: 400 })
 
   const today = new Date().toISOString().split('T')[0]
   const cost = CREDIT_COSTS.chat
 
-  // Load profile, credits, and courses in parallel
-  const [profileRes, creditsRes, coursesRes] = await Promise.all([
-    supabase.from('student_profiles').select('full_name, university, major, plan').eq('user_id', user.id).single(),
+  // ── Fetch profile+credits AND course context simultaneously ──
+  const courseContextPromise = courseId
+    ? Promise.all([
+        supabase.from('courses').select('name, code, professor').eq('id', courseId).eq('user_id', user.id).single(),
+        supabase.from('assignments').select('title, due_date').eq('course_id', courseId).eq('user_id', user.id).neq('status', 'submitted').limit(5),
+        supabase.from('exams').select('title, exam_date').eq('course_id', courseId).eq('user_id', user.id).eq('status', 'upcoming').limit(3),
+      ])
+    : Promise.resolve(null)
+
+  const [profileRes, creditsRes, courseContextResult] = await Promise.all([
+    supabase.from('student_profiles').select('full_name, major, plan').eq('user_id', user.id).single(),
     supabase.from('daily_credits').select('credits_used').eq('user_id', user.id).eq('date', today).single(),
-    supabase.from('courses').select('name').eq('user_id', user.id).eq('is_active', true),
+    courseContextPromise,
   ])
 
   const plan = profileRes.data?.plan || 'free'
@@ -39,49 +52,41 @@ export async function POST(req: Request) {
   const used = creditsRes.data?.credits_used || 0
 
   if (used + cost > limit) {
-    return NextResponse.json({
-      error: 'daily_limit',
-      used,
-      limit,
-      plan,
-    }, { status: 429 })
+    return NextResponse.json({ error: 'daily_limit', used, limit, plan }, { status: 429 })
   }
 
-  // Deduct credits (fire and forget — don't block the stream)
+  // Deduct credits — fire and forget
   serviceClient().rpc('increment_daily_credits', { p_user_id: user.id, p_cost: cost }).then(() => {})
 
-  // Course context
+  // Build course context string
   let courseContext = ''
-  if (courseId) {
-    const [courseRes, assignmentsRes, examsRes] = await Promise.all([
-      supabase.from('courses').select('name, code, professor').eq('id', courseId).eq('user_id', user.id).single(),
-      supabase.from('assignments').select('title, due_date').eq('course_id', courseId).eq('user_id', user.id).neq('status', 'submitted'),
-      supabase.from('exams').select('title, exam_date').eq('course_id', courseId).eq('user_id', user.id).eq('status', 'upcoming'),
-    ])
-    if (courseRes.data) courseContext += `\nCurrent course: ${courseRes.data.name} (${courseRes.data.code}), Prof. ${courseRes.data.professor}`
+  if (courseContextResult) {
+    const [courseRes, assignmentsRes, examsRes] = courseContextResult
+    if (courseRes.data) {
+      courseContext = `\nCourse: ${courseRes.data.name}${courseRes.data.code ? ` (${courseRes.data.code})` : ''}${courseRes.data.professor ? `, Prof. ${courseRes.data.professor}` : ''}`
+    }
     const aList = assignmentsRes.data?.map((a: { title: string; due_date: string }) => `${a.title} due ${new Date(a.due_date).toLocaleDateString()}`).join(', ')
     const eList = examsRes.data?.map((e: { title: string; exam_date: string }) => `${e.title} on ${new Date(e.exam_date).toLocaleDateString()}`).join(', ')
     if (aList) courseContext += `\nAssignments: ${aList}`
-    if (eList) courseContext += `\nExams: ${eList}`
+    if (eList) courseContext += `\nUpcoming exams: ${eList}`
   }
 
-  const systemPrompt = `You are Syllo, a friendly and knowledgeable AI tutor for university students. You give clear, well-structured answers.
+  // Lean system prompt — fewer tokens = faster first response
+  const name = profileRes.data?.full_name?.split(' ')[0] || 'Student'
+  const major = profileRes.data?.major || ''
+  const systemPrompt = `You are Syllo, a concise AI tutor for ${name}${major ? ` (${major} student)` : ''}.${courseContext}
 
-Student: ${profileRes.data?.full_name || 'Student'} | University: ${profileRes.data?.university || 'N/A'} | Major: ${profileRes.data?.major || 'N/A'}
-Courses: ${coursesRes.data?.map((c: { name: string }) => c.name).join(', ') || 'None'}${courseContext}
-
-Rules:
-- For greetings/casual messages: reply naturally and briefly (1-2 sentences max)
-- For academic questions: give structured, educational answers with examples
-- Use markdown formatting (bold, lists, headings) for academic content
-- Be encouraging and clear`
+Reply rules:
+- Greetings/casual: 1-2 sentences only
+- Academic: structured answer with examples, use markdown (bold, lists, headings)
+- Always be clear and encouraging`
 
   const safeMessages = messages
-    .slice(-20)
+    .slice(-12)
     .filter((m: { role: string; content: string }) => m.role === 'user' || m.role === 'assistant')
     .map((m: { role: string; content: string }) => ({
       role: m.role as 'user' | 'assistant',
-      content: String(m.content).slice(0, 8000),
+      content: String(m.content).slice(0, 6000),
     }))
 
   if (safeMessages.length === 0) return NextResponse.json({ error: 'No valid messages' }, { status: 400 })
@@ -91,7 +96,7 @@ Rules:
 
   const useClaude = plan === 'plus' && !!process.env.ANTHROPIC_API_KEY
 
-  // Claude streaming (Plus plan)
+  // ── Claude (Plus plan) ──
   if (useClaude) {
     const claudeRes = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -102,28 +107,25 @@ Rules:
       },
       body: JSON.stringify({
         model: 'claude-haiku-4-5-20251001',
-        max_tokens: 2048,
+        max_tokens: 1500,
         stream: true,
         system: systemPrompt,
         messages: safeMessages,
       }),
     })
 
-    if (!claudeRes.ok || !claudeRes.body) {
-      // Fallback to Groq if Claude fails
-    } else {
+    if (claudeRes.ok && claudeRes.body) {
       const transformed = new TransformStream({
         transform(chunk, controller) {
           const text = decoder.decode(chunk, { stream: true })
           for (const line of text.split('\n')) {
             if (!line.startsWith('data: ')) continue
             const payload = line.slice(6).trim()
-            if (payload === '[DONE]' || payload === '') continue
+            if (!payload || payload === '[DONE]') continue
             try {
               const event = JSON.parse(payload)
-              if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
-                const content = event.delta.text
-                if (content) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'text', content })}\n\n`))
+              if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta' && event.delta.text) {
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'text', content: event.delta.text })}\n\n`))
               } else if (event.type === 'message_stop') {
                 controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'done' })}\n\n`))
               }
@@ -131,19 +133,14 @@ Rules:
           }
         },
       })
-
       claudeRes.body.pipeThrough(transformed)
       return new Response(transformed.readable, {
-        headers: {
-          'Content-Type': 'text/event-stream',
-          'Cache-Control': 'no-cache, no-transform',
-          'X-Accel-Buffering': 'no',
-        },
+        headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' },
       })
     }
   }
 
-  // OpenAI streaming
+  // ── OpenAI (Free plan) ──
   const openaiRes = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -153,8 +150,9 @@ Rules:
     body: JSON.stringify({
       model: 'gpt-4o-mini',
       messages: [{ role: 'system', content: systemPrompt }, ...safeMessages],
-      max_tokens: 1200,
+      max_tokens: 1000,
       stream: true,
+      stream_options: { include_usage: false },
     }),
   })
 
@@ -174,8 +172,7 @@ Rules:
           continue
         }
         try {
-          const event = JSON.parse(payload)
-          const content = event.choices?.[0]?.delta?.content
+          const content = JSON.parse(payload).choices?.[0]?.delta?.content
           if (content) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'text', content })}\n\n`))
         } catch { /* ignore */ }
       }
@@ -183,12 +180,7 @@ Rules:
   })
 
   openaiRes.body.pipeThrough(transformed)
-
   return new Response(transformed.readable, {
-    headers: {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache, no-transform',
-      'X-Accel-Buffering': 'no',
-    },
+    headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' },
   })
 }

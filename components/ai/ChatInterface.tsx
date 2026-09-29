@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback, memo } from 'react'
 import { Send, Loader2, AlertTriangle, Mic, X } from 'lucide-react'
 import MessageBubble from './MessageBubble'
 import PanicMode from './PanicMode'
@@ -11,12 +11,6 @@ interface Message {
   id: string
   role: 'user' | 'assistant'
   content: string
-  sources?: Array<{
-    document_name: string
-    course_name: string
-    page_number: number
-    document_id: string
-  }>
 }
 
 interface Course {
@@ -25,12 +19,10 @@ interface Course {
   color: string
 }
 
-interface ChatInterfaceProps {
-  courses: Course[]
-  initialCourseId?: string
-}
+// Memoized bubble — only re-renders when its own content changes
+const MemoMessage = memo(MessageBubble)
 
-export default function ChatInterface({ courses, initialCourseId }: ChatInterfaceProps) {
+export default function ChatInterface({ courses, initialCourseId }: { courses: Course[]; initialCourseId?: string }) {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -40,22 +32,31 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
   const bottomRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
+  // Scroll on new messages — not on every token
+  const lastMsgCount = useRef(0)
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+    if (messages.length !== lastMsgCount.current) {
+      lastMsgCount.current = messages.length
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    }
+  }, [messages.length])
 
-  async function sendMessage() {
+  const sendMessage = useCallback(async () => {
     const text = input.trim()
     if (!text || loading) return
     setError('')
 
     const userMsg: Message = { id: Date.now().toString(), role: 'user', content: text }
-    setMessages(prev => [...prev, userMsg])
+    const assistantId = (Date.now() + 1).toString()
+
+    setMessages(prev => [...prev, userMsg, { id: assistantId, role: 'assistant', content: '' }])
     setInput('')
     setLoading(true)
 
-    const assistantId = (Date.now() + 1).toString()
-    setMessages(prev => [...prev, { id: assistantId, role: 'assistant', content: '' }])
+    // Reset textarea height
+    if (textareaRef.current) {
+      textareaRef.current.style.height = '48px'
+    }
 
     try {
       const res = await fetch('/api/ai/chat', {
@@ -68,51 +69,64 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
       })
 
       if (!res.ok) {
-        let errMsg = 'AI service error'
-        try {
-          const body = await res.json()
-          if (body.error === 'daily_limit') {
-            errMsg = `You've used all ${body.limit} daily credits. ${body.plan === 'free' ? 'Upgrade to Plus for 50 credits/day.' : 'Resets at midnight.'}`
-          } else {
-            errMsg = body.error || errMsg
-          }
-        } catch {}
-        throw new Error(errMsg)
+        const body = await res.json().catch(() => ({}))
+        if (body.error === 'daily_limit') {
+          throw new Error(`You've used all ${body.limit} daily credits. ${body.plan === 'free' ? 'Upgrade to Plus for more.' : 'Resets at midnight.'}`)
+        }
+        throw new Error(body.error || 'AI service error')
       }
 
       const reader = res.body?.getReader()
-      const decoder = new TextDecoder()
-      let fullText = ''
-      let buffer = ''
+      if (!reader) throw new Error('No response stream')
 
-      if (reader) {
-        while (true) {
-          const { done, value } = await reader.read()
-          if (done) break
-          buffer += decoder.decode(value, { stream: true })
-          const lines = buffer.split('\n')
-          buffer = lines.pop() || ''
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              try {
-                const data = JSON.parse(line.slice(6))
-                if (data.type === 'text') {
-                  fullText += data.content
-                  setMessages(prev => prev.map(m =>
-                    m.id === assistantId ? { ...m, content: fullText } : m
-                  ))
-                } else if (data.type === 'error') {
-                  setError(data.error || 'AI error occurred')
-                }
-              } catch {}
+      const decoder = new TextDecoder()
+      let buffer = ''
+      // Accumulated text lives in a ref — no re-render per token
+      let accumulated = ''
+      let rafId = 0
+
+      // Flush accumulated text to React state — batched
+      const flush = () => {
+        const snapshot = accumulated
+        setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, content: snapshot } : m))
+      }
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() ?? ''
+
+        let hasNew = false
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue
+          try {
+            const data = JSON.parse(line.slice(6))
+            if (data.type === 'text' && data.content) {
+              accumulated += data.content
+              hasNew = true
             }
-          }
+          } catch { /* ignore */ }
         }
-        // Remove empty assistant bubble if no content received
-        if (!fullText) {
-          setMessages(prev => prev.filter(m => m.id !== assistantId))
-          setError('No response received. Please try again.')
+
+        // Throttle re-renders: only schedule one RAF at a time
+        if (hasNew && !rafId) {
+          rafId = requestAnimationFrame(() => {
+            flush()
+            rafId = 0
+          })
         }
+      }
+
+      // Final flush
+      cancelAnimationFrame(rafId)
+      if (accumulated) {
+        flush()
+      } else {
+        setMessages(prev => prev.filter(m => m.id !== assistantId))
+        setError('No response received. Please try again.')
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Something went wrong. Please try again.'
@@ -120,8 +134,9 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
       setError(msg)
     } finally {
       setLoading(false)
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
     }
-  }
+  }, [input, loading, messages, selectedCourseId])
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -131,7 +146,6 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
   }
 
   const selectedCourse = courses.find(c => c.id === selectedCourseId)
-
   const suggestions = [
     'Explain the key concepts from my last lecture',
     'What are the most important topics for my exam?',
@@ -142,7 +156,8 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
   return (
     <div className="flex flex-col h-full">
       {showVoice && <VoiceTutor courses={courses} onClose={() => setShowVoice(false)} />}
-      {/* Course selector — horizontally scrollable on mobile */}
+
+      {/* Course selector */}
       <div className="border-b border-zinc-800 flex items-center min-w-0">
         <div className="flex-1 flex items-center gap-2 px-3 py-2.5 overflow-x-auto scrollbar-hide min-w-0">
           <span className="text-xs text-zinc-500 shrink-0">Context:</span>
@@ -177,7 +192,6 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
             ))}
           </div>
         </div>
-        {/* Panic mode — outside the scroll area so it never overflows */}
         <div className="shrink-0 pr-3 lg:hidden">
           <PanicMode compact />
         </div>
@@ -188,7 +202,7 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
         <div className="mx-3 mt-2 flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2 text-xs text-red-400">
           <AlertTriangle size={12} className="shrink-0" />
           <span className="flex-1">{error}</span>
-          <button onClick={() => setError('')} className="shrink-0 hover:text-red-300 transition-colors">
+          <button onClick={() => setError('')} className="shrink-0 hover:text-red-300">
             <X size={12} />
           </button>
         </div>
@@ -222,11 +236,10 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
         )}
 
         {messages.map((msg, i) => (
-          <MessageBubble
+          <MemoMessage
             key={msg.id}
             role={msg.role}
             content={msg.content}
-            sources={msg.sources}
             streaming={loading && i === messages.length - 1 && msg.role === 'assistant'}
           />
         ))}
@@ -241,7 +254,6 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
             value={input}
             onChange={e => {
               setInput(e.target.value)
-              // Auto-resize
               e.target.style.height = 'auto'
               e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'
             }}
@@ -254,7 +266,6 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
           <button
             onClick={() => setShowVoice(true)}
             className="w-12 h-12 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-2xl flex items-center justify-center shrink-0 transition-all active:scale-95"
-            title="Voice Tutor"
           >
             <Mic size={18} className="text-zinc-300" />
           </button>
@@ -269,7 +280,6 @@ export default function ChatInterface({ courses, initialCourseId }: ChatInterfac
             }
           </button>
         </div>
-        <p className="text-[10px] text-zinc-600 mt-1.5 px-1 hidden sm:block">Enter to send · Shift+Enter for new line</p>
       </div>
     </div>
   )
