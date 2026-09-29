@@ -53,8 +53,21 @@ export default function ToolsPage() {
   useEffect(() => {
     const supabase = createClient()
     supabase.from('courses').select('id,name,code,color,icon').eq('is_active', true).then(({ data }) => {
-      setCourses(data || [])
-      if (data?.[0]) setSelectedCourse(data[0].id)
+      const list = data || []
+      setCourses(list)
+      const firstId = list[0]?.id
+      if (!firstId) return
+      setSelectedCourse(firstId)
+      // Load exams + assignments in parallel immediately (no second useEffect waterfall)
+      Promise.all([
+        supabase.from('exams').select('id,title,exam_date').eq('course_id', firstId).eq('status', 'upcoming').order('exam_date'),
+        supabase.from('assignments').select('id,title,due_date,description').eq('course_id', firstId).neq('status', 'submitted').order('due_date'),
+      ]).then(([e, a]) => {
+        setExams(e.data || [])
+        setAssignments(a.data || [])
+        setSelectedExam(e.data?.[0]?.id || '')
+        setSelectedAssignment(a.data?.[0]?.id || '')
+      })
     })
   }, [])
 

@@ -4,7 +4,7 @@ import { SylloMark } from '@/components/ui/SylloLogo'
 
 export default function LandingPage() {
   return (
-    <div className="relative min-h-screen bg-[#050508] text-white" style={{ overflowX: 'clip' }}>
+    <div className="relative min-h-screen bg-[#050508] text-white" style={{ overflowX: 'hidden' }}>
 
 
       {/* ── NAVBAR ── */}
@@ -110,7 +110,7 @@ export default function LandingPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2 opacity-30">
-                <div className="flex-1 h-9 rounded-xl border border-white/6 flex items-center px-4" style={{ background: 'rgba(255,255,255,0.02)' }}>
+                <div className="flex-1 h-9 rounded-xl border border-white/[0.06] flex items-center px-4" style={{ background: 'rgba(255,255,255,0.02)' }}>
                   <span className="text-xs text-white/20">Ask about your course material...</span>
                 </div>
               </div>

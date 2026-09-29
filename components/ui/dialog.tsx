@@ -20,11 +20,11 @@ export function DialogOverlay({ className, ...props }: DialogPrimitive.DialogOve
 export function DialogContent({ className, children, ...props }: DialogPrimitive.DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
-      {/* Backdrop */}
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/80" />
+      {/* Backdrop — z-[9999] beats any stacking context from transformed nav/header */}
+      <DialogPrimitive.Overlay className="fixed inset-0 z-[9999] bg-black/80" />
 
       {/* Plain div (not a Radix component) — safe to flex-center */}
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 pointer-events-none">
         <DialogPrimitive.Content
           className={cn(
             'pointer-events-auto bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[85dvh] overflow-y-auto p-6',

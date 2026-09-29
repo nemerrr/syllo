@@ -1,12 +1,14 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Input } from '@/components/ui/input'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import {
   User, Brain, Clock, LogOut, CheckCircle2,
-  GraduationCap, ChevronRight, Save, Moon, Sun, Sunrise, Sunset
+  GraduationCap, ChevronRight, Save, Moon, Sun, Sunrise, Sunset,
+  Zap, MessageCircle, Check
 } from 'lucide-react'
 
 interface Profile {
@@ -45,10 +47,13 @@ function getInitials(name: string, email: string) {
 }
 
 export default function SettingsPage() {
+  const searchParams = useSearchParams()
+  const upgradeRef = useRef<HTMLDivElement>(null)
   const [profile, setProfile] = useState<Profile>({
     full_name: '', university: '', major: '', year: 1, semester: '',
     study_preferences: DEFAULT_PREFS,
   })
+  const [plan, setPlan] = useState('free')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -71,11 +76,18 @@ export default function SettingsPage() {
           semester: data.semester || '',
           study_preferences: data.study_preferences || DEFAULT_PREFS,
         })
+        setPlan(data.plan || 'free')
       }
       setLoading(false)
     }
     load()
   }, [])
+
+  useEffect(() => {
+    if (searchParams.get('upgrade') === '1' && upgradeRef.current) {
+      setTimeout(() => upgradeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400)
+    }
+  }, [searchParams, loading])
 
   function update(field: string, value: string | number) {
     setProfile(prev => ({ ...prev, [field]: value }))
@@ -320,13 +332,13 @@ export default function SettingsPage() {
           onToggle={() => setActiveSection(s => s === 'ai' ? null : 'ai')}
         >
           <p className="text-sm text-zinc-400 mb-4 leading-relaxed">
-            AI Tutor, Panic Mode, and smart recommendations run on Gemini 2.0 Flash.
+            AI Tutor, Panic Mode, and smart recommendations run on Groq.
           </p>
           <div className="space-y-3">
             {[
-              { step: '1', text: 'Get your free key at aistudio.google.com → Get API Key' },
+              { step: '1', text: 'Get your free key at console.groq.com → API Keys' },
               { step: '2', text: 'Open Vercel → Project → Settings → Environment Variables' },
-              { step: '3', text: 'Add GEMINI_API_KEY with your key' },
+              { step: '3', text: 'Add GROQ_API_KEY with your key' },
               { step: '4', text: 'Redeploy — AI features activate immediately' },
             ].map(s => (
               <div key={s.step} className="flex gap-3 items-start">
@@ -340,6 +352,64 @@ export default function SettingsPage() {
             <span className="text-xs text-emerald-400">All other features work without AI</span>
           </div>
         </Section>
+
+        {/* ── Plan & Upgrade ── */}
+        <div ref={upgradeRef} className="rounded-2xl overflow-hidden border border-indigo-500/20"
+          style={{ background: 'rgba(10,10,16,0.98)' }}>
+          <div className="px-5 py-4 border-b border-indigo-500/10 flex items-center justify-between"
+            style={{ background: 'linear-gradient(135deg, rgba(99,102,241,0.1) 0%, rgba(139,92,246,0.05) 100%)' }}>
+            <div className="flex items-center gap-2.5">
+              <Zap size={15} className="text-indigo-400" />
+              <span className="font-semibold text-zinc-100">Your Plan</span>
+            </div>
+            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${plan === 'plus' ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' : 'bg-zinc-700/50 text-zinc-400 border border-zinc-600/30'}`}>
+              {plan === 'plus' ? 'Syllo Plus' : 'Free'}
+            </span>
+          </div>
+
+          {plan === 'plus' ? (
+            <div className="p-5 flex items-center gap-3">
+              <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+              <div>
+                <p className="text-sm font-semibold text-zinc-100">You&apos;re on Syllo Plus</p>
+                <p className="text-xs text-zinc-500 mt-0.5">50 AI credits/day · All features unlocked</p>
+              </div>
+            </div>
+          ) : (
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="rounded-xl p-3 border border-zinc-700/50" style={{ background: 'rgba(255,255,255,0.02)' }}>
+                  <p className="text-zinc-500 font-medium mb-2">Free</p>
+                  {['10 credits/day', 'AI chat', 'Deadline tracker', 'Study planner'].map(f => (
+                    <div key={f} className="flex items-center gap-1.5 text-zinc-500 mb-1">
+                      <Check size={9} /> {f}
+                    </div>
+                  ))}
+                </div>
+                <div className="rounded-xl p-3 border border-indigo-500/25" style={{ background: 'rgba(99,102,241,0.06)' }}>
+                  <p className="text-indigo-400 font-medium mb-2">Plus — $5.99/mo</p>
+                  {['50 credits/day', 'PDF & slides upload', 'Quiz generator', 'Revision sheets', 'Panic Mode'].map(f => (
+                    <div key={f} className="flex items-center gap-1.5 text-zinc-300 mb-1">
+                      <Check size={9} className="text-indigo-400" /> {f}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <a
+                href="https://wa.me/96171813883?text=Hi%2C%20I%20want%20to%20upgrade%20to%20Syllo%20Plus%20(%245.99%2Fmonth)%20for%20my%20account%3A%20"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl font-bold text-sm text-white transition-all active:scale-[0.98]"
+                style={{ background: 'linear-gradient(135deg, #6366f1 0%, #7c3aed 100%)', boxShadow: '0 0 0 1px rgba(99,102,241,0.3), 0 8px 20px -4px rgba(99,102,241,0.3)' }}
+              >
+                <MessageCircle size={16} />
+                Upgrade via WhatsApp — $5.99/month
+              </a>
+              <p className="text-center text-[10px] text-zinc-600">Message us and your account is activated within minutes</p>
+            </div>
+          )}
+        </div>
 
         {/* App version */}
         <p className="text-center text-xs text-zinc-700 pb-2">Syllo v1.0</p>

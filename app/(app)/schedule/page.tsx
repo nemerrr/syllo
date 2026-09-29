@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Plus, X, Loader2, GraduationCap, Image, AlertCircle } from 'lucide-react'
+import { Plus, X, Loader2, GraduationCap, Image as ImageIcon, AlertCircle } from 'lucide-react'
+import { getUniversityShortName } from '@/lib/universities'
 import { toast } from 'sonner'
 
 interface Course { id: string; name: string; code?: string; color?: string; icon?: string; professor?: string }
@@ -179,34 +180,20 @@ export default function SchedulePage() {
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto">
 
-      <div ref={scheduleRef} className="p-4 rounded-2xl" style={{ background: 'transparent' }}>
-
-      {/* Header — Syllo branding */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-indigo-500 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
-              <GraduationCap size={20} className="text-white" />
+      {/* Action bar — outside the export ref */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 bg-indigo-500 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
+            <GraduationCap size={18} className="text-white" />
+          </div>
+          <div>
+            <div className="font-black text-zinc-100 text-sm tracking-tight leading-none">
+              {profile?.full_name || 'My Schedule'}
             </div>
-            <div>
-              <div className="font-black text-zinc-100 dark:text-zinc-100 text-base tracking-tight leading-none">
-                {profile?.full_name || 'My Schedule'}
-              </div>
-              <div className="text-xs text-indigo-400 font-semibold mt-0.5">
-                {profile?.university || 'Syllo Academic OS'}
-              </div>
+            <div className="text-xs text-indigo-400 font-semibold mt-0.5">
+              {profile?.university || 'Syllo Academic OS'}
             </div>
           </div>
-          {profile?.university && (
-            <>
-              <div className="text-zinc-600 text-lg font-light">×</div>
-              <div className="w-10 h-10 bg-zinc-800 border border-zinc-700 rounded-xl flex items-center justify-center">
-                <span className="text-xs font-black text-zinc-400 tracking-tight">
-                  {profile.university.slice(0, 3).toUpperCase()}
-                </span>
-              </div>
-            </>
-          )}
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -214,7 +201,7 @@ export default function SchedulePage() {
             disabled={exporting}
             className="flex items-center gap-2 px-4 py-2 border border-zinc-700 rounded-xl text-sm text-zinc-400 hover:text-zinc-200 hover:border-zinc-600 transition-colors disabled:opacity-50"
           >
-            {exporting ? <Loader2 size={14} className="animate-spin" /> : <Image size={14} />}
+            {exporting ? <Loader2 size={14} className="animate-spin" /> : <ImageIcon size={14} />}
             {exporting ? 'Saving…' : 'Save as Image'}
           </button>
           <button
@@ -224,6 +211,39 @@ export default function SchedulePage() {
             <Plus size={16} /> Add Class
           </button>
         </div>
+      </div>
+
+      {/* Export area — only this gets captured */}
+      <div ref={scheduleRef} className="rounded-2xl p-6" style={{ background: '#09090f' }}>
+
+      {/* Export header — clean branding, no buttons */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-indigo-500 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
+            <GraduationCap size={20} className="text-white" />
+          </div>
+          <div>
+            <div className="font-black text-zinc-100 text-base tracking-tight leading-none">
+              {profile?.full_name || 'My Schedule'}
+            </div>
+            <div className="text-xs text-indigo-400 font-semibold mt-0.5">
+              {profile?.university || 'Syllo Academic OS'}
+            </div>
+          </div>
+        </div>
+        {profile?.university && (
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl"
+            style={{ background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.2)' }}>
+            <div className="w-5 h-5 rounded-md bg-indigo-500/20 flex items-center justify-center">
+              <span className="text-[9px] font-black text-indigo-400 tracking-tight">
+                {(getUniversityShortName(profile.university) || profile.university.slice(0, 3)).toUpperCase()}
+              </span>
+            </div>
+            <span className="text-xs font-semibold text-indigo-300">
+              {getUniversityShortName(profile.university) || profile.university}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Course legend */}

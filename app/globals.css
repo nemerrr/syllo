@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 html, body {
-  overflow-x: clip;
+  overflow-x: hidden; /* broad compat */
+  overflow-x: clip;   /* progressive: no BFC side-effect */
   max-width: 100%;
   width: 100%;
   background: #09090f;

@@ -29,7 +29,17 @@ export async function middleware(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname
   const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/signup')
-  const isPublicPage = pathname === '/' || isAuthPage || pathname.startsWith('/reset-password') || pathname.startsWith('/api/auth') || pathname.startsWith('/api/send-welcome') || pathname.startsWith('/api/v1')
+  const isPublicPage =
+    pathname === '/' ||
+    isAuthPage ||
+    pathname.startsWith('/reset-password') ||
+    pathname.startsWith('/onboarding') ||
+    pathname.startsWith('/privacy') ||
+    pathname.startsWith('/terms') ||
+    pathname.startsWith('/forgot-password') ||
+    pathname.startsWith('/api/auth') ||
+    pathname.startsWith('/api/send-welcome') ||
+    pathname.startsWith('/api/v1')
   const isAdminPage = pathname.startsWith('/admin')
 
   if (!user && !isPublicPage) {
@@ -48,6 +58,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)',
   ],
 }

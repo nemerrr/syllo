@@ -1,16 +1,18 @@
 'use client'
 
 import Link from 'next/link'
+import NextImage from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
   LayoutDashboard, BookOpen, CalendarDays, Sparkles,
-  Zap, Calendar, Brain, TrendingUp, Settings, LogOut, Code2
+  Zap, Calendar, Brain, TrendingUp, Settings, LogOut
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SylloMark } from '@/components/ui/SylloLogo'
 import { createClient } from '@/lib/supabase/client'
 import { getUniversityLogoUrl, getUniversityShortName, getUniversityFromEmail } from '@/lib/universities'
+import CreditsDisplay from '@/components/ui/CreditsDisplay'
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -21,7 +23,6 @@ const navItems = [
   { href: '/calendar', label: 'Calendar', icon: Calendar },
   { href: '/ai', label: 'AI Tutor', icon: Brain },
   { href: '/progress', label: 'Progress', icon: TrendingUp },
-  { href: '/developer', label: 'Developer API', icon: Code2 },
 ]
 
 export default function Sidebar() {
@@ -31,33 +32,61 @@ export default function Sidebar() {
   const [email, setEmail] = useState('')
   const [university, setUniversity] = useState('')
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
+  const [fallbackLogoUrl, setFallbackLogoUrl] = useState<string | null>(null)
   const [logoLoaded, setLogoLoaded] = useState(false)
   const [logoError, setLogoError] = useState(false)
 
   useEffect(() => {
+    // Use session cache to avoid re-fetching on every navigation
+    const cached = sessionStorage.getItem('syllo_sidebar')
+    if (cached) {
+      try {
+        const d = JSON.parse(cached)
+        setName(d.name); setEmail(d.email); setInitials(d.initials)
+        setUniversity(d.university); setLogoUrl(d.logoUrl); setFallbackLogoUrl(d.fallbackLogoUrl)
+        return
+      } catch {}
+    }
+
     const supabase = createClient()
+    // Run auth + profile in parallel via getSession (no extra round trip)
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) return
-      setEmail(user.email || '')
-      supabase.from('student_profiles').select('full_name, university').eq('user_id', user.id).single().then(({ data }) => {
-        const n = data?.full_name || user.email || ''
-        setName(data?.full_name || '')
-        const parts = n.split(' ').filter(Boolean)
-        if (parts.length >= 2) setInitials((parts[0][0] + parts[1][0]).toUpperCase())
-        else if (parts[0]) setInitials(parts[0].slice(0, 2).toUpperCase())
+      const emailVal = user.email || ''
+      setEmail(emailVal)
 
-        // Try profile university first, fall back to email domain detection
+      supabase.from('student_profiles').select('full_name, university').eq('user_id', user.id).single().then(({ data }) => {
+        const n = data?.full_name || emailVal || ''
+        const nameVal = data?.full_name || ''
+        setName(nameVal)
+        const parts = n.split(' ').filter(Boolean)
+        let initialsVal = '?'
+        if (parts.length >= 2) initialsVal = (parts[0][0] + parts[1][0]).toUpperCase()
+        else if (parts[0]) initialsVal = parts[0].slice(0, 2).toUpperCase()
+        setInitials(initialsVal)
+
         const profileUni = data?.university || ''
+        let uniVal = '', logoVal: string | null = null, fallbackVal: string | null = null
         if (profileUni) {
-          setUniversity(profileUni)
-          setLogoUrl(getUniversityLogoUrl(profileUni))
+          uniVal = profileUni
+          logoVal = getUniversityLogoUrl(profileUni)
+          const uni = getUniversityFromEmail(emailVal) || { domain: logoVal?.split('/').pop() || '' }
+          if (uni.domain) fallbackVal = `https://www.google.com/s2/favicons?domain=${uni.domain}&sz=128`
         } else {
-          const detected = getUniversityFromEmail(user.email || '')
+          const detected = getUniversityFromEmail(emailVal)
           if (detected) {
-            setUniversity(detected.name)
-            setLogoUrl(`https://logo.clearbit.com/${detected.domain}`)
+            uniVal = detected.name
+            logoVal = `https://logo.clearbit.com/${detected.domain}`
+            fallbackVal = `https://www.google.com/s2/favicons?domain=${detected.domain}&sz=128`
           }
         }
+        setUniversity(uniVal); setLogoUrl(logoVal); setFallbackLogoUrl(fallbackVal)
+
+        // Cache for this browser session
+        sessionStorage.setItem('syllo_sidebar', JSON.stringify({
+          name: nameVal, email: emailVal, initials: initialsVal,
+          university: uniVal, logoUrl: logoVal, fallbackLogoUrl: fallbackVal,
+        }))
       })
     })
   }, [])
@@ -89,15 +118,27 @@ export default function Sidebar() {
       {university && (
         <div className="mx-2.5 mt-3 flex items-center gap-2.5 px-3 py-2 rounded-xl"
           style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-          {logoUrl && !logoError ? (
+          {(logoUrl || fallbackLogoUrl) && !logoError ? (
             <div className="w-7 h-7 rounded-lg overflow-hidden shrink-0 flex items-center justify-center"
               style={{ background: '#fff' }}>
-              <img
-                src={logoUrl}
+              <NextImage
+                src={logoUrl || fallbackLogoUrl!}
                 alt={shortName || university}
+                width={24}
+                height={24}
                 className={`w-6 h-6 object-contain transition-opacity duration-300 ${logoLoaded ? 'opacity-100' : 'opacity-0'}`}
                 onLoad={() => setLogoLoaded(true)}
-                onError={() => setLogoError(true)}
+                onError={() => {
+                  // If primary (Clearbit) failed, try Google favicon fallback
+                  if (logoUrl && fallbackLogoUrl) {
+                    setLogoUrl(fallbackLogoUrl)
+                    setFallbackLogoUrl(null)
+                    setLogoLoaded(false)
+                  } else {
+                    setLogoError(true)
+                  }
+                }}
+                unoptimized
               />
               {!logoLoaded && !logoError && (
                 <div className="w-6 h-6 absolute rounded bg-zinc-700 animate-pulse" />
@@ -156,6 +197,7 @@ export default function Sidebar() {
 
       {/* Bottom: user + settings */}
       <div className="px-2.5 pb-4 space-y-px" style={{ borderTop: '1px solid rgba(255,255,255,0.04)', paddingTop: '12px' }}>
+        <CreditsDisplay />
         <Link href="/settings"
           className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-150"
           style={{ border: '1px solid transparent', color: 'rgba(255,255,255,0.4)' }}
