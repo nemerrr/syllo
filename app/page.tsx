@@ -100,11 +100,11 @@ export default function LandingPage() {
                 <div className="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold text-zinc-300 shrink-0 mt-1 border border-zinc-700" style={{ background: 'rgba(40,40,50,1)' }}>AI</div>
                 <div className="text-sm rounded-2xl rounded-tl-sm px-4 py-3.5 leading-relaxed border border-zinc-700/40 flex-1" style={{ background: 'rgba(25,25,35,1)', color: 'rgba(210,210,225,1)' }}>
                   <p className="font-semibold text-white mb-2">Consideration — Simple Explanation</p>
-                  <p className="text-xs text-zinc-300 mb-2">Consideration is something of value exchanged between parties. Without it, there's no valid contract.</p>
+                  <p className="text-xs text-zinc-300 mb-2">Consideration is something of value exchanged between parties. Without it, there&apos;s no valid contract.</p>
                   <div className="space-y-1.5 text-xs text-zinc-400">
-                    <div>→ <strong className="text-zinc-200">Promise for a promise</strong> — "I'll pay you $100 if you fix my car."</div>
-                    <div>→ <strong className="text-zinc-200">Must be real</strong> — past acts don't count as consideration.</div>
-                    <div>→ <strong className="text-zinc-200">Doesn't need to be equal</strong> — courts don't judge the fairness.</div>
+                    <div>→ <strong className="text-zinc-200">Promise for a promise</strong> — &quot;I&apos;ll pay you $100 if you fix my car.&quot;</div>
+                    <div>→ <strong className="text-zinc-200">Must be real</strong> — past acts don&apos;t count as consideration.</div>
+                    <div>→ <strong className="text-zinc-200">Doesn&apos;t need to be equal</strong> — courts don&apos;t judge the fairness.</div>
                   </div>
                   <p className="text-[11px] text-indigo-400/60 mt-3">Want practice questions on this topic?</p>
                 </div>
@@ -183,7 +183,7 @@ export default function LandingPage() {
               <div className="p-4 space-y-3">
                 <div className="flex justify-end">
                   <div className="bg-indigo-500 text-white text-xs rounded-2xl rounded-tr-sm px-3 py-2 max-w-[75%]">
-                    What's the difference between tort and breach of contract?
+                    What&apos;s the difference between tort and breach of contract?
                   </div>
                 </div>
                 <div className="flex gap-2">
@@ -260,10 +260,10 @@ export default function LandingPage() {
               </div>
               <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight mb-4">
                 Exam tomorrow?<br />
-                <span className="text-red-400">Don't panic. Let Syllo<br />build the plan.</span>
+                <span className="text-red-400">Don&apos;t panic. Let Syllo<br />build the plan.</span>
               </h2>
               <p className="text-white/35 text-sm leading-relaxed mb-6">
-                One tap. Syllo looks at your actual deadlines, how many chapters you haven't studied, and what time you have left — then builds an hour-by-hour emergency schedule.
+                One tap. Syllo looks at your actual deadlines, how many chapters you haven&apos;t studied, and what time you have left — then builds an hour-by-hour emergency schedule.
               </p>
               <div className="space-y-2.5">
                 {[
@@ -292,7 +292,7 @@ export default function LandingPage() {
                 Test yourself on your own material.
               </h2>
               <p className="text-white/35 text-sm leading-relaxed mb-6">
-                Active recall is the most effective study technique. Syllo generates practice questions directly from your uploaded lectures — so you're tested on exactly what your professor taught.
+                Active recall is the most effective study technique. Syllo generates practice questions directly from your uploaded lectures — so you&apos;re tested on exactly what your professor taught.
               </p>
               <div className="space-y-2.5">
                 {['Multiple choice, true/false, short answer', 'Adjustable difficulty', 'Score tracked over time'].map(f => (
@@ -336,7 +336,7 @@ export default function LandingPage() {
                 ))}
                 <div className="p-3 rounded-xl border border-red-500/15 text-xs text-red-300/70 leading-relaxed"
                   style={{ background: 'rgba(239,68,68,0.05)' }}>
-                  <strong className="text-red-300">Incorrect.</strong> Breach of contract is a civil matter — it doesn't result in criminal prosecution. The correct remedies are compensatory damages, specific performance, or rescission.
+                  <strong className="text-red-300">Incorrect.</strong> Breach of contract is a civil matter — it doesn&apos;t result in criminal prosecution. The correct remedies are compensatory damages, specific performance, or rescission.
                 </div>
               </div>
             </div>
