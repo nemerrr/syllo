@@ -6,13 +6,10 @@ export default function LandingPage() {
   return (
     <div className="relative min-h-screen bg-[#050508] text-white" style={{ overflowX: 'clip' }}>
 
-      {/* Glow */}
-      <div className="absolute inset-x-0 top-0 h-[500px] pointer-events-none"
-        style={{ background: 'radial-gradient(ellipse 80% 40% at 50% -5%, rgba(99,102,241,0.18) 0%, transparent 70%)' }} />
 
       {/* ── NAVBAR ── */}
       <header className="fixed top-0 left-0 right-0 z-40 border-b border-white/[0.05]"
-        style={{ background: 'rgba(5,5,8,0.92)', backdropFilter: 'blur(20px)', paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+        style={{ background: 'rgba(5,5,8,0.98)', paddingTop: 'env(safe-area-inset-top, 0px)' }}>
         <div className="max-w-5xl mx-auto px-5 h-14 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
             <SylloMark size={24} />
@@ -74,8 +71,6 @@ export default function LandingPage() {
 
         {/* AI Chat Mockup */}
         <div className="max-w-2xl mx-auto mt-14 sm:mt-16 relative">
-          <div className="absolute -inset-4 rounded-3xl pointer-events-none"
-            style={{ background: 'radial-gradient(ellipse 70% 50% at 50% 100%, rgba(99,102,241,0.1) 0%, transparent 70%)' }} />
           <div className="relative rounded-2xl overflow-hidden border border-white/[0.07]"
             style={{ background: 'rgba(10,10,16,0.97)', boxShadow: '0 40px 80px -20px rgba(0,0,0,0.9)' }}>
             {/* Top bar */}

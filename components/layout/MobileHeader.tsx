@@ -51,9 +51,8 @@ export default function MobileHeader() {
     <header
       className="lg:hidden fixed top-0 left-0 right-0 z-50"
       style={{
-        background: 'rgba(9,9,15,0.92)',
-        backdropFilter: 'blur(20px)',
-        borderBottom: '1px solid rgba(255,255,255,0.05)',
+        background: 'rgba(9,9,15,0.98)',
+        borderBottom: '1px solid rgba(255,255,255,0.06)',
         paddingTop: 'env(safe-area-inset-top, 0px)',
       }}
     >

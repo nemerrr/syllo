@@ -19,7 +19,7 @@ export default function MobileNav() {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 flex lg:hidden z-50 pb-safe"
-      style={{ background: 'rgba(9,9,15,0.96)', backdropFilter: 'blur(24px)', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+      style={{ background: 'rgba(9,9,15,0.99)', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
       {items.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(href + '/')
         return (
