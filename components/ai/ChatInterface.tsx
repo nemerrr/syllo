@@ -81,14 +81,17 @@ export default function ChatInterface({ courses, initialCourseId }: { courses: C
 
       const decoder = new TextDecoder()
       let buffer = ''
-      // Accumulated text lives in a ref — no re-render per token
       let accumulated = ''
-      let rafId = 0
+      let lastFlush = 0
 
-      // Flush accumulated text to React state — batched
-      const flush = () => {
-        const snapshot = accumulated
-        setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, content: snapshot } : m))
+      const flush = (force = false) => {
+        const now = Date.now()
+        // Flush at most every 30ms to avoid too many re-renders, always flush on force
+        if (force || now - lastFlush >= 30) {
+          lastFlush = now
+          const snapshot = accumulated
+          setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, content: snapshot } : m))
+        }
       }
 
       while (true) {
@@ -111,20 +114,13 @@ export default function ChatInterface({ courses, initialCourseId }: { courses: C
           } catch { /* ignore */ }
         }
 
-        // Throttle re-renders: only schedule one RAF at a time
-        if (hasNew && !rafId) {
-          rafId = requestAnimationFrame(() => {
-            flush()
-            rafId = 0
-          })
-        }
+        if (hasNew) flush()
       }
 
-      // Final flush
-      cancelAnimationFrame(rafId)
-      if (accumulated) {
-        flush()
-      } else {
+      // Always do a final flush with complete content
+      flush(true)
+
+      if (!accumulated) {
         setMessages(prev => prev.filter(m => m.id !== assistantId))
         setError('No response received. Please try again.')
       }

@@ -49,7 +49,7 @@ export default function CreditsDisplay() {
         <a href="/settings?upgrade=1" className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[10px] font-semibold transition-all"
           style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.2)', color: '#818cf8' }}>
           <Zap size={9} />
-          {low ? 'Out of credits — ' : ''}Upgrade to Plus · 50/day
+          {low ? 'Out of credits — ' : ''}Upgrade to Plus · 150/day
         </a>
       )}
     </div>
