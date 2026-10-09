@@ -30,11 +30,20 @@ export const metadata: Metadata = {
     siteName: 'Syllo',
     type: 'website',
     locale: 'en_US',
+    images: [
+      {
+        url: `${siteUrl}/opengraph-image`,
+        width: 1200,
+        height: 630,
+        alt: 'Syllo — Your Academic OS',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Syllo — Study smarter. Stress less.',
     description: 'AI academic assistant for university students. Personalized tutor, study plans, and deadline tracking.',
+    images: [`${siteUrl}/opengraph-image`],
   },
   robots: { index: true, follow: true },
 }

@@ -44,7 +44,7 @@ export function SylloMark({ size = 28 }: SylloMarkProps) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src="/syllo-logo.jpg"
+      src="/syllo-logo.png"
       alt="Syllo"
       width={size}
       height={size}

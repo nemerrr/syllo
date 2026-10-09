@@ -31,28 +31,28 @@ export default function LandingPage() {
       </header>
 
       {/* ── HERO ── */}
-      <section className="relative px-5 pt-32 sm:pt-40 pb-14 sm:pb-20">
+      <section className="relative px-5 pt-28 sm:pt-40 pb-10 sm:pb-20">
         <div className="max-w-2xl mx-auto text-center">
 
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 border border-indigo-500/20 rounded-full px-4 py-1.5 text-xs font-medium text-indigo-300/60 mb-7"
+          <div className="inline-flex items-center gap-2 border border-indigo-500/20 rounded-full px-4 py-1.5 text-xs font-medium text-indigo-300/60 mb-6"
             style={{ background: 'rgba(99,102,241,0.07)' }}>
             <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
-            Pharmacy · Business · Engineering · Medicine · Law · CS
+            <span className="hidden sm:inline">Pharmacy · Business · Engineering · Medicine · Law · CS</span>
+            <span className="sm:hidden">Built for every university student</span>
           </div>
 
-          <h1 className="text-4xl sm:text-6xl font-black text-white leading-[1.05] tracking-[-0.03em] mb-4">
+          <h1 className="text-[2.4rem] sm:text-6xl font-black text-white leading-[1.08] tracking-[-0.03em] mb-4">
             Your AI study assistant<br />
             <span style={{ background: 'linear-gradient(135deg, #818cf8 0%, #a78bfa 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               for university.
             </span>
           </h1>
 
-          <p className="text-white/40 text-base sm:text-lg leading-relaxed mb-3 max-w-lg mx-auto">
-            Upload your lectures. Ask questions.<br className="hidden sm:block" />
-            Generate quizzes. Build your study plan.
+          <p className="text-white/40 text-[15px] sm:text-lg leading-relaxed mb-2 max-w-sm sm:max-w-lg mx-auto">
+            Upload your lectures. Ask questions. Generate quizzes. Build your study plan.
           </p>
-          <p className="text-white/20 text-sm mb-10">Built for students. Powered by your course material.</p>
+          <p className="text-white/20 text-xs sm:text-sm mb-8 sm:mb-10">Built for students. Powered by your course material.</p>
 
           <div className="flex flex-col items-center gap-3">
             <Link
@@ -69,11 +69,29 @@ export default function LandingPage() {
           </div>
         </div>
 
-        {/* AI Chat Mockup */}
-        <div className="max-w-2xl mx-auto mt-14 sm:mt-16 relative">
+        {/* Mobile: feature chips */}
+        <div className="sm:hidden mt-10 flex flex-wrap justify-center gap-2 px-2">
+          {[
+            { icon: Brain, label: 'AI Tutor', color: 'text-indigo-400', bg: 'rgba(99,102,241,0.08)', border: 'rgba(99,102,241,0.18)' },
+            { icon: Zap, label: 'Panic Mode', color: 'text-red-400', bg: 'rgba(244,63,94,0.08)', border: 'rgba(244,63,94,0.18)' },
+            { icon: FileText, label: 'Revision Sheets', color: 'text-violet-400', bg: 'rgba(139,92,246,0.08)', border: 'rgba(139,92,246,0.18)' },
+            { icon: Calendar, label: 'Study Planner', color: 'text-emerald-400', bg: 'rgba(16,185,129,0.08)', border: 'rgba(16,185,129,0.18)' },
+            { icon: TrendingUp, label: 'Progress', color: 'text-amber-400', bg: 'rgba(245,158,11,0.08)', border: 'rgba(245,158,11,0.18)' },
+            { icon: MessageSquare, label: 'Quiz Generator', color: 'text-blue-400', bg: 'rgba(59,130,246,0.08)', border: 'rgba(59,130,246,0.18)' },
+          ].map(({ icon: Icon, label, color, bg, border }) => (
+            <div key={label} className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold"
+              style={{ background: bg, border: `1px solid ${border}` }}>
+              <Icon size={12} className={color} />
+              <span className={color}>{label}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop: AI Chat Mockup */}
+        <div className="hidden sm:block max-w-2xl mx-auto mt-16 relative">
           <div className="relative rounded-2xl overflow-hidden border border-white/[0.07]"
             style={{ background: 'rgba(10,10,16,0.97)', boxShadow: '0 40px 80px -20px rgba(0,0,0,0.9)' }}>
-            {/* Top bar */}
+            {/* Top bar — desktop only styling */}
             <div className="flex items-center gap-2 px-4 py-3 border-b border-white/[0.05]"
               style={{ background: 'rgba(15,15,22,0.8)' }}>
               <div className="w-2 h-2 rounded-full bg-white/10" />
@@ -85,7 +103,6 @@ export default function LandingPage() {
             </div>
             {/* Chat */}
             <div className="p-5 sm:p-6 space-y-4">
-              {/* Uploaded file indicator */}
               <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl w-fit"
                 style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.15)' }}>
                 <FileText size={12} className="text-indigo-400" />

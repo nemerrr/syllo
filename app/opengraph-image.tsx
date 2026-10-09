@@ -5,7 +5,14 @@ export const alt = 'Syllo — Your Academic OS'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
-export default function Image() {
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://syllolb.vercel.app'
+
+export default async function Image() {
+  // Load the actual Syllo logo from public/
+  const logoRes = await fetch(`${siteUrl}/syllo-logo.png`)
+  const logoBuffer = await logoRes.arrayBuffer()
+  const logoBase64 = `data:image/png;base64,${Buffer.from(logoBuffer).toString('base64')}`
+
   return new ImageResponse(
     (
       <div
@@ -25,15 +32,16 @@ export default function Image() {
         <div style={{
           position: 'absolute', top: -200, left: -100,
           width: 700, height: 700, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(99,102,241,0.2) 0%, transparent 65%)',
+          background: 'radial-gradient(circle, rgba(99,102,241,0.22) 0%, transparent 65%)',
           display: 'flex',
         }} />
         <div style={{
           position: 'absolute', bottom: -150, right: -80,
           width: 600, height: 600, borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(139,92,246,0.16) 0%, transparent 65%)',
+          background: 'radial-gradient(circle, rgba(139,92,246,0.18) 0%, transparent 65%)',
           display: 'flex',
         }} />
+        {/* Subtle grid */}
         <div style={{
           position: 'absolute', inset: 0,
           backgroundImage: 'linear-gradient(rgba(99,102,241,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(99,102,241,0.04) 1px, transparent 1px)',
@@ -44,30 +52,23 @@ export default function Image() {
         {/* Main content */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 80, padding: '0 80px', width: '100%', position: 'relative' }}>
 
-          {/* LEFT: Logo box */}
+          {/* LEFT: Logo */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20, flexShrink: 0 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={logoBase64}
+              width={200}
+              height={200}
+              style={{
+                borderRadius: 44,
+                boxShadow: '0 0 100px rgba(99,102,241,0.55), 0 24px 64px rgba(0,0,0,0.6)',
+              }}
+            />
             <div style={{
-              width: 200, height: 200,
-              background: 'linear-gradient(145deg, #6366f1 0%, #4338ca 100%)',
-              borderRadius: 44,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 0 100px rgba(99,102,241,0.55), 0 24px 64px rgba(0,0,0,0.6)',
-              position: 'relative',
+              fontSize: 13, fontWeight: 700,
+              color: 'rgba(255,255,255,0.3)',
+              letterSpacing: '3px', textTransform: 'uppercase', display: 'flex',
             }}>
-              <div style={{
-                position: 'absolute', top: 0, left: 0, right: 0, height: 100,
-                background: 'linear-gradient(180deg, rgba(255,255,255,0.12) 0%, transparent 100%)',
-                borderRadius: '44px 44px 0 0', display: 'flex',
-              }} />
-              {/* syllo text in SVG */}
-              <div style={{
-                fontSize: 56, fontWeight: 900, color: 'white',
-                letterSpacing: '-2px', display: 'flex',
-              }}>syllo</div>
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.3)', letterSpacing: '3px', textTransform: 'uppercase', display: 'flex' }}>
               Academic OS
             </div>
           </div>
@@ -87,12 +88,12 @@ export default function Image() {
               borderRadius: 999, padding: '8px 20px', marginBottom: 28, alignSelf: 'flex-start',
             }}>
               <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#6366f1', display: 'flex' }} />
-              <div style={{ fontSize: 15, fontWeight: 700, color: '#a5b4fc' }}>7 days free · No card required</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: '#a5b4fc' }}>Free · No card required</div>
             </div>
 
             <div style={{ fontSize: 58, fontWeight: 900, lineHeight: 1.08, letterSpacing: '-2.5px', marginBottom: 20, display: 'flex', flexDirection: 'column' }}>
-              <span style={{ color: '#ffffff' }}>Your academic life,</span>
-              <span style={{ color: '#818cf8' }}>finally under control.</span>
+              <span style={{ color: '#ffffff' }}>Study smarter.</span>
+              <span style={{ color: '#818cf8' }}>Stress less.</span>
             </div>
 
             <div style={{ fontSize: 20, color: 'rgba(255,255,255,0.38)', lineHeight: 1.5, marginBottom: 32, display: 'flex' }}>
@@ -118,7 +119,7 @@ export default function Image() {
           padding: '14px 80px',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         }}>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.18)', fontWeight: 500, display: 'flex' }}>syllo.app</div>
+          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.18)', fontWeight: 500, display: 'flex' }}>syllolb.vercel.app</div>
           <div style={{ display: 'flex', gap: 24 }}>
             {['For university students', 'AI-powered', 'Private & secure'].map(t => (
               <div key={t} style={{ fontSize: 13, color: 'rgba(255,255,255,0.15)', display: 'flex' }}>{t}</div>
