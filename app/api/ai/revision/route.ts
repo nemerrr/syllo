@@ -97,10 +97,13 @@ Keep it focused, exam-ready, and student-friendly. Use real examples where possi
   const encoder = new TextEncoder()
   const decoder = new TextDecoder()
 
+  let revBuf = ''
   const transformed = new TransformStream({
     transform(chunk, controller) {
-      const text = decoder.decode(chunk, { stream: true })
-      for (const line of text.split('\n')) {
+      revBuf += decoder.decode(chunk, { stream: true })
+      const lines = revBuf.split('\n')
+      revBuf = lines.pop() ?? ''
+      for (const line of lines) {
         if (!line.startsWith('data: ')) continue
         const payload = line.slice(6).trim()
         if (payload === '[DONE]') {
@@ -108,15 +111,22 @@ Keep it focused, exam-ready, and student-friendly. Use real examples where possi
           continue
         }
         try {
-          const event = JSON.parse(payload)
-          const content = event.choices?.[0]?.delta?.content
-          if (content) {
-            controller.enqueue(encoder.encode(
-              `data: ${JSON.stringify({ text: content })}\n\n`
-            ))
-          }
-        } catch {}
+          const content = JSON.parse(payload).choices?.[0]?.delta?.content
+          if (content) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: content })}\n\n`))
+        } catch { /* ignore */ }
       }
+    },
+    flush(controller) {
+      if (revBuf.startsWith('data: ')) {
+        const payload = revBuf.slice(6).trim()
+        if (payload && payload !== '[DONE]') {
+          try {
+            const content = JSON.parse(payload).choices?.[0]?.delta?.content
+            if (content) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ text: content })}\n\n`))
+          } catch { /* ignore */ }
+        }
+      }
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'done' })}\n\n`))
     },
   })
 

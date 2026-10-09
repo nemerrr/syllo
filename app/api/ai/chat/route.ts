@@ -116,10 +116,13 @@ Response rules:
     })
 
     if (claudeRes.ok && claudeRes.body) {
+      let claudeBuf = ''
       const transformed = new TransformStream({
         transform(chunk, controller) {
-          const text = decoder.decode(chunk, { stream: true })
-          for (const line of text.split('\n')) {
+          claudeBuf += decoder.decode(chunk, { stream: true })
+          const lines = claudeBuf.split('\n')
+          claudeBuf = lines.pop() ?? ''
+          for (const line of lines) {
             if (!line.startsWith('data: ')) continue
             const payload = line.slice(6).trim()
             if (!payload || payload === '[DONE]') continue
@@ -132,6 +135,17 @@ Response rules:
               }
             } catch { /* ignore */ }
           }
+        },
+        flush(controller) {
+          if (claudeBuf.startsWith('data: ')) {
+            try {
+              const event = JSON.parse(claudeBuf.slice(6).trim())
+              if (event.type === 'content_block_delta' && event.delta?.text) {
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'text', content: event.delta.text })}\n\n`))
+              }
+            } catch { /* ignore */ }
+          }
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'done' })}\n\n`))
         },
       })
       claudeRes.body.pipeThrough(transformed)
@@ -163,10 +177,13 @@ Response rules:
     return NextResponse.json({ error: `AI error: ${err}` }, { status: 502 })
   }
 
+  let openAIBuf = ''
   const transformed = new TransformStream({
     transform(chunk, controller) {
-      const text = decoder.decode(chunk, { stream: true })
-      for (const line of text.split('\n')) {
+      openAIBuf += decoder.decode(chunk, { stream: true })
+      const lines = openAIBuf.split('\n')
+      openAIBuf = lines.pop() ?? ''
+      for (const line of lines) {
         if (!line.startsWith('data: ')) continue
         const payload = line.slice(6).trim()
         if (payload === '[DONE]') {
@@ -178,6 +195,19 @@ Response rules:
           if (content) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'text', content })}\n\n`))
         } catch { /* ignore */ }
       }
+    },
+    flush(controller) {
+      // Handle any remaining buffered line
+      if (openAIBuf.startsWith('data: ')) {
+        const payload = openAIBuf.slice(6).trim()
+        if (payload && payload !== '[DONE]') {
+          try {
+            const content = JSON.parse(payload).choices?.[0]?.delta?.content
+            if (content) controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'text', content })}\n\n`))
+          } catch { /* ignore */ }
+        }
+      }
+      controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'done' })}\n\n`))
     },
   })
 
