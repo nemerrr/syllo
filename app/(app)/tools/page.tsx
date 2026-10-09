@@ -316,7 +316,7 @@ Help the student understand the topic, develop their ideas, and improve their wo
       </div>
 
       {/* Tool selector */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 mb-6">
         {tools.map(t => (
           <button
             key={t.id}
@@ -583,7 +583,7 @@ Help the student understand the topic, develop their ideas, and improve their wo
 
       {/* ─── ASSIGNMENT HELPER ─── */}
       {activeTool === 'assignment' && (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden flex flex-col" style={{ height: 'min(580px, calc(100dvh - 280px))' }}>
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden flex flex-col" style={{ height: 'min(580px, calc(100svh - 280px))' }}>
           <div className="px-6 py-4 border-b border-zinc-800/60 shrink-0">
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-zinc-100">Assignment Helper</h2>

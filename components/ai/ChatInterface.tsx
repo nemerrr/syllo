@@ -161,7 +161,7 @@ export default function ChatInterface({ courses, initialCourseId }: { courses: C
             <button
               onClick={() => setSelectedCourseId('')}
               className={cn(
-                'px-3 py-1.5 rounded-full text-xs font-medium transition-colors shrink-0 whitespace-nowrap',
+                'px-3 py-2.5 rounded-full text-xs font-medium transition-colors shrink-0 whitespace-nowrap',
                 !selectedCourseId
                   ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
                   : 'bg-zinc-800 text-zinc-400 border border-zinc-700'

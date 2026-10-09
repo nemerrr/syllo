@@ -34,7 +34,7 @@ export default async function AIPage() {
   }
 
   return (
-    <div className="flex bg-zinc-950 lg:h-screen" style={{ height: 'calc(100dvh - 3.5rem - 5rem)' }} suppressHydrationWarning>
+    <div className="flex bg-zinc-950 lg:h-screen" style={{ height: 'calc(100svh - 3.5rem - 5rem)' }} suppressHydrationWarning>
       {/* Left sidebar — desktop only */}
       <div className="w-56 border-r border-zinc-800/50 flex-col bg-zinc-950 hidden lg:flex">
         <div className="p-4 border-b border-zinc-800/50">

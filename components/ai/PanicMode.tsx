@@ -102,7 +102,7 @@ export default function PanicMode({ compact }: PanicModeProps) {
       ) : (
         <button
           onClick={() => setOpen(true)}
-          className="fixed bottom-24 right-6 lg:bottom-8 z-30 flex items-center gap-2 px-4 py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 hover:border-red-500/50 rounded-full text-red-400 text-sm font-medium transition-all duration-200 group"
+          className="fixed bottom-24 right-6 lg:bottom-8 z-30 flex items-center gap-2 px-4 py-3 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 hover:border-red-500/50 rounded-full text-red-400 text-sm font-medium transition-all duration-200 group"
         >
           <AlertTriangle size={14} className="group-hover:animate-pulse" />
           <span>PANIC MODE</span>
@@ -154,7 +154,7 @@ export default function PanicMode({ compact }: PanicModeProps) {
           )}
 
           {step === 'result' && plan && (
-            <div className="space-y-4 max-h-[70dvh] overflow-y-auto pr-1">
+            <div className="space-y-4 max-h-[70svh] overflow-y-auto overscroll-contain pr-1">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   {plan.canFinishEverything ? (

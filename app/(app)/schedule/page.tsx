@@ -181,7 +181,7 @@ export default function SchedulePage() {
     <div className="p-4 sm:p-6 max-w-7xl mx-auto">
 
       {/* Action bar — outside the export ref */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 bg-indigo-500 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
             <GraduationCap size={18} className="text-white" />
@@ -195,18 +195,18 @@ export default function SchedulePage() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
             onClick={saveAsImage}
             disabled={exporting}
-            className="flex items-center gap-2 px-4 py-2 border border-zinc-700 rounded-xl text-sm text-zinc-400 hover:text-zinc-200 hover:border-zinc-600 transition-colors disabled:opacity-50"
+            className="flex flex-1 sm:flex-auto items-center justify-center gap-2 px-4 py-2 border border-zinc-700 rounded-xl text-sm text-zinc-400 hover:text-zinc-200 hover:border-zinc-600 transition-colors disabled:opacity-50"
           >
             {exporting ? <Loader2 size={14} className="animate-spin" /> : <ImageIcon size={14} />}
             {exporting ? 'Saving…' : 'Save as Image'}
           </button>
           <button
             onClick={() => { setShowForm(true); setFormError(''); setForm(f => ({ ...f, days: [], room: '', section: 'Sec A' })) }}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-400 text-white rounded-xl text-sm font-semibold transition-colors"
+            className="flex flex-1 sm:flex-auto items-center justify-center gap-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-400 text-white rounded-xl text-sm font-semibold transition-colors"
           >
             <Plus size={16} /> Add Class
           </button>
@@ -362,7 +362,7 @@ export default function SchedulePage() {
                         {/* Delete button on hover */}
                         <button
                           onClick={() => deleteEntry(entry.id)}
-                          className="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-500/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-500/80 text-white flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
                         >
                           <X size={10} />
                         </button>
@@ -427,7 +427,7 @@ export default function SchedulePage() {
                       key={day.key}
                       type="button"
                       onClick={() => toggleDay(day.key)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                      className={`px-3 py-2.5 rounded-lg text-xs font-bold transition-all ${
                         form.days.includes(day.key)
                           ? 'bg-indigo-500 text-white'
                           : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
