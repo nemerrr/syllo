@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { BookOpen, Brain, PenLine, ChevronRight, Loader2, CheckCircle2, XCircle, RotateCcw, Download, Sparkles } from 'lucide-react'
+import { BookOpen, Brain, PenLine, ChevronRight, Loader2, CheckCircle2, XCircle, RotateCcw, Download, Sparkles, Paperclip, X as XIcon, ImageIcon, FileText } from 'lucide-react'
 
 interface Course { id: string; name: string; code?: string; color?: string; icon?: string }
 interface Exam { id: string; title: string; exam_date: string }
@@ -48,6 +48,10 @@ export default function ToolsPage() {
   const [assignmentMessages, setAssignmentMessages] = useState<{ role: string; content: string }[]>([])
   const [assignmentInput, setAssignmentInput] = useState('')
   const [streamText, setStreamText] = useState('')
+  const [attachmentText, setAttachmentText] = useState('')
+  const [attachmentName, setAttachmentName] = useState('')
+  const [attachmentLoading, setAttachmentLoading] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -222,6 +226,50 @@ export default function ToolsPage() {
     }).catch(() => {}) // silent fail — don't break UI
   }
 
+  async function handleFileAttach(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    e.target.value = ''
+    setAttachmentLoading(true)
+    setAttachmentName(file.name)
+
+    try {
+      if (file.type.startsWith('image/')) {
+        // Read as base64 and send to vision API
+        const reader = new FileReader()
+        reader.onload = async (ev) => {
+          const dataUrl = ev.target?.result as string
+          const base64 = dataUrl.split(',')[1]
+          const res = await fetch('/api/ai/read-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image: base64, mimeType: file.type }),
+          })
+          const data = await res.json()
+          if (data.text) {
+            setAttachmentText(data.text)
+          } else {
+            setAttachmentName('')
+            alert('Could not read the image. Please try a clearer photo.')
+          }
+          setAttachmentLoading(false)
+        }
+        reader.readAsDataURL(file)
+      } else {
+        // Plain text / markdown / other text files
+        const reader = new FileReader()
+        reader.onload = (ev) => {
+          setAttachmentText(ev.target?.result as string || '')
+          setAttachmentLoading(false)
+        }
+        reader.readAsText(file)
+      }
+    } catch {
+      setAttachmentName('')
+      setAttachmentLoading(false)
+    }
+  }
+
   async function sendAssignmentMessage(e: React.FormEvent) {
     e.preventDefault()
     if (!assignmentInput.trim() || loading) return
@@ -239,6 +287,7 @@ Course: ${course?.name || 'Unknown'}
 Assignment: ${assignment?.title || 'General help'}
 ${assignment?.description ? `Description: ${assignment.description}` : ''}
 ${assignment?.due_date ? `Due: ${new Date(assignment.due_date).toLocaleDateString()}` : ''}
+${attachmentText ? `\n--- ASSIGNMENT DOCUMENT (uploaded by student) ---\n${attachmentText.slice(0, 4000)}\n---` : ''}
 
 Help the student understand the topic, develop their ideas, and improve their work.
 - Ask clarifying questions to understand what they need
@@ -287,13 +336,79 @@ Help the student understand the topic, develop their ideas, and improve their wo
   }
 
   function downloadRevision() {
-    const blob = new Blob([revisionText], { type: 'text/plain' })
+    const date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    // Convert markdown to simple HTML
+    const htmlContent = revisionText
+      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+      .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/^- (.+)$/gm, '<li>$1</li>')
+      .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
+      .replace(/\n\n/g, '</p><p>')
+      .replace(/^(?!<[hul])/gm, '')
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Syllo – Revision Sheet</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; color: #1a1a2e; background: #fff; padding: 40px; max-width: 800px; margin: 0 auto; }
+  .header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 20px; border-bottom: 2px solid #6366f1; margin-bottom: 28px; }
+  .logo-wrap { display: flex; align-items: center; gap: 12px; }
+  .logo-wrap img { width: 44px; height: 44px; border-radius: 10px; object-fit: contain; }
+  .brand { display: flex; flex-direction: column; }
+  .brand-name { font-size: 22px; font-weight: 800; color: #6366f1; letter-spacing: -0.5px; }
+  .brand-sub { font-size: 10px; font-weight: 600; color: #a1a1aa; letter-spacing: 2px; text-transform: uppercase; }
+  .meta { text-align: right; font-size: 12px; color: #71717a; }
+  .meta strong { display: block; font-size: 13px; color: #3f3f46; }
+  h1 { font-size: 22px; font-weight: 700; color: #1a1a2e; margin: 20px 0 10px; }
+  h2 { font-size: 18px; font-weight: 700; color: #3730a3; margin: 18px 0 8px; border-left: 3px solid #6366f1; padding-left: 10px; }
+  h3 { font-size: 15px; font-weight: 600; color: #4f46e5; margin: 14px 0 6px; }
+  p { font-size: 14px; line-height: 1.7; color: #374151; margin-bottom: 10px; }
+  ul { padding-left: 20px; margin-bottom: 10px; }
+  li { font-size: 14px; line-height: 1.7; color: #374151; margin-bottom: 4px; }
+  strong { color: #1f2937; }
+  .footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 11px; color: #a1a1aa; }
+  @media print { body { padding: 20px; } }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo-wrap">
+    <img src="https://syllolb.vercel.app/syllo-logo.png" alt="Syllo" />
+    <div class="brand">
+      <span class="brand-name">Syllo</span>
+      <span class="brand-sub">Academic OS</span>
+    </div>
+  </div>
+  <div class="meta">
+    <strong>Revision Sheet</strong>
+    ${date}
+  </div>
+</div>
+<div class="content">
+  <p>${htmlContent}</p>
+</div>
+<div class="footer">Generated by Syllo Academic OS &nbsp;·&nbsp; syllolb.vercel.app</div>
+<script>window.onload = () => window.print()</script>
+</body>
+</html>`
+
+    const blob = new Blob([html], { type: 'text/html' })
     const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `revision-sheet-${Date.now()}.md`
-    a.click()
-    URL.revokeObjectURL(url)
+    const win = window.open(url, '_blank')
+    if (!win) {
+      // Fallback if popup blocked
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `syllo-revision-${Date.now()}.html`
+      a.click()
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
   }
 
   const tools = [
@@ -642,16 +757,50 @@ Help the student understand the topic, develop their ideas, and improve their wo
           </div>
 
           <form onSubmit={sendAssignmentMessage} className="p-4 border-t border-zinc-800/60 shrink-0">
+            {/* Hidden file input */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,.txt,.md,.csv"
+              className="hidden"
+              onChange={handleFileAttach}
+            />
+            {/* Attachment chip */}
+            {(attachmentName || attachmentLoading) && (
+              <div className="flex items-center gap-2 mb-2 px-1">
+                <div className="flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-1.5 text-xs text-emerald-400 max-w-full">
+                  {attachmentLoading ? (
+                    <><Loader2 size={11} className="animate-spin shrink-0" /><span>Reading file…</span></>
+                  ) : (
+                    <>
+                      {attachmentName.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? <ImageIcon size={11} className="shrink-0" /> : <FileText size={11} className="shrink-0" />}
+                      <span className="truncate max-w-[200px]">{attachmentName}</span>
+                      <button type="button" onClick={() => { setAttachmentText(''); setAttachmentName('') }} className="ml-1 hover:text-red-400 shrink-0">
+                        <XIcon size={11} />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
             <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="w-10 h-10 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                title="Attach file or photo"
+              >
+                <Paperclip size={15} className="text-zinc-400" />
+              </button>
               <input
                 value={assignmentInput}
                 onChange={e => setAssignmentInput(e.target.value)}
-                placeholder="Ask about your assignment..."
+                placeholder={attachmentText ? 'Ask about your uploaded assignment…' : 'Ask about your assignment...'}
                 className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
               <button
                 type="submit"
-                disabled={loading || !assignmentInput.trim()}
+                disabled={loading || (!assignmentInput.trim() && !attachmentText)}
                 className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition-colors"
               >
                 {loading ? <Loader2 size={14} className="animate-spin" /> : <ChevronRight size={14} />}
