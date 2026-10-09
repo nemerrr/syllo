@@ -4,12 +4,56 @@ import { getPlanLimit, CREDIT_COSTS } from '@/lib/credits'
 
 export const runtime = 'edge'
 
+// Edge-compatible embedding — no Node SDK
+async function getEmbedding(text: string): Promise<number[] | null> {
+  try {
+    const res = await fetch('https://api.openai.com/v1/embeddings', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ model: 'text-embedding-3-small', input: text.slice(0, 2000) }),
+    })
+    if (!res.ok) return null
+    const data = await res.json()
+    return data.data?.[0]?.embedding ?? null
+  } catch { return null }
+}
+
+// Search uploaded course documents via vector similarity
+async function searchDocs(query: string, courseId: string | null, userId: string): Promise<string> {
+  try {
+    const embedding = await getEmbedding(query)
+    if (!embedding) return ''
+
+    const svc = createServiceClient()
+    const { data } = courseId
+      ? await svc.rpc('search_documents', {
+          query_embedding: embedding,
+          match_course_id: courseId,
+          match_user_id: userId,
+          match_threshold: 0.45,
+          match_count: 6,
+        })
+      : await svc
+          .from('document_chunks')
+          .select('content, page_number')
+          .eq('user_id', userId)
+          .limit(4)
+
+    if (!data?.length) return ''
+    return data.map((r: { content: string; page_number?: number }, i: number) =>
+      `[Source ${i + 1}${r.page_number ? ` · p.${r.page_number}` : ''}]\n${r.content}`
+    ).join('\n\n')
+  } catch { return '' }
+}
+
 export async function POST(req: Request) {
   if (!process.env.OPENAI_API_KEY) {
     return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
   }
 
-  // ── Parse body and verify auth IN PARALLEL ──
   const supabase = createServerSupabaseClient()
   const [{ data: { user } }, body] = await Promise.all([
     supabase.auth.getUser(),
@@ -24,19 +68,24 @@ export async function POST(req: Request) {
   const today = new Date().toISOString().split('T')[0]
   const cost = CREDIT_COSTS.chat
 
-  // ── Fetch profile+credits AND course context simultaneously ──
+  // ── All DB fetches + document search run in parallel ──
+  const userQuery = messages.filter((m: { role: string }) => m.role === 'user').at(-1)?.content || ''
+
   const courseContextPromise = courseId
     ? Promise.all([
         supabase.from('courses').select('name, code, professor').eq('id', courseId).eq('user_id', user.id).single(),
-        supabase.from('assignments').select('title, due_date').eq('course_id', courseId).eq('user_id', user.id).neq('status', 'submitted').limit(5),
-        supabase.from('exams').select('title, exam_date').eq('course_id', courseId).eq('user_id', user.id).eq('status', 'upcoming').limit(3),
+        supabase.from('assignments').select('title, due_date, status').eq('course_id', courseId).eq('user_id', user.id).neq('status', 'submitted').order('due_date').limit(5),
+        supabase.from('exams').select('title, exam_date, weight').eq('course_id', courseId).eq('user_id', user.id).eq('status', 'upcoming').order('exam_date').limit(3),
+        supabase.from('documents').select('name').eq('course_id', courseId).eq('user_id', user.id).limit(10),
       ])
     : Promise.resolve(null)
 
-  const [profileRes, creditsRes, courseContextResult] = await Promise.all([
-    supabase.from('student_profiles').select('full_name, major, plan').eq('user_id', user.id).single(),
+  const [profileRes, creditsRes, courseContextResult, docContext] = await Promise.all([
+    supabase.from('student_profiles').select('full_name, major, university, plan').eq('user_id', user.id).single(),
     supabase.from('daily_credits').select('credits_used').eq('user_id', user.id).eq('date', today).single(),
     courseContextPromise,
+    // Only search docs if the query looks academic (not just a greeting)
+    userQuery.length > 10 ? searchDocs(userQuery, courseId || null, user.id) : Promise.resolve(''),
   ])
 
   const plan = profileRes.data?.plan || 'free'
@@ -47,47 +96,66 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'daily_limit', used, limit, plan }, { status: 429 })
   }
 
-  // Deduct credits — fire and forget, log on failure
+  // Deduct credits — fire and forget
   createServiceClient()
     .rpc('increment_daily_credits', { p_user_id: user.id, p_cost: cost })
     .then(({ error }) => { if (error) console.error('Credit deduction failed:', error) })
 
-  // Build course context string
-  let courseContext = ''
-  if (courseContextResult) {
-    const [courseRes, assignmentsRes, examsRes] = courseContextResult
-    if (courseRes.data) {
-      courseContext = `\nCourse: ${courseRes.data.name}${courseRes.data.code ? ` (${courseRes.data.code})` : ''}${courseRes.data.professor ? `, Prof. ${courseRes.data.professor}` : ''}`
-    }
-    const aList = assignmentsRes.data?.map((a: { title: string; due_date: string }) => `${a.title} due ${new Date(a.due_date).toLocaleDateString()}`).join(', ')
-    const eList = examsRes.data?.map((e: { title: string; exam_date: string }) => `${e.title} on ${new Date(e.exam_date).toLocaleDateString()}`).join(', ')
-    if (aList) courseContext += `\nAssignments: ${aList}`
-    if (eList) courseContext += `\nUpcoming exams: ${eList}`
-  }
-
-  // Lean system prompt — fewer tokens = faster first response
+  // ── Build rich context ──
   const name = profileRes.data?.full_name?.split(' ')[0] || 'Student'
   const major = profileRes.data?.major || ''
-  const systemPrompt = `You are Syllo, an expert AI tutor for ${name}${major ? ` studying ${major}` : ''}.${courseContext}
+  const university = profileRes.data?.university || ''
 
-Your goal is to give complete, accurate, and helpful answers — never cut off early.
+  let courseSection = ''
+  let uploadedDocs: string[] = []
+  if (courseContextResult) {
+    const [courseRes, assignmentsRes, examsRes, docsRes] = courseContextResult
+    if (courseRes.data) {
+      const c = courseRes.data
+      courseSection = `\n\n## Current Course\n${c.name}${c.code ? ` (${c.code})` : ''}${c.professor ? ` — Prof. ${c.professor}` : ''}`
+    }
+    const aList = assignmentsRes.data?.map((a: { title: string; due_date: string }) =>
+      `- ${a.title} (due ${new Date(a.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`
+    ).join('\n')
+    const eList = examsRes.data?.map((e: { title: string; exam_date: string; weight?: number }) =>
+      `- ${e.title} on ${new Date(e.exam_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${e.weight ? ` (${e.weight}% of grade)` : ''}`
+    ).join('\n')
+    if (aList) courseSection += `\n\n**Pending assignments:**\n${aList}`
+    if (eList) courseSection += `\n\n**Upcoming exams:**\n${eList}`
+    uploadedDocs = docsRes.data?.map((d: { name: string }) => d.name) || []
+    if (uploadedDocs.length) courseSection += `\n\n**Uploaded materials:** ${uploadedDocs.join(', ')}`
+  }
 
-Response rules:
-- Casual/greetings: 1-2 sentences
-- Concept explanations: thorough with examples, analogies, and real-world context
-- Problem solving: show full step-by-step working
-- Code: always include working examples with comments
-- Use markdown: **bold** key terms, bullet lists, numbered steps, \`code blocks\`, and headings
-- If a topic is complex, break it into sections with clear headings
-- Never say "I can't help with that" for academic topics — always try
-- End long answers with a one-line summary or key takeaway`
+  const docSection = docContext
+    ? `\n\n## Relevant Course Material (from uploaded documents)\n${docContext}\n\nUse the above material to answer accurately. Cite sources when relevant.`
+    : ''
+
+  const systemPrompt = `You are Syllo, an expert AI academic tutor for ${name}${major ? ` studying ${major}` : ''}${university ? ` at ${university}` : ''}.${courseSection}${docSection}
+
+## Your capabilities
+- Answer any academic question with depth, clarity, and examples
+- Solve math, science, coding, law, business, and humanities problems
+- Explain complex concepts using simple analogies
+- Help with essays, research, assignments, and exam prep
+- When uploaded materials are provided, prioritize them in your answers
+
+## Response style
+- **Greetings / small talk:** 1 sentence, warm and friendly
+- **Simple questions:** Direct answer first, then brief explanation
+- **Complex topics:** Use headers (##), bullet points, bold key terms, numbered steps
+- **Math / formulas:** Show full working step-by-step, explain each step
+- **Code:** Always include a working example with inline comments
+- **Essays / writing:** Give structure, thesis suggestions, and examples
+- Always be encouraging — students come to you when they're stuck
+- Never refuse an academic question
+- End detailed answers with a **💡 Key takeaway** line`
 
   const safeMessages = messages
-    .slice(-12)
+    .slice(-16)
     .filter((m: { role: string; content: string }) => m.role === 'user' || m.role === 'assistant')
     .map((m: { role: string; content: string }) => ({
       role: m.role as 'user' | 'assistant',
-      content: String(m.content).slice(0, 6000),
+      content: String(m.content).slice(0, 8000),
     }))
 
   if (safeMessages.length === 0) return NextResponse.json({ error: 'No valid messages' }, { status: 400 })
@@ -97,7 +165,7 @@ Response rules:
 
   const useClaude = plan === 'plus' && !!process.env.ANTHROPIC_API_KEY
 
-  // ── Claude (Plus plan) ──
+  // ── Claude Opus (Plus plan) ──
   if (useClaude) {
     const claudeRes = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -107,8 +175,8 @@ Response rules:
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 3000,
+        model: 'claude-opus-4-6',
+        max_tokens: 4000,
         stream: true,
         system: systemPrompt,
         messages: safeMessages,
@@ -155,7 +223,7 @@ Response rules:
     }
   }
 
-  // ── OpenAI (Free plan) ──
+  // ── GPT-4o (Free plan) ──
   const openaiRes = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -165,8 +233,8 @@ Response rules:
     body: JSON.stringify({
       model: 'gpt-4o',
       messages: [{ role: 'system', content: systemPrompt }, ...safeMessages],
-      max_tokens: 3000,
-      temperature: 0.7,
+      max_tokens: 4000,
+      temperature: 0.65,
       stream: true,
       stream_options: { include_usage: false },
     }),
@@ -197,7 +265,6 @@ Response rules:
       }
     },
     flush(controller) {
-      // Handle any remaining buffered line
       if (openAIBuf.startsWith('data: ')) {
         const payload = openAIBuf.slice(6).trim()
         if (payload && payload !== '[DONE]') {
