@@ -1,6 +1,8 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
+export const runtime = 'edge'
+
 export async function GET(_: Request, { params }: { params: { id: string } }) {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -28,7 +30,12 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const body = await req.json()
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  }
 
   // Whitelist updatable fields — never pass raw body to update()
   const {
@@ -47,7 +54,7 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
       ...(professor_hours !== undefined && { professor_hours: String(professor_hours).slice(0, 200) }),
       ...(color !== undefined && { color }),
       ...(icon !== undefined && { icon }),
-      ...(difficulty !== undefined && ['easy', 'medium', 'hard'].includes(difficulty) && { difficulty }),
+      ...(difficulty !== undefined && ['easy', 'medium', 'hard'].includes(difficulty as string) && { difficulty }),
       ...(weekly_hours !== undefined && { weekly_hours: Number(weekly_hours) }),
       ...(target_grade !== undefined && { target_grade: String(target_grade).slice(0, 5) }),
       ...(credits !== undefined && { credits: Number(credits) }),

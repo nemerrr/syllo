@@ -1,6 +1,8 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
+export const runtime = 'edge'
+
 export async function GET(req: Request) {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -27,7 +29,12 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const body = await req.json()
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  }
 
   // Whitelist allowed fields — never spread raw body into DB
   const { course_id, title, exam_date, weight, status, preparation_hours } = body
@@ -54,7 +61,7 @@ export async function POST(req: Request) {
       title: String(title).slice(0, 500),
       exam_date,
       weight: weight !== undefined ? Math.min(100, Math.max(0, Number(weight))) : null,
-      status: ['upcoming', 'completed'].includes(status) ? status : 'upcoming',
+      status: ['upcoming', 'completed'].includes(status as string) ? status as string : 'upcoming',
       preparation_hours: preparation_hours ? Number(preparation_hours) : null,
     })
     .select()

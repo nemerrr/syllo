@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 
+export const runtime = 'edge'
+
 export async function POST(req: Request) {
   // Auth check — only allow calls from authenticated users (their own signup)
   const supabase = createServerSupabaseClient()

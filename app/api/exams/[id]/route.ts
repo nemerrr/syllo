@@ -1,12 +1,19 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
+export const runtime = 'edge'
+
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const body = await req.json()
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  }
 
   const STATUS_VALUES = ['upcoming', 'completed'] as const
 
@@ -23,7 +30,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     payload.weight = w
   }
   if (body.status !== undefined) {
-    if (!STATUS_VALUES.includes(body.status)) {
+    if (!(STATUS_VALUES as readonly string[]).includes(body.status as string)) {
       return NextResponse.json({ error: `status must be one of: ${STATUS_VALUES.join(', ')}` }, { status: 400 })
     }
     payload.status = body.status

@@ -1,12 +1,19 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
+export const runtime = 'edge'
+
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const body = await req.json()
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  }
 
   const STATUS_VALUES = ['not_started', 'in_progress', 'submitted', 'ready'] as const
   const IMPORTANCE_VALUES = ['low', 'medium', 'high', 'critical'] as const
@@ -17,7 +24,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (body.title !== undefined) payload.title = String(body.title).slice(0, 500)
   if (body.description !== undefined) payload.description = String(body.description).slice(0, 5000)
   if (body.status !== undefined) {
-    if (!STATUS_VALUES.includes(body.status)) {
+    if (!(STATUS_VALUES as readonly string[]).includes(body.status as string)) {
       return NextResponse.json({ error: `status must be one of: ${STATUS_VALUES.join(', ')}` }, { status: 400 })
     }
     payload.status = body.status
@@ -25,7 +32,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (body.due_date !== undefined) payload.due_date = body.due_date
   if (body.estimated_hours !== undefined) payload.estimated_hours = Number(body.estimated_hours)
   if (body.importance !== undefined) {
-    if (!IMPORTANCE_VALUES.includes(body.importance)) {
+    if (!(IMPORTANCE_VALUES as readonly string[]).includes(body.importance as string)) {
       return NextResponse.json({ error: `importance must be one of: ${IMPORTANCE_VALUES.join(', ')}` }, { status: 400 })
     }
     payload.importance = body.importance

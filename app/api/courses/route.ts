@@ -1,6 +1,8 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
+export const runtime = 'edge'
+
 export async function GET() {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -22,7 +24,12 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const body = await req.json()
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  }
 
   // Validate required fields
   if (!body.name || !body.color) {
@@ -32,7 +39,7 @@ export async function POST(req: Request) {
   const DIFFICULTY_VALUES = ['easy', 'medium', 'hard'] as const
   type Difficulty = typeof DIFFICULTY_VALUES[number]
 
-  const difficulty: Difficulty = DIFFICULTY_VALUES.includes(body.difficulty) ? body.difficulty : 'medium'
+  const difficulty: Difficulty = (DIFFICULTY_VALUES as readonly string[]).includes(body.difficulty as string) ? body.difficulty as Difficulty : 'medium'
 
   // Whitelist allowed fields — never spread raw body into DB
   const payload: Record<string, unknown> = {

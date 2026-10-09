@@ -1,6 +1,8 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
+export const runtime = 'edge'
+
 export async function GET() {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -21,7 +23,12 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const body = await req.json()
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  }
   const { course_id, day_of_week, start_time, end_time, room, section } = body
 
   if (!course_id || !day_of_week || !start_time || !end_time) {
@@ -29,7 +36,7 @@ export async function POST(req: Request) {
   }
 
   const validDays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
-  if (!validDays.includes(day_of_week)) {
+  if (!validDays.includes(day_of_week as string)) {
     return NextResponse.json({ error: 'Invalid day_of_week' }, { status: 400 })
   }
 

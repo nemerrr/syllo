@@ -120,7 +120,7 @@ export default function ToolsPage() {
               const json = JSON.parse(line.slice(6))
               if (json.text) setRevisionText(prev => prev + json.text)
               if (json.error) setRevisionText(prev => prev + `\n\nError: ${json.error}`)
-              if (json.done) setRevisionDone(true)
+              if (json.type === 'done') setRevisionDone(true)
             } catch {}
           }
         }

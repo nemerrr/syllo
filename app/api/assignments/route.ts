@@ -1,6 +1,8 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
+export const runtime = 'edge'
+
 export async function GET(req: Request) {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -27,7 +29,12 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const body = await req.json()
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  }
 
   // Whitelist allowed fields — never spread raw body into DB
   const { course_id, title, description, due_date, estimated_hours, importance, status } = body
@@ -55,8 +62,8 @@ export async function POST(req: Request) {
       description: description ? String(description).slice(0, 2000) : null,
       due_date,
       estimated_hours: estimated_hours ? Number(estimated_hours) : null,
-      importance: ['low', 'medium', 'high', 'critical'].includes(importance) ? importance : 'medium',
-      status: ['not_started', 'in_progress', 'submitted'].includes(status) ? status : 'not_started',
+      importance: ['low', 'medium', 'high', 'critical'].includes(importance as string) ? importance as string : 'medium',
+      status: ['not_started', 'in_progress', 'submitted'].includes(status as string) ? status as string : 'not_started',
     })
     .select()
     .single()

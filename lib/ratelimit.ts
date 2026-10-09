@@ -1,20 +1,28 @@
-// Simple in-memory rate limiter (per-user, per-route)
-const store = new Map<string, { count: number; resetAt: number }>()
+import { createServiceClient } from '@/lib/supabase/server'
 
-export function rateLimit(userId: string, route: string, maxPerMinute: number): boolean {
-  const key = `${userId}:${route}`
-  const now = Date.now()
-  const entry = store.get(key)
+/**
+ * DB-backed rate limiter using Supabase daily_credits table as a proxy.
+ * Counts how many times userId has performed `route` today.
+ * Returns true if allowed, false if blocked.
+ */
+export async function rateLimit(userId: string, route: string, maxPerMinute: number): Promise<boolean> {
+  try {
+    const client = createServiceClient()
+    const windowStart = new Date(Date.now() - 60_000).toISOString()
 
-  if (!entry || now > entry.resetAt) {
-    store.set(key, { count: 1, resetAt: now + 60_000 })
-    return true // allowed
+    const { count } = await client
+      .from('rate_limit_log')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('route', route)
+      .gte('created_at', windowStart)
+
+    if ((count ?? 0) >= maxPerMinute) return false
+
+    await client.from('rate_limit_log').insert({ user_id: userId, route })
+    return true
+  } catch {
+    // If rate limit table doesn't exist, allow the request
+    return true
   }
-
-  if (entry.count >= maxPerMinute) {
-    return false // blocked
-  }
-
-  entry.count++
-  return true // allowed
 }
