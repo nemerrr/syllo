@@ -4,6 +4,8 @@ import { prioritizeItems } from '@/services/planner/priority'
 import { daysUntil } from '@/lib/utils'
 import { claudeProvider } from '@/services/ai/claude'
 
+export const runtime = 'edge'
+
 export async function POST() {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()

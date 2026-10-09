@@ -39,6 +39,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/forgot-password') ||
     pathname.startsWith('/api/auth') ||
     pathname.startsWith('/api/send-welcome') ||
+    pathname.startsWith('/api/ping') ||
     pathname.startsWith('/api/v1')
   const isAdminPage = pathname.startsWith('/admin')
 

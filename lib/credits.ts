@@ -1,6 +1,6 @@
 export const PLAN_LIMITS = {
-  free: 10,
-  plus: 50,
+  free: 40,
+  plus: 150,
 } as const
 
 export const CREDIT_COSTS = {

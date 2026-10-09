@@ -12,7 +12,15 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { courseId, examId, topic } = await req.json()
+  let courseId: string, examId: string | undefined, topic: string | undefined
+  try {
+    const body = await req.json()
+    courseId = body.courseId
+    examId = body.examId
+    topic = body.topic
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  }
   if (!courseId) return NextResponse.json({ error: 'courseId required' }, { status: 400 })
 
   const [courseRes, docsRes, examRes] = await Promise.all([
@@ -66,22 +74,23 @@ A checklist of 10 things the student must know before the exam.
 
 Keep it focused, exam-ready, and student-friendly. Use real examples where possible.`
 
-  const groqRes = await fetch('https://api.openai.com/v1/chat/completions', {
+  const openaiRes = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'gpt-4o-mini',
+      model: 'gpt-4o',
       messages: [{ role: 'user', content: prompt }],
-      max_tokens: 2000,
+      max_tokens: 4500,
+      temperature: 0.6,
       stream: true,
     }),
   })
 
-  if (!groqRes.ok || !groqRes.body) {
-    const err = await groqRes.text().catch(() => 'Unknown error')
+  if (!openaiRes.ok || !openaiRes.body) {
+    const err = await openaiRes.text().catch(() => 'Unknown error')
     return NextResponse.json({ error: `AI request failed: ${err}` }, { status: 502 })
   }
 
@@ -111,7 +120,7 @@ Keep it focused, exam-ready, and student-friendly. Use real examples where possi
     },
   })
 
-  groqRes.body.pipeThrough(transformed)
+  openaiRes.body.pipeThrough(transformed)
 
   return new Response(transformed.readable, {
     headers: {

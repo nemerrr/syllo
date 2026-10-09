@@ -1,7 +1,10 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { claudeProvider } from '@/services/ai/claude'
 import { daysUntil } from '@/lib/utils'
+import { getPlanLimit, CREDIT_COSTS } from '@/lib/credits'
+
+export const runtime = 'edge'
 
 export async function POST(req: Request) {
   if (!process.env.OPENAI_API_KEY) {
@@ -12,14 +15,38 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { situation, availableHours } = await req.json()
+  let situation: string, availableHours: number
+  try {
+    const body = await req.json()
+    situation = body.situation
+    availableHours = body.availableHours
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  }
 
-  const [profileRes, coursesRes, assignmentsRes, examsRes] = await Promise.all([
+  const today = new Date().toISOString().split('T')[0]
+  const cost = CREDIT_COSTS.revision // same cost as revision (3 credits)
+
+  const [profileRes, creditsRes, coursesRes, assignmentsRes, examsRes] = await Promise.all([
     supabase.from('student_profiles').select('*').eq('user_id', user.id).single(),
+    supabase.from('daily_credits').select('credits_used').eq('user_id', user.id).eq('date', today).single(),
     supabase.from('courses').select('name').eq('user_id', user.id).eq('is_active', true),
     supabase.from('assignments').select('*, courses(name)').eq('user_id', user.id).neq('status', 'submitted').order('due_date').limit(10),
     supabase.from('exams').select('*, courses(name)').eq('user_id', user.id).eq('status', 'upcoming').order('exam_date').limit(10),
   ])
+
+  const plan = profileRes.data?.plan || 'free'
+  const limit = getPlanLimit(plan)
+  const used = creditsRes.data?.credits_used || 0
+
+  if (used + cost > limit) {
+    return NextResponse.json({ error: 'daily_limit', used, limit, plan }, { status: 429 })
+  }
+
+  // Deduct credits — fire and forget, log on failure
+  createServiceClient()
+    .rpc('increment_daily_credits', { p_user_id: user.id, p_cost: cost })
+    .then(({ error }) => { if (error) console.error('Credit deduction failed:', error) })
 
   const assignments = assignmentsRes.data || []
   const exams = examsRes.data || []
@@ -36,7 +63,7 @@ Exams: ${exams.map((e: { courses: unknown; exam_date: string }) => `${(e.courses
 Assignments: ${assignments.map((a: { title: string; due_date: string; estimated_hours?: number }) => `${a.title} due in ${daysUntil(a.due_date)} days (${a.estimated_hours}h estimated)`).join(', ') || 'none'}
 `
 
-  const plan = await claudeProvider.panicMode(situation, studentState)
+  const result = await claudeProvider.panicMode(situation, studentState)
 
-  return NextResponse.json(plan)
+  return NextResponse.json(result)
 }

@@ -1,8 +1,8 @@
 import type { AIProvider, DocumentAnalysis, AIAnswer, StudyPlan, QuizQuestion, AgentResponse, PanicPlan } from './provider'
 
-const MODEL = 'gpt-4o-mini'
+const MODEL = 'gpt-4o'
 
-async function generate(prompt: string, maxTokens = 1000, jsonMode = false): Promise<string> {
+async function generate(prompt: string, maxTokens = 1500, jsonMode = false): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) return ''
   const res = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -15,6 +15,7 @@ async function generate(prompt: string, maxTokens = 1000, jsonMode = false): Pro
       model: MODEL,
       messages: [{ role: 'user', content: prompt }],
       max_tokens: maxTokens,
+      temperature: 0.7,
       ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
     }),
   })
@@ -45,13 +46,13 @@ Return:
   "topics": ["main topics covered"],
   "keyPoints": ["5-8 key points"],
   "pageCount": estimated_pages_number
-}`, 1024, true)
+}`, 1500, true)
     return (extractJSON(raw) as DocumentAnalysis) || { summary: documentName, topics: [], keyPoints: [], pageCount: 1 }
   },
 
   async answerQuestion(question, contextChunks, courseInfo) {
     const contextText = contextChunks.join('\n\n---\n\n')
-    const raw = await generate(`You are an academic tutor. Answer based on the provided course materials.
+    const raw = await generate(`You are an expert academic tutor. Answer thoroughly based on the provided course materials.
 
 COURSE: ${courseInfo}
 
@@ -60,7 +61,7 @@ ${contextText}
 
 QUESTION: ${question}
 
-Answer clearly and educationally:`, 1500)
+Give a complete, well-structured answer with examples. Use markdown formatting. Never cut off early.`, 2500)
     const type = contextChunks.length > 0 ? 'grounded' : 'general'
     return { answer: raw, sources: [], confidence: 'high', type } as AIAnswer
   },
@@ -87,7 +88,7 @@ Return:
     const raw = await generate(`Generate ${count} ${difficulty} quiz questions from this material. Return JSON only.
 
 MATERIAL:
-${context.slice(0, 5000)}
+${context.slice(0, 6000)}
 
 TYPE: ${type}
 
@@ -98,10 +99,10 @@ Return a JSON object with a "questions" array:
     "type": "multiple_choice",
     "options": ["A", "B", "C", "D"],
     "correctAnswer": "string",
-    "explanation": "why this is correct",
+    "explanation": "detailed explanation of why this is correct and others are wrong",
     "topic": "topic this tests"
   }]
-}`, 3000, true)
+}`, 4000, true)
     const parsed = extractJSON(raw) as { questions?: QuizQuestion[] } | QuizQuestion[] | null
     if (Array.isArray(parsed)) return parsed
     if (parsed && 'questions' in parsed && Array.isArray(parsed.questions)) return parsed.questions
@@ -169,7 +170,7 @@ Return:
     {"time": "8:00 PM", "task": "task name", "duration": 90, "priority": "critical|high|medium"}
   ],
   "recoveryMessage": "motivating but honest message"
-}`, 2000, true)
+}`, 3500, true)
     return (extractJSON(raw) as PanicPlan) || {
       assessment: 'Unable to analyze. Please try again.',
       availableHours: 0,

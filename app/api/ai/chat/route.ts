@@ -1,16 +1,8 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server'
-import { createClient } from '@supabase/supabase-js'
+import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { getPlanLimit, CREDIT_COSTS } from '@/lib/credits'
 
 export const runtime = 'edge'
-
-function serviceClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  )
-}
 
 export async function POST(req: Request) {
   if (!process.env.OPENAI_API_KEY) {
@@ -55,8 +47,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'daily_limit', used, limit, plan }, { status: 429 })
   }
 
-  // Deduct credits — fire and forget
-  serviceClient().rpc('increment_daily_credits', { p_user_id: user.id, p_cost: cost }).then(() => {})
+  // Deduct credits — fire and forget, log on failure
+  createServiceClient()
+    .rpc('increment_daily_credits', { p_user_id: user.id, p_cost: cost })
+    .then(({ error }) => { if (error) console.error('Credit deduction failed:', error) })
 
   // Build course context string
   let courseContext = ''
@@ -74,12 +68,19 @@ export async function POST(req: Request) {
   // Lean system prompt — fewer tokens = faster first response
   const name = profileRes.data?.full_name?.split(' ')[0] || 'Student'
   const major = profileRes.data?.major || ''
-  const systemPrompt = `You are Syllo, a concise AI tutor for ${name}${major ? ` (${major} student)` : ''}.${courseContext}
+  const systemPrompt = `You are Syllo, an expert AI tutor for ${name}${major ? ` studying ${major}` : ''}.${courseContext}
 
-Reply rules:
-- Greetings/casual: 1-2 sentences only
-- Academic: structured answer with examples, use markdown (bold, lists, headings)
-- Always be clear and encouraging`
+Your goal is to give complete, accurate, and helpful answers — never cut off early.
+
+Response rules:
+- Casual/greetings: 1-2 sentences
+- Concept explanations: thorough with examples, analogies, and real-world context
+- Problem solving: show full step-by-step working
+- Code: always include working examples with comments
+- Use markdown: **bold** key terms, bullet lists, numbered steps, \`code blocks\`, and headings
+- If a topic is complex, break it into sections with clear headings
+- Never say "I can't help with that" for academic topics — always try
+- End long answers with a one-line summary or key takeaway`
 
   const safeMessages = messages
     .slice(-12)
@@ -107,7 +108,7 @@ Reply rules:
       },
       body: JSON.stringify({
         model: 'claude-haiku-4-5-20251001',
-        max_tokens: 1500,
+        max_tokens: 3000,
         stream: true,
         system: systemPrompt,
         messages: safeMessages,
@@ -148,9 +149,10 @@ Reply rules:
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'gpt-4o-mini',
+      model: 'gpt-4o',
       messages: [{ role: 'system', content: systemPrompt }, ...safeMessages],
-      max_tokens: 1000,
+      max_tokens: 3000,
+      temperature: 0.7,
       stream: true,
       stream_options: { include_usage: false },
     }),

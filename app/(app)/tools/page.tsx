@@ -256,7 +256,12 @@ Help the student understand the topic, develop their ideas, and improve their wo
       }),
     })
 
-    const reader = res.body!.getReader()
+    if (!res.ok || !res.body) {
+      setAssignmentMessages([...newMessages, { role: 'assistant', content: 'AI service error. Please try again.' }])
+      setLoading(false)
+      return
+    }
+    const reader = res.body.getReader()
     const decoder = new TextDecoder()
     let buffer = ''
     let fullText = ''
@@ -276,7 +281,7 @@ Help the student understand the topic, develop their ideas, and improve their wo
         }
       }
     }
-    setAssignmentMessages([...newMessages, { role: 'assistant', content: fullText }])
+    setAssignmentMessages([...newMessages, { role: 'assistant', content: fullText || 'No response. Please try again.' }])
     setStreamText('')
     setLoading(false)
   }
