@@ -56,6 +56,15 @@ export default function ToolsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
 
+  // Normalize AI response so ReactMarkdown renders headings/bold correctly
+  function fixMarkdown(text: string): string {
+    return text
+      .replace(/([^\n])(#{1,6} )/g, '$1\n\n$2')   // newline before headings
+      .replace(/([^\n])(\*\*[A-Z0-9])/g, '$1\n\n$2') // newline before bold answers
+      .replace(/\n{3,}/g, '\n\n')                    // collapse triple newlines
+      .trim()
+  }
+
   useEffect(() => {
     const supabase = createClient()
     supabase.from('courses').select('id,name,code,color,icon').eq('is_active', true).then(({ data }) => {
@@ -300,7 +309,9 @@ Help the student understand the topic, develop their ideas, and improve their wo
 - Guide them to think critically rather than just giving answers
 - Help with structure, arguments, research direction
 - Provide examples and explain concepts clearly
-- Be encouraging and supportive`
+- Be encouraging and supportive
+
+IMPORTANT: Format every response with proper markdown — use ## for section headers, put each question/answer on its own line with a blank line between them, and use bullet points for lists. Never put multiple questions or paragraphs on the same line.`
 
     const res = await fetch('/api/ai/chat', {
       method: 'POST',
@@ -330,13 +341,13 @@ Help the student understand the topic, develop their ideas, and improve their wo
         if (line.startsWith('data: ')) {
           try {
             const json = JSON.parse(line.slice(6))
-            if (json.type === 'text' && json.content) { fullText += json.content; setStreamText(fullText) }
+            if (json.type === 'text' && json.content) { fullText += json.content; setStreamText(fixMarkdown(fullText)) }
             if (json.type === 'done') break
           } catch {}
         }
       }
     }
-    setAssignmentMessages([...newMessages, { role: 'assistant', content: fullText || 'No response. Please try again.' }])
+    setAssignmentMessages([...newMessages, { role: 'assistant', content: fixMarkdown(fullText) || 'No response. Please try again.' }])
     setStreamText('')
     setLoading(false)
   }
@@ -422,16 +433,22 @@ ${questionsHtml}
 </body>
 </html>`
 
-    const blob = new Blob([html], { type: 'text/html' })
-    const url = URL.createObjectURL(blob)
-    const win = window.open(url, '_blank')
-    if (!win) {
+    // iOS Safari blocks window.open with blob URLs in async context — write HTML directly instead
+    const win = window.open('', '_blank')
+    if (win) {
+      win.document.open()
+      win.document.write(html)
+      win.document.close()
+    } else {
+      // Popup blocked — fallback to download
+      const blob = new Blob([html], { type: 'text/html' })
+      const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
       a.download = `syllo-quiz-${Date.now()}.html`
       a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 10000)
     }
-    setTimeout(() => URL.revokeObjectURL(url), 60000)
   }
 
 
@@ -498,17 +515,22 @@ ${questionsHtml}
 </body>
 </html>`
 
-    const blob = new Blob([html], { type: 'text/html' })
-    const url = URL.createObjectURL(blob)
-    const win = window.open(url, '_blank')
-    if (!win) {
-      // Fallback if popup blocked
+    // iOS Safari blocks window.open with blob URLs in async context — write HTML directly instead
+    const win = window.open('', '_blank')
+    if (win) {
+      win.document.open()
+      win.document.write(html)
+      win.document.close()
+    } else {
+      // Popup blocked — fallback to download
+      const blob = new Blob([html], { type: 'text/html' })
+      const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
       a.download = `syllo-revision-${Date.now()}.html`
       a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 10000)
     }
-    setTimeout(() => URL.revokeObjectURL(url), 60000)
   }
 
   const tools = [
@@ -531,21 +553,21 @@ ${questionsHtml}
       </div>
 
       {/* Tool selector */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 mb-6">
+      <div className="grid grid-cols-3 gap-2 mb-6">
         {tools.map(t => (
           <button
             key={t.id}
             onClick={() => setActiveTool(t.id)}
-            className={`p-4 sm:p-5 rounded-2xl border text-left transition-all active:scale-[0.97] ${
+            className={`p-3 sm:p-5 rounded-2xl border text-left transition-all active:scale-[0.97] ${
               activeTool === t.id
                 ? 'bg-indigo-500/10 border-indigo-500/40 shadow-lg shadow-indigo-500/5'
                 : 'bg-zinc-900 border-zinc-800 hover:border-zinc-700'
             }`}
           >
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${activeTool === t.id ? 'bg-indigo-500/20' : 'bg-zinc-800'}`}>
-              <t.icon size={18} className={activeTool === t.id ? 'text-indigo-400' : 'text-zinc-500'} />
+            <div className={`w-8 h-8 rounded-xl flex items-center justify-center mb-2 sm:mb-3 ${activeTool === t.id ? 'bg-indigo-500/20' : 'bg-zinc-800'}`}>
+              <t.icon size={16} className={activeTool === t.id ? 'text-indigo-400' : 'text-zinc-500'} />
             </div>
-            <div className={`text-xs sm:text-sm font-semibold leading-tight ${activeTool === t.id ? 'text-zinc-100' : 'text-zinc-300'}`}>{t.label}</div>
+            <div className={`text-[11px] sm:text-sm font-semibold leading-tight ${activeTool === t.id ? 'text-zinc-100' : 'text-zinc-300'}`}>{t.label}</div>
             <div className="text-xs text-zinc-500 leading-relaxed hidden sm:block mt-1">{t.desc}</div>
           </button>
         ))}
@@ -806,7 +828,7 @@ ${questionsHtml}
 
       {/* ─── ASSIGNMENT HELPER ─── */}
       {activeTool === 'assignment' && (
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden flex flex-col" style={{ height: 'min(580px, calc(100svh - 280px))' }}>
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden flex flex-col" style={{ height: 'min(580px, calc(100svh - 260px))' }}>
           <div className="px-6 py-4 border-b border-zinc-800/60 shrink-0">
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-zinc-100">Assignment Helper</h2>

@@ -19,6 +19,15 @@ interface Course {
   color: string
 }
 
+// Normalize AI response so ReactMarkdown renders headings/bold correctly
+function fixMarkdown(text: string): string {
+  return text
+    .replace(/([^\n])(#{1,6} )/g, '$1\n\n$2')
+    .replace(/([^\n])(\*\*[A-Z0-9])/g, '$1\n\n$2')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 // Memoized bubble — only re-renders when its own content changes
 const MemoMessage = memo(MessageBubble)
 
@@ -89,7 +98,7 @@ export default function ChatInterface({ courses, initialCourseId }: { courses: C
         // Flush at most every 30ms to avoid too many re-renders, always flush on force
         if (force || now - lastFlush >= 30) {
           lastFlush = now
-          const snapshot = accumulated
+          const snapshot = force ? fixMarkdown(accumulated) : accumulated
           setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, content: snapshot } : m))
         }
       }
@@ -205,7 +214,7 @@ export default function ChatInterface({ courses, initialCourseId }: { courses: C
       )}
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-3">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-3">
         {messages.length === 0 && (
           <div className="text-center py-10">
             <div className="w-14 h-14 bg-indigo-500/10 rounded-2xl flex items-center justify-center mx-auto mb-3">
