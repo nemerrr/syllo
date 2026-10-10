@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import {
   User, Brain, Clock, LogOut, CheckCircle2,
   GraduationCap, ChevronRight, Save, Moon, Sun, Sunrise, Sunset,
-  Zap, MessageCircle, Check
+  Zap, MessageCircle, Check, X, Copy, Smartphone
 } from 'lucide-react'
 
 interface Profile {
@@ -59,6 +59,8 @@ export default function SettingsPage() {
   const [loggingOut, setLoggingOut] = useState(false)
   const [email, setEmail] = useState('')
   const [activeSection, setActiveSection] = useState<string | null>(null)
+  const [showWhish, setShowWhish] = useState(false)
+  const [copiedWhish, setCopiedWhish] = useState(false)
 
   useEffect(() => {
     async function load() {
@@ -387,8 +389,8 @@ export default function SettingsPage() {
                   ))}
                 </div>
                 <div className="rounded-xl p-3 border border-indigo-500/25" style={{ background: 'rgba(99,102,241,0.06)' }}>
-                  <p className="text-indigo-400 font-medium mb-2">Plus — $5.99/mo</p>
-                  {['50 credits/day', 'PDF & slides upload', 'Quiz generator', 'Revision sheets', 'Panic Mode'].map(f => (
+                  <p className="text-indigo-400 font-medium mb-2">Pro — $20/mo</p>
+                  {['150 credits/day', 'PDF & slides upload', 'Quiz generator', 'Revision sheets', 'Panic Mode', 'Progress tracking'].map(f => (
                     <div key={f} className="flex items-center gap-1.5 text-zinc-300 mb-1">
                       <Check size={9} className="text-indigo-400" /> {f}
                     </div>
@@ -396,17 +398,57 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <a
-                href="https://wa.me/96171813883?text=Hi%2C%20I%20want%20to%20upgrade%20to%20Syllo%20Plus%20(%245.99%2Fmonth)%20for%20my%20account%3A%20"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl font-bold text-sm text-white transition-all active:scale-[0.98]"
-                style={{ background: 'linear-gradient(135deg, #6366f1 0%, #7c3aed 100%)', boxShadow: '0 0 0 1px rgba(99,102,241,0.3), 0 8px 20px -4px rgba(99,102,241,0.3)' }}
-              >
-                <MessageCircle size={16} />
-                Upgrade via WhatsApp — $5.99/month
-              </a>
-              <p className="text-center text-[10px] text-zinc-600">Message us and your account is activated within minutes</p>
+              {/* Whish payment modal */}
+              {showWhish ? (
+                <div className="rounded-2xl border border-indigo-500/30 p-4 space-y-3" style={{ background: 'rgba(99,102,241,0.06)' }}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-bold text-indigo-300">Pay with Whish</span>
+                    <button onClick={() => setShowWhish(false)} className="text-zinc-500 hover:text-zinc-300">
+                      <X size={16} />
+                    </button>
+                  </div>
+                  <div className="space-y-2 text-xs text-zinc-300 leading-relaxed">
+                    <div className="flex items-center gap-2 p-2.5 rounded-lg bg-zinc-800 border border-zinc-700">
+                      <Smartphone size={14} className="text-red-400 shrink-0" />
+                      <span>Open Whish app → Send Money</span>
+                    </div>
+                    <div className="flex items-center justify-between p-2.5 rounded-lg bg-zinc-800 border border-zinc-700">
+                      <span>Send <strong className="text-white">$20</strong> to: <strong className="text-white">71 813 883</strong></span>
+                      <button
+                        onClick={() => { navigator.clipboard.writeText('71813883'); setCopiedWhish(true); setTimeout(() => setCopiedWhish(false), 2000) }}
+                        className="flex items-center gap-1 text-indigo-400 hover:text-indigo-300 ml-2 shrink-0"
+                      >
+                        <Copy size={12} /> {copiedWhish ? 'Copied!' : 'Copy'}
+                      </button>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-zinc-800 border border-zinc-700">
+                      Note: <strong className="text-white">Syllo Pro – {email}</strong>
+                    </div>
+                  </div>
+                  <a
+                    href={`https://wa.me/96171813883?text=Hi%2C%20I%20sent%20%2420%20on%20Whish%20for%20Syllo%20Pro.%20My%20email%3A%20${encodeURIComponent(email)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm text-white transition-all active:scale-95 bg-green-600 hover:bg-green-500"
+                  >
+                    <MessageCircle size={15} />
+                    Confirm payment on WhatsApp
+                  </a>
+                  <p className="text-center text-[10px] text-zinc-600">Send payment screenshot → account activated within minutes</p>
+                </div>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setShowWhish(true)}
+                    className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl font-bold text-sm text-white transition-all active:scale-[0.98]"
+                    style={{ background: 'linear-gradient(135deg, #6366f1 0%, #7c3aed 100%)', boxShadow: '0 0 0 1px rgba(99,102,241,0.3), 0 8px 20px -4px rgba(99,102,241,0.3)' }}
+                  >
+                    <Zap size={16} />
+                    Upgrade to Pro — $20/month
+                  </button>
+                  <p className="text-center text-[10px] text-zinc-600">Pay via Whish · Activated within minutes</p>
+                </>
+              )}
             </div>
           )}
         </div>

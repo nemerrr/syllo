@@ -47,7 +47,7 @@ export default function TermsPage() {
 
           <section>
             <h2 className="text-lg font-bold text-white mb-3">Trial and billing</h2>
-            <p>New accounts get 7 days of full access at no charge. No payment information is required to start. If you choose to continue after the trial, you will be charged $9.99/month. If you do nothing, your account pauses — we will not charge you without your explicit agreement. You can cancel at any time from your account settings.</p>
+            <p>New accounts get 7 days of full access at no charge. No payment information is required to start. If you choose to continue after the trial, you will be charged \$20/month. If you do nothing, your account pauses — we will not charge you without your explicit agreement. You can cancel at any time from your account settings.</p>
           </section>
 
           <section>

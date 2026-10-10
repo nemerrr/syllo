@@ -143,7 +143,7 @@ export default function SignupPage() {
 
                   {/* Pricing badge */}
                   <div className="inline-flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-3 py-1.5 mb-7">
-                    <span className="text-white/35 text-xs line-through">$9.99/mo</span>
+                    <span className="text-white/35 text-xs line-through">$20/mo</span>
                     <span className="text-emerald-400 font-black text-xs">→ FREE</span>
                     <span className="text-white/35 text-xs">· 7 days · no card</span>
                   </div>

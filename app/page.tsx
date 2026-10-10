@@ -459,7 +459,7 @@ export default function LandingPage() {
               <div className="mb-5">
                 <div className="text-xs font-bold text-indigo-400/70 uppercase tracking-widest mb-1">Syllo Pro</div>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-4xl font-black text-white">$5.99</span>
+                  <span className="text-4xl font-black text-white">$20</span>
                   <span className="text-white/25 text-sm">/ month</span>
                 </div>
                 <div className="text-xs text-white/20 mt-1">Cancel anytime</div>
