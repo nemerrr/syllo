@@ -57,6 +57,7 @@ export default async function Image() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={logoBase64}
+              alt="Syllo"
               width={200}
               height={200}
               style={{
