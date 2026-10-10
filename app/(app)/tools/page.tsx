@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { BookOpen, Brain, PenLine, ChevronRight, Loader2, CheckCircle2, XCircle, RotateCcw, Download, Sparkles, Paperclip, X as XIcon, ImageIcon, FileText } from 'lucide-react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 
 interface Course { id: string; name: string; code?: string; color?: string; icon?: string }
 interface Exam { id: string; title: string; exam_date: string }
@@ -272,11 +274,15 @@ export default function ToolsPage() {
 
   async function sendAssignmentMessage(e: React.FormEvent) {
     e.preventDefault()
-    if (!assignmentInput.trim() || loading) return
+    if ((!assignmentInput.trim() && !attachmentText) || loading) return
     const assignment = assignments.find(a => a.id === selectedAssignment)
     const course = courses.find(c => c.id === selectedCourse)
-    const userMsg = assignmentInput.trim()
+    const userMsg = assignmentInput.trim() || (attachmentName ? `I've uploaded "${attachmentName}" — please help me with this assignment.` : '')
     setAssignmentInput('')
+    // Clear attachment chip after send
+    setAttachmentName('')
+    const capturedAttachmentText = attachmentText
+    setAttachmentText('')
     const newMessages = [...assignmentMessages, { role: 'user', content: userMsg }]
     setAssignmentMessages(newMessages)
     setLoading(true)
@@ -287,7 +293,7 @@ Course: ${course?.name || 'Unknown'}
 Assignment: ${assignment?.title || 'General help'}
 ${assignment?.description ? `Description: ${assignment.description}` : ''}
 ${assignment?.due_date ? `Due: ${new Date(assignment.due_date).toLocaleDateString()}` : ''}
-${attachmentText ? `\n--- ASSIGNMENT DOCUMENT (uploaded by student) ---\n${attachmentText.slice(0, 4000)}\n---` : ''}
+${capturedAttachmentText ? `\n--- ASSIGNMENT DOCUMENT (uploaded by student) ---\n${capturedAttachmentText.slice(0, 4000)}\n---` : ''}
 
 Help the student understand the topic, develop their ideas, and improve their work.
 - Ask clarifying questions to understand what they need
@@ -493,7 +499,7 @@ Help the student understand the topic, develop their ideas, and improve their wo
                 value={topic}
                 onChange={e => setTopic(e.target.value)}
                 placeholder="Focus topic (optional, e.g. Contract Law)"
-                className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2.5 text-base lg:text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
               <button
                 onClick={generateRevision}
@@ -555,7 +561,7 @@ Help the student understand the topic, develop their ideas, and improve their wo
                     value={topic}
                     onChange={e => setTopic(e.target.value)}
                     placeholder="Topic to quiz on (optional)"
-                    className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2.5 text-base lg:text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                   <select
                     value={quizCount}
@@ -706,7 +712,7 @@ Help the student understand the topic, develop their ideas, and improve their wo
                 <select
                   value={selectedAssignment}
                   onChange={e => setSelectedAssignment(e.target.value)}
-                  className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-base lg:text-xs text-zinc-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   <option value="">General help</option>
                   {assignments.map(a => (
@@ -735,20 +741,45 @@ Help the student understand the topic, develop their ideas, and improve their wo
               </div>
             )}
             {assignmentMessages.map((msg, i) => (
-              <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[80%] px-4 py-3 rounded-2xl text-sm leading-relaxed ${
-                  msg.role === 'user'
-                    ? 'bg-indigo-500 text-white rounded-br-sm'
-                    : 'bg-zinc-800 text-zinc-200 rounded-bl-sm'
+              <div key={i} className={`flex gap-2 ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
+                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 mt-1 ${
+                  msg.role === 'user' ? 'bg-indigo-500 text-white' : 'bg-zinc-700 text-zinc-300 border border-zinc-600'
                 }`}>
-                  {msg.content}
+                  {msg.role === 'user' ? 'U' : 'AI'}
+                </div>
+                <div className={`min-w-0 ${msg.role === 'user' ? 'max-w-[78%]' : 'flex-1'} px-4 py-3 rounded-2xl text-sm leading-relaxed break-words ${
+                  msg.role === 'user'
+                    ? 'bg-indigo-500 text-white rounded-tr-sm'
+                    : 'bg-zinc-800 text-zinc-200 rounded-tl-sm'
+                }`}>
+                  {msg.role === 'user' ? (
+                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                  ) : (
+                    <ReactMarkdown
+                      remarkPlugins={[remarkGfm]}
+                      components={{
+                        p: ({ children }) => <p className="mb-2 last:mb-0 leading-relaxed">{children}</p>,
+                        strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+                        h1: ({ children }) => <h1 className="text-base font-bold text-white mt-3 mb-1.5 first:mt-0">{children}</h1>,
+                        h2: ({ children }) => <h2 className="text-sm font-bold text-white mt-3 mb-1.5 first:mt-0">{children}</h2>,
+                        h3: ({ children }) => <h3 className="text-sm font-semibold text-zinc-100 mt-2 mb-1 first:mt-0">{children}</h3>,
+                        ul: ({ children }) => <ul className="list-disc list-outside ml-4 mb-2 space-y-0.5">{children}</ul>,
+                        ol: ({ children }) => <ol className="list-decimal list-outside ml-4 mb-2 space-y-0.5">{children}</ol>,
+                        li: ({ children }) => <li className="text-zinc-200 leading-relaxed">{children}</li>,
+                        code: ({ children }) => <code className="bg-zinc-900 px-1.5 py-0.5 rounded text-xs font-mono text-indigo-300">{children}</code>,
+                      }}
+                    >
+                      {msg.content}
+                    </ReactMarkdown>
+                  )}
                 </div>
               </div>
             ))}
             {streamText && (
-              <div className="flex justify-start">
-                <div className="max-w-[80%] px-4 py-3 rounded-2xl rounded-bl-sm bg-zinc-800 text-zinc-200 text-sm leading-relaxed">
-                  {streamText}
+              <div className="flex gap-2">
+                <div className="w-7 h-7 rounded-full bg-zinc-700 border border-zinc-600 flex items-center justify-center text-xs font-bold text-zinc-300 flex-shrink-0 mt-1">AI</div>
+                <div className="flex-1 min-w-0 px-4 py-3 rounded-2xl rounded-tl-sm bg-zinc-800 text-zinc-200 text-sm leading-relaxed break-words">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{streamText}</ReactMarkdown>
                   <span className="inline-block w-1.5 h-4 bg-indigo-400 ml-1 animate-pulse" />
                 </div>
               </div>
@@ -796,7 +827,7 @@ Help the student understand the topic, develop their ideas, and improve their wo
                 value={assignmentInput}
                 onChange={e => setAssignmentInput(e.target.value)}
                 placeholder={attachmentText ? 'Ask about your uploaded assignment…' : 'Ask about your assignment...'}
-                className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="flex-1 min-w-0 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2.5 text-base lg:text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
               <button
                 type="submit"

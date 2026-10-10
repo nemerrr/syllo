@@ -85,24 +85,49 @@ export default function VoiceTutor({ courses, onClose }: Props) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       if (!mountedRef.current) { stream.getTracks().forEach(t => t.stop()); return }
       streamRef.current = stream
-      const mime = ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(m => MediaRecorder.isTypeSupported(m)) || ''
-      const rec = mime ? new MediaRecorder(stream, { mimeType:mime }) : new MediaRecorder(stream)
+
+      // iOS Safari only supports audio/mp4 — must probe in order
+      const mime = [
+        'audio/mp4',               // iOS Safari (must be first)
+        'audio/webm;codecs=opus',  // Chrome / Edge
+        'audio/webm',              // Chrome / Edge fallback
+        'audio/ogg;codecs=opus',   // Firefox
+      ].find(m => MediaRecorder.isTypeSupported(m)) || ''
+
+      const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream)
       recRef.current = rec
       const chunks: Blob[] = []
       rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data) }
+      rec.onerror = () => {
+        stream.getTracks().forEach(t => t.stop())
+        streamRef.current = null; recRef.current = null
+        if (mountedRef.current) {
+          setErrMsg(lang === 'ar' ? 'خطأ في التسجيل' : 'Recording error — try again')
+          setState('error')
+        }
+      }
       rec.onstop = () => {
         stream.getTracks().forEach(t => t.stop())
-        if (mountedRef.current) transcribe(new Blob(chunks, { type: rec.mimeType || 'audio/webm' }))
+        streamRef.current = null; recRef.current = null
+        if (!mountedRef.current) return
+        // Detect actual type: prefer rec.mimeType, fall back based on mime probe
+        const actualType = rec.mimeType || mime || 'audio/mp4'
+        const blob = new Blob(chunks, { type: actualType })
+        // Guard: blob too small = empty recording (< 1 KB)
+        if (blob.size < 1024) { setState('idle'); return }
+        transcribe(blob)
       }
       rec.start()
       if (mountedRef.current) setState('recording')
     } catch (e) {
       if (!mountedRef.current) return
-      const denied = e instanceof Error && (e.name==='NotAllowedError'||e.name==='PermissionDeniedError')
+      streamRef.current?.getTracks().forEach(t => t.stop())
+      streamRef.current = null
+      const denied = e instanceof Error && (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError')
       setMicBlocked(denied)
       setErrMsg(denied
-        ? (lang==='ar' ? 'الميكروفون محجوب — أذهب للإعدادات واسمح بالميكروفون' : 'Mic blocked — allow microphone in browser settings')
-        : (lang==='ar' ? 'خطأ في الميكروفون' : 'Mic error — try again'))
+        ? (lang === 'ar' ? 'الميكروفون محجوب — أذهب للإعدادات واسمح بالميكروفون' : 'Mic blocked — allow microphone in Settings')
+        : (lang === 'ar' ? 'خطأ في الميكروفون' : 'Mic error — try again'))
       setState('error')
     }
   }
@@ -155,10 +180,17 @@ export default function VoiceTutor({ courses, onClose }: Props) {
     if (!mountedRef.current) return
     setState('transcribing')
     try {
+      // Derive correct file extension from actual blob type so Whisper can parse it
+      const ext = blob.type.includes('mp4') || blob.type.includes('m4a') ? 'm4a'
+                : blob.type.includes('ogg') ? 'ogg'
+                : 'webm'
       const form = new FormData()
-      form.append('audio', blob, 'rec.webm')
-      const res = await fetch('/api/ai/transcribe', { method:'POST', body:form })
-      if (!res.ok) throw new Error('Transcription failed')
+      form.append('audio', blob, `rec.${ext}`)
+      const res = await fetch('/api/ai/transcribe', { method: 'POST', body: form })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body.error || 'Transcription failed')
+      }
       const { text } = await res.json() as { text?:string }
       if (!text?.trim()) { if (mountedRef.current) setState('idle'); return }
 

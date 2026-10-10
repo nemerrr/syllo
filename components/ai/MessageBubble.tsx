@@ -36,9 +36,9 @@ export default function MessageBubble({ role, content, sources, streaming }: Mes
         {role === 'user' ? 'U' : 'AI'}
       </div>
 
-      <div className={cn('max-w-[80%]', role === 'user' ? 'items-end' : 'items-start', 'flex flex-col gap-1')}>
+      <div className={cn('min-w-0', role === 'user' ? 'max-w-[80%] items-end' : 'flex-1 items-start', 'flex flex-col gap-1')}>
         <div className={cn(
-          'rounded-2xl px-4 py-3 text-sm leading-relaxed',
+          'rounded-2xl px-4 py-3 text-sm leading-relaxed break-words',
           role === 'user'
             ? 'bg-indigo-500 text-white rounded-tr-sm'
             : 'bg-zinc-800 text-zinc-200 border border-zinc-700/50 rounded-tl-sm'

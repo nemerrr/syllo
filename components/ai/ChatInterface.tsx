@@ -256,7 +256,7 @@ export default function ChatInterface({ courses, initialCourseId }: { courses: C
             onKeyDown={handleKeyDown}
             placeholder="Ask about your course material..."
             rows={1}
-            className="flex-1 min-w-0 bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none overflow-hidden min-h-[48px]"
+            className="flex-1 min-w-0 bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-3 text-base lg:text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none overflow-hidden min-h-[48px]"
             style={{ height: '48px' }}
           />
           <button
