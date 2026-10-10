@@ -8,7 +8,6 @@ import {
   X, Brain, Sparkles, ArrowRight, Target
 } from 'lucide-react'
 import Link from 'next/link'
-import { motion, AnimatePresence } from 'framer-motion'
 
 interface Props {
   user: { id: string; email?: string }
@@ -123,11 +122,8 @@ export default function DashboardClient({ user, profile, courses, assignments, e
       </div>
 
       {/* ── URGENT BANNER ── */}
-      <AnimatePresence>
         {urgentItems.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
+          <div
             className={`${card} mb-5`}
             style={{ background: 'rgba(251,191,36,0.05)', border: '1px solid rgba(251,191,36,0.15)' }}
           >
@@ -154,17 +150,12 @@ export default function DashboardClient({ user, profile, courses, assignments, e
                 </div>
               ))}
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
 
       {/* ── GETTING STARTED ── */}
-      <AnimatePresence>
         {showChecklist && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, height: 0 }}
+          <div
             className={`${card} mb-5`}
             style={{ background: 'rgba(99,102,241,0.05)', border: '1px solid rgba(99,102,241,0.15)' }}
           >
@@ -204,9 +195,8 @@ export default function DashboardClient({ user, profile, courses, assignments, e
                 </div>
               ))}
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
@@ -252,11 +242,10 @@ export default function DashboardClient({ user, profile, courses, assignments, e
               {loading && (
                 <div className="py-2 space-y-3">
                   {checkSteps.map((step, i) => (
-                    <motion.div key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
-                      className="flex items-center gap-2.5 text-sm">
+                    <div key={i} className="flex items-center gap-2.5 text-sm">
                       <CheckCircle2 size={14} className="text-indigo-400 shrink-0" />
                       <span style={{ color: 'rgba(255,255,255,0.5)' }}>{step}</span>
-                    </motion.div>
+                    </div>
                   ))}
                   {checkSteps.length < 4 && (
                     <div className="flex items-center gap-2.5">
@@ -268,7 +257,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
               )}
 
               {!loading && recommendation && (
-                <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+                <div>
                   <div className="rounded-xl p-4 mb-4"
                     style={{ background: 'rgba(99,102,241,0.07)', border: '1px solid rgba(99,102,241,0.2)' }}>
                     <div className="flex items-start justify-between gap-3 mb-3">
@@ -300,7 +289,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
                     style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', boxShadow: '0 4px 16px rgba(99,102,241,0.25)' }}>
                     Start Study Session <ArrowRight size={14} />
                   </Link>
-                </motion.div>
+                </div>
               )}
 
               {!loading && !recommendation && reason && (

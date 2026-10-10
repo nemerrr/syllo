@@ -96,9 +96,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'daily_limit', used, limit, plan }, { status: 429 })
   }
 
-  // Deduct credits — fire and forget
+  // Deduct credits — fire and forget (upsert: insert row or increment existing)
   createServiceClient()
-    .rpc('increment_daily_credits', { p_user_id: user.id, p_cost: cost })
+    .from('daily_credits')
+    .upsert({ user_id: user.id, date: today, credits_used: (used || 0) + cost }, { onConflict: 'user_id,date' })
     .then(({ error }) => { if (error) console.error('Credit deduction failed:', error) })
 
   // ── Build rich context ──

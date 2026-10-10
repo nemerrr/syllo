@@ -22,7 +22,7 @@ export async function POST(req: Request) {
 
   const audio = formData.get('audio') as File | null
   if (!audio) return NextResponse.json({ error: 'No audio file' }, { status: 400 })
-  if (audio.size < 1024) return NextResponse.json({ error: 'Audio too short' }, { status: 400 })
+  if (audio.size === 0) return NextResponse.json({ error: 'Empty audio file' }, { status: 400 })
 
   // OpenAI Whisper needs a proper filename with extension
   const ext = audio.type.includes('ogg') ? 'ogg'

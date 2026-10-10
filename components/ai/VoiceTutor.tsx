@@ -53,18 +53,16 @@ export default function VoiceTutor({ courses, onClose }: Props) {
   useEffect(() => { langRef.current = lang }, [lang])
   useEffect(() => { scrollRef.current?.scrollTo({ top: 9999, behavior:'smooth' }) }, [history])
 
-  // Mount greeting
+  // Mount greeting — do NOT auto-speak: iOS Safari blocks audio.play() without a direct user gesture
   useEffect(() => {
     mountedRef.current = true
     const g = GREET[lang]
     setHistory([{ role:'assistant', content:g }])
-    // Delay to ensure component is fully mounted
-    const t = setTimeout(() => { if (mountedRef.current) speak(g, lang) }, 300)
     return () => {
       mountedRef.current = false
-      clearTimeout(t)
       stopRec(false)
       audioRef.current?.pause()
+      if (typeof window !== 'undefined') window.speechSynthesis?.cancel()
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -113,8 +111,8 @@ export default function VoiceTutor({ courses, onClose }: Props) {
         // Detect actual type: prefer rec.mimeType, fall back based on mime probe
         const actualType = rec.mimeType || mime || 'audio/mp4'
         const blob = new Blob(chunks, { type: actualType })
-        // Guard: blob too small = empty recording (< 1 KB)
-        if (blob.size < 1024) { setState('idle'); return }
+        // Guard: empty blob only — short voice clips can be < 1 KB
+        if (blob.size === 0) { setState('idle'); return }
         transcribe(blob)
       }
       rec.start()

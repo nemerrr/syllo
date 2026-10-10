@@ -2,9 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body {
-  overflow-x: hidden; /* broad compat */
-  overflow-x: clip;   /* progressive: no BFC side-effect */
+html {
+  overflow-x: hidden; /* propagates to viewport — prevents horizontal scroll */
+  max-width: 100%;
+  width: 100%;
+}
+body {
+  overflow-x: hidden;
   max-width: 100%;
   width: 100%;
   background: #09090f;

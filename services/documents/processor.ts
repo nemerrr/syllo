@@ -3,12 +3,14 @@ import { chunkText } from './chunker'
 export async function extractTextFromBuffer(buffer: Buffer, mimeType: string, fileName: string): Promise<string> {
   if (mimeType === 'application/pdf' || fileName.endsWith('.pdf')) {
     try {
+      // Use the internal module path to avoid pdf-parse loading its test file on import
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const pdfParse = require('pdf-parse')
+      const pdfParse = require('pdf-parse/lib/pdf-parse.js')
       const data = await pdfParse(buffer)
-      return data.text
+      return data.text || ''
     } catch (e) {
       console.error('PDF parse error:', e)
+      // Fallback: return empty so the route can still store the file as "ready" with no chunks
       return ''
     }
   }

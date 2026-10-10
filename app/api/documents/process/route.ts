@@ -38,8 +38,9 @@ export async function POST(req: Request) {
   const text = await extractTextFromBuffer(buffer, doc.file_type, doc.name)
 
   if (!text || text.length < 10) {
-    await supabase.from('documents').update({ status: 'error' }).eq('id', documentId)
-    return NextResponse.json({ error: 'Could not extract text' }, { status: 422 })
+    // Still mark as ready so the user can see the file — just no searchable content
+    await supabase.from('documents').update({ status: 'ready', page_count: 0, summary: 'Text could not be extracted from this file.' }).eq('id', documentId)
+    return NextResponse.json({ ok: true, chunks: 0, summary: null, warning: 'Text extraction returned empty — file stored without content.' })
   }
 
   const chunks = chunkText(text, 800, 100)
