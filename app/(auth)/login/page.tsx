@@ -29,19 +29,31 @@ export default function LoginPage() {
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) { setError(error.message); setLoading(false) }
-    else { router.push('/dashboard'); router.refresh() }
+    else { setLoading(false); router.push('/dashboard'); router.refresh() }
   }
 
   async function handleReset(e: React.FormEvent) {
     e.preventDefault()
     setResetLoading(true)
     setError('')
-    const supabase = createClient()
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    })
-    if (error) { setError(error.message); setResetLoading(false) }
-    else { setResetSent(true); setResetLoading(false) }
+    try {
+      const res = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      })
+      if (!res.ok) {
+        const data = await res.json()
+        setError(data.error || 'Something went wrong')
+        setResetLoading(false)
+      } else {
+        setResetSent(true)
+        setResetLoading(false)
+      }
+    } catch {
+      setError('Something went wrong. Please try again.')
+      setResetLoading(false)
+    }
   }
 
   return (
@@ -109,7 +121,7 @@ export default function LoginPage() {
                       <Mail size={24} className="text-indigo-400" />
                     </motion.div>
                     <h2 className="text-xl font-black text-white tracking-tight mb-2">Check your inbox</h2>
-                    <p className="text-white/40 text-sm leading-relaxed mb-1">Reset link sent to</p>
+                    <p className="text-white/60 text-sm leading-relaxed mb-1">Reset link sent to</p>
                     <p className="text-indigo-300 font-semibold text-sm mb-6">{email}</p>
                     <button
                       onClick={() => { setResetMode(false); setResetSent(false) }}
@@ -187,7 +199,7 @@ export default function LoginPage() {
                     {/* Password with show/hide */}
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <label className="text-[11px] font-semibold text-white/40 uppercase tracking-wider">Password</label>
+                        <label className="text-[11px] font-semibold text-white/60 uppercase tracking-wider">Password</label>
                         <button
                           type="button"
                           onClick={() => { setResetMode(true); setError('') }}
@@ -257,12 +269,14 @@ function InputField({
   onChange: (v: string) => void
   placeholder: string
 }) {
+  const id = `input-${label.toLowerCase().replace(/\s+/g, '-')}`
   return (
     <div>
-      <label className="block text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-2">
+      <label htmlFor={id} className="block text-[11px] font-semibold text-white/60 uppercase tracking-wider mb-2">
         {label}
       </label>
       <input
+        id={id}
         type={type}
         value={value}
         onChange={e => onChange(e.target.value)}

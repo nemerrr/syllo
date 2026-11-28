@@ -87,7 +87,7 @@ export default function CourseForm({ open, onClose, onSuccess, userId }: CourseF
               <select
                 value={form.difficulty}
                 onChange={e => update('difficulty', e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-base lg:text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               >
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
@@ -103,7 +103,7 @@ export default function CourseForm({ open, onClose, onSuccess, userId }: CourseF
               <select
                 value={form.target_grade}
                 onChange={e => update('target_grade', e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-base lg:text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
               >
                 {['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C'].map(g => <option key={g}>{g}</option>)}
               </select>
@@ -119,7 +119,7 @@ export default function CourseForm({ open, onClose, onSuccess, userId }: CourseF
                   key={color}
                   type="button"
                   onClick={() => update('color', color)}
-                  className={`w-7 h-7 rounded-full transition-transform ${form.color === color ? 'scale-125 ring-2 ring-white ring-offset-2 ring-offset-zinc-900' : 'hover:scale-110'}`}
+                  className={`w-9 h-9 rounded-full transition-transform ${form.color === color ? 'scale-110 ring-2 ring-white ring-offset-2 ring-offset-zinc-900' : 'hover:scale-110'}`}
                   style={{ backgroundColor: color }}
                 />
               ))}
@@ -135,7 +135,7 @@ export default function CourseForm({ open, onClose, onSuccess, userId }: CourseF
                   key={icon}
                   type="button"
                   onClick={() => update('icon', icon)}
-                  className={`w-9 h-9 rounded-lg text-xl flex items-center justify-center transition-all ${form.icon === icon ? 'bg-zinc-700 ring-1 ring-indigo-500' : 'bg-zinc-800 hover:bg-zinc-700'}`}
+                  className={`w-11 h-11 rounded-lg text-xl flex items-center justify-center transition-all ${form.icon === icon ? 'bg-zinc-700 ring-1 ring-indigo-500' : 'bg-zinc-800 hover:bg-zinc-700'}`}
                 >
                   {icon}
                 </button>

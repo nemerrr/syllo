@@ -27,10 +27,36 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const body = await req.json()
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  }
+
+  // Verify course belongs to user if course_id is provided
+  if (body.course_id) {
+    const { data: course } = await supabase
+      .from('courses')
+      .select('id')
+      .eq('id', body.course_id)
+      .eq('user_id', user.id)
+      .single()
+    if (!course) return NextResponse.json({ error: 'Course not found' }, { status: 404 })
+  }
+
+  const VALID_STATUSES = ['scheduled', 'in_progress', 'completed', 'cancelled']
   const { data, error } = await supabase
     .from('study_sessions')
-    .insert({ ...body, user_id: user.id })
+    .insert({
+      user_id: user.id,
+      course_id: body.course_id,
+      scheduled_start: body.scheduled_start,
+      scheduled_end: body.scheduled_end || null,
+      status: VALID_STATUSES.includes(body.status as string) ? body.status : 'scheduled',
+      title: typeof body.title === 'string' ? body.title.slice(0, 500) : '',
+      notes: typeof body.notes === 'string' ? body.notes.slice(0, 5000) : null,
+    })
     .select()
     .single()
 

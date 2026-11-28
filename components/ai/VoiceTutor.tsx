@@ -68,12 +68,19 @@ export default function VoiceTutor({ courses, onClose }: Props) {
   }, [])
 
   function stopRec(doTranscribe = true) {
-    if (recRef.current?.state !== 'inactive') {
-      if (!doTranscribe) { recRef.current!.ondataavailable = null; recRef.current!.onstop = null }
-      try { recRef.current?.stop() } catch { /**/ }
+    if (recRef.current && recRef.current.state !== 'inactive') {
+      if (!doTranscribe) {
+        recRef.current.ondataavailable = null
+        recRef.current.onstop = null
+      }
+      try { recRef.current.stop() } catch { /**/ }
     }
-    streamRef.current?.getTracks().forEach(t => t.stop())
-    streamRef.current = null; recRef.current = null
+    // When transcribing, let onstop handler clean up stream — stopping tracks early loses audio on mobile Safari
+    if (!doTranscribe) {
+      streamRef.current?.getTracks().forEach(t => t.stop())
+      streamRef.current = null
+      recRef.current = null
+    }
   }
 
   async function startRec() {
@@ -130,7 +137,7 @@ export default function VoiceTutor({ courses, onClose }: Props) {
     }
   }
 
-  // Groq Orpheus TTS with browser fallback
+  // TTS with browser fallback
   const speak = useCallback(async (text: string, l: Lang) => {
     if (!mountedRef.current) return
     setState('speaking')
@@ -207,7 +214,10 @@ export default function VoiceTutor({ courses, onClose }: Props) {
           lang: currentLang,
         }),
       })
-      if (!chatRes.ok) throw new Error('AI error')
+      if (!chatRes.ok) {
+        const errBody = await chatRes.json().catch(() => ({}))
+        throw new Error(errBody.error === 'daily_limit' ? 'Daily credit limit reached' : 'AI error')
+      }
 
       const reader = chatRes.body?.getReader()
       const dec = new TextDecoder()
@@ -281,7 +291,7 @@ export default function VoiceTutor({ courses, onClose }: Props) {
   return (
     <div
       className="fixed inset-0 z-50 flex flex-col overflow-hidden"
-      style={{ background:'#07070d', direction: isRtl ? 'rtl' : 'ltr' }}
+      style={{ background:'var(--bg)', direction: isRtl ? 'rtl' : 'ltr' }}
     >
       {/* Ambient glow */}
       <div className="absolute inset-0 pointer-events-none transition-all duration-700"

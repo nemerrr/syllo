@@ -173,23 +173,27 @@ export default function DeveloperPage() {
   }
 
   async function copyText(text: string, id: string) {
-    await navigator.clipboard.writeText(text)
-    setCopiedSnippet(id)
-    setTimeout(() => setCopiedSnippet(null), 2000)
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedSnippet(id)
+      setTimeout(() => setCopiedSnippet(null), 2000)
+    } catch { toast.error('Failed to copy') }
   }
 
   async function copyKey() {
     if (!newlyCreatedKey) return
-    await navigator.clipboard.writeText(newlyCreatedKey)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    try {
+      await navigator.clipboard.writeText(newlyCreatedKey)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch { toast.error('Failed to copy') }
   }
 
   const totalUsage = keys.reduce((s, k) => s + (k.usage_count || 0), 0)
   const todayUsage = keys.reduce((s, k) => s + (k.daily_usage || 0), 0)
 
   return (
-    <div className="min-h-screen pb-28 lg:pb-10" style={{ background: '#09090f' }}>
+    <div className="min-h-screen pb-28 lg:pb-10" style={{ background: 'var(--bg)' }}>
       <div className="max-w-2xl mx-auto px-4 pt-6 sm:px-6 space-y-5">
 
         {/* Header */}
@@ -201,7 +205,7 @@ export default function DeveloperPage() {
             </div>
             <h1 className="text-xl font-black text-white tracking-tight">Developer API</h1>
           </div>
-          <p className="text-sm" style={{ color: 'rgba(255,255,255,0.35)' }}>
+          <p className="text-sm" style={{ color: 'var(--fg-dim)' }}>
             Build apps on top of Syllo — AI tutoring, quizzes, study plans, and more.
           </p>
         </div>
@@ -214,11 +218,11 @@ export default function DeveloperPage() {
             { label: 'Today', value: todayUsage, max: 200 },
           ].map(s => (
             <div key={s.label} className="rounded-xl p-3 text-center"
-              style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+              style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
               <div className="text-lg font-black text-white">
-                {s.value}{s.max ? <span className="text-xs font-normal" style={{ color: 'rgba(255,255,255,0.25)' }}>/{s.max}</span> : ''}
+                {s.value}{s.max ? <span className="text-xs font-normal" style={{ color: 'var(--fg-faint)' }}>/{s.max}</span> : ''}
               </div>
-              <div className="text-[10px] mt-0.5" style={{ color: 'rgba(255,255,255,0.3)' }}>{s.label}</div>
+              <div className="text-[10px] mt-0.5" style={{ color: 'var(--fg-faint)' }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -234,11 +238,11 @@ export default function DeveloperPage() {
               </span>
             </div>
             <div className="flex items-center gap-2 rounded-lg px-3 py-2.5"
-              style={{ background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              style={{ background: 'var(--bg-input)', border: '1px solid var(--border)' }}>
               <code className="flex-1 text-xs text-emerald-300 font-mono break-all">{newlyCreatedKey}</code>
               <button onClick={copyKey}
                 className="shrink-0 p-1.5 rounded-lg transition-colors"
-                style={{ background: 'rgba(255,255,255,0.06)' }}>
+                style={{ background: 'var(--bg-surface)' }}>
                 {copied ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} className="text-white/50" />}
               </button>
             </div>
@@ -251,10 +255,10 @@ export default function DeveloperPage() {
 
         {/* API Keys list */}
         <div className="rounded-2xl overflow-hidden"
-          style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
 
           <div className="flex items-center justify-between px-4 py-3.5"
-            style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+            style={{ borderBottom: '1px solid var(--border-sub)' }}>
             <div className="flex items-center gap-2">
               <Key size={14} className="text-indigo-400" />
               <span className="text-sm font-semibold text-white">Your keys</span>
@@ -272,7 +276,7 @@ export default function DeveloperPage() {
           {/* Create form */}
           {showCreate && (
             <div className="px-4 py-4 flex gap-2"
-              style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', background: 'rgba(99,102,241,0.04)' }}>
+              style={{ borderBottom: '1px solid var(--border-sub)', background: 'rgba(99,102,241,0.04)' }}>
               <input
                 autoFocus
                 value={newKeyName}
@@ -300,14 +304,14 @@ export default function DeveloperPage() {
             </div>
           ) : keys.length === 0 ? (
             <div className="px-4 py-10 text-center">
-              <Key size={24} className="mx-auto mb-3" style={{ color: 'rgba(255,255,255,0.1)' }} />
-              <p className="text-sm" style={{ color: 'rgba(255,255,255,0.25)' }}>No API keys yet. Create one above.</p>
+              <Key size={24} className="mx-auto mb-3" style={{ color: 'var(--fg-faint)' }} />
+              <p className="text-sm" style={{ color: 'var(--fg-faint)' }}>No API keys yet. Create one above.</p>
             </div>
           ) : (
             <div>
               {keys.map((k, i) => (
                 <div key={k.id}
-                  style={{ borderBottom: i < keys.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}
+                  style={{ borderBottom: i < keys.length - 1 ? '1px solid var(--border-sub)' : 'none' }}
                   className="px-4 py-3.5 flex items-center gap-3">
                   {/* Status dot */}
                   <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${k.is_active ? 'bg-emerald-400' : 'bg-zinc-600'}`} />
@@ -317,15 +321,15 @@ export default function DeveloperPage() {
                       <span className="text-sm font-semibold text-white/90 truncate">{k.name}</span>
                     </div>
                     <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                      <code className="text-[11px] font-mono" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                      <code className="text-[11px] font-mono" style={{ color: 'var(--fg-faint)' }}>
                         {k.key_prefix}
                       </code>
-                      <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.2)' }}>
+                      <span className="text-[10px]" style={{ color: 'var(--fg-faint)' }}>
                         {k.daily_usage}/200 today · {k.usage_count.toLocaleString()} total
                       </span>
                     </div>
                     {k.last_used_at && (
-                      <div className="text-[10px] mt-0.5" style={{ color: 'rgba(255,255,255,0.18)' }}>
+                      <div className="text-[10px] mt-0.5" style={{ color: 'var(--fg-faint)' }}>
                         Last used {new Date(k.last_used_at).toLocaleDateString()}
                       </div>
                     )}
@@ -350,7 +354,7 @@ export default function DeveloperPage() {
         {/* Endpoints */}
         <div>
           <h2 className="text-xs font-semibold mb-3 tracking-wider uppercase"
-            style={{ color: 'rgba(255,255,255,0.3)' }}>
+            style={{ color: 'var(--fg-faint)' }}>
             API Reference
           </h2>
 
@@ -365,7 +369,7 @@ export default function DeveloperPage() {
 
               return (
                 <div key={ep.path} className="rounded-xl overflow-hidden"
-                  style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                  style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
 
                   <button
                     onClick={() => setOpenEndpoint(isOpen ? null : ep.path)}
@@ -383,11 +387,11 @@ export default function DeveloperPage() {
                         </span>
                         <code className="text-xs text-white/70 font-mono">{ep.path}</code>
                       </div>
-                      <p className="text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,0.3)' }}>{ep.desc}</p>
+                      <p className="text-[11px] mt-0.5" style={{ color: 'var(--fg-faint)' }}>{ep.desc}</p>
                     </div>
                     {isOpen
-                      ? <ChevronUp size={13} style={{ color: 'rgba(255,255,255,0.2)' }} />
-                      : <ChevronDown size={13} style={{ color: 'rgba(255,255,255,0.2)' }} />
+                      ? <ChevronUp size={13} style={{ color: 'var(--fg-faint)' }} />
+                      : <ChevronDown size={13} style={{ color: 'var(--fg-faint)' }} />
                     }
                   </button>
 
@@ -395,16 +399,16 @@ export default function DeveloperPage() {
                     <div className="px-4 pb-4 pt-1" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                       <div className="relative">
                         <pre className="text-[11px] font-mono leading-relaxed overflow-x-auto p-3 rounded-lg"
-                          style={{ background: 'rgba(0,0,0,0.5)', color: 'rgba(255,255,255,0.55)', border: '1px solid rgba(255,255,255,0.07)' }}>
+                          style={{ background: 'var(--bg-input)', color: 'var(--fg-dim)', border: '1px solid var(--border)' }}>
                           {curlSnippet}
                         </pre>
                         <button
                           onClick={() => copyText(curlSnippet, ep.path)}
                           className="absolute top-2 right-2 p-1.5 rounded-lg transition-colors"
-                          style={{ background: 'rgba(255,255,255,0.06)' }}>
+                          style={{ background: 'var(--bg-surface)' }}>
                           {copiedSnippet === ep.path
                             ? <Check size={11} className="text-emerald-400" />
-                            : <Copy size={11} style={{ color: 'rgba(255,255,255,0.35)' }} />
+                            : <Copy size={11} style={{ color: 'var(--fg-dim)' }} />
                           }
                         </button>
                       </div>
@@ -418,7 +422,7 @@ export default function DeveloperPage() {
 
         {/* Auth note */}
         <div className="rounded-xl px-4 py-3.5 text-xs leading-relaxed"
-          style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.3)' }}>
+          style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-sub)', color: 'var(--fg-faint)' }}>
           All requests require{' '}
           <code className="text-indigo-400 font-mono">Authorization: Bearer syllo_live_...</code>
           {' '}header · Free tier: <strong className="text-white/40">200 requests/day</strong> per key

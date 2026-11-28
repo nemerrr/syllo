@@ -6,7 +6,7 @@ export const runtime = 'edge'
 /**
  * POST /api/v1/chat
  *
- * AI tutoring chat powered by Llama 3.3 70B via Groq.
+ * AI tutoring chat powered by GPT-4o via OpenAI.
  *
  * Headers:
  *   Authorization: Bearer syllo_live_...
@@ -27,6 +27,7 @@ export const runtime = 'edge'
  *   { "reply": "..." }
  */
 export async function POST(req: Request) {
+  try {
   const auth = await validateApiKey(req.headers.get('authorization'))
   if (!auth.valid) {
     return NextResponse.json({ error: auth.error }, { status: auth.status })
@@ -107,7 +108,10 @@ Help students understand concepts deeply. Use examples, analogies, and step-by-s
     },
   })
 
-  groqRes.body!.pipeThrough(transformed)
+  if (!groqRes.body) {
+    return NextResponse.json({ error: 'No response body' }, { status: 502 })
+  }
+  groqRes.body.pipeThrough(transformed)
 
   return new Response(transformed.readable, {
     headers: {
@@ -116,4 +120,8 @@ Help students understand concepts deeply. Use examples, analogies, and step-by-s
       'X-Accel-Buffering': 'no',
     },
   })
+  } catch (err) {
+    console.error('v1/chat error:', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
 }

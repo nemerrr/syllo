@@ -5,23 +5,28 @@ const MODEL = 'gpt-4o'
 async function generate(prompt: string, maxTokens = 1500, jsonMode = false): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) return ''
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      messages: [{ role: 'user', content: prompt }],
-      max_tokens: maxTokens,
-      temperature: 0.7,
-      ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
-    }),
-  })
-  if (!res.ok) return ''
-  const data = await res.json()
-  return data.choices?.[0]?.message?.content || ''
+  try {
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        messages: [{ role: 'user', content: prompt }],
+        max_tokens: maxTokens,
+        temperature: 0.7,
+        ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+      }),
+    })
+    if (!res.ok) return ''
+    const data = await res.json()
+    return data.choices?.[0]?.message?.content || ''
+  } catch (err) {
+    console.error('OpenAI generate error:', err)
+    return ''
+  }
 }
 
 function extractJSON(text: string): unknown {
@@ -33,7 +38,7 @@ function extractJSON(text: string): unknown {
   return null
 }
 
-export const claudeProvider: AIProvider = {
+export const openaiProvider: AIProvider = {
   async analyzeDocument(text, documentName) {
     const raw = await generate(`Analyze this academic document and return JSON only.
 
@@ -61,7 +66,13 @@ ${contextText}
 
 QUESTION: ${question}
 
-Give a complete, well-structured answer with examples. Use markdown formatting. Never cut off early.`, 2500)
+Formatting rules:
+- Use ## for sections, **bold** for key terms
+- Use $...$ for inline math, $$...$$ for display equations
+- Use numbered lists for steps, bullet points for concepts
+- Keep paragraphs short (2-4 sentences)
+
+Give a complete, well-structured answer with examples. Never cut off early.`, 2500)
     const type = contextChunks.length > 0 ? 'grounded' : 'general'
     return { answer: raw, sources: [], confidence: 'high', type } as AIAnswer
   },
@@ -114,6 +125,8 @@ Return a JSON object with a "questions" array:
 
 CONTEXT FROM THEIR MATERIALS:
 ${context}
+
+Formatting: Use **bold** for key terms, $...$ for inline math, $$...$$ for display equations, numbered lists for steps. Keep paragraphs short.
 
 Give a clear, structured explanation with examples if helpful.`, 1000)
   },
@@ -183,3 +196,6 @@ Return:
     }
   },
 }
+
+/** Alias for backwards compatibility — all imports reference this name */
+export const claudeProvider = openaiProvider

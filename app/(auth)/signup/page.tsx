@@ -29,7 +29,7 @@ export default function SignupPage() {
     const { data, error: signupError } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${window.location.origin}/dashboard` }
+      options: { emailRedirectTo: `${window.location.origin}/api/auth/callback` }
     })
     if (signupError) {
       setError(signupError.message)
@@ -118,7 +118,7 @@ export default function SignupPage() {
                     <Mail size={24} className="text-indigo-400" />
                   </motion.div>
                   <h2 className="text-xl font-black text-white tracking-tight mb-2">Check your inbox</h2>
-                  <p className="text-white/40 text-sm leading-relaxed mb-1">Confirmation link sent to</p>
+                  <p className="text-white/60 text-sm leading-relaxed mb-1">Confirmation link sent to</p>
                   <p className="text-indigo-300 font-semibold text-sm mb-2">{email}</p>
                   <p className="text-white/25 text-xs leading-relaxed mb-6">
                     Click the link to activate your account, then sign in.
@@ -143,9 +143,9 @@ export default function SignupPage() {
 
                   {/* Pricing badge */}
                   <div className="inline-flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-3 py-1.5 mb-7">
-                    <span className="text-white/35 text-xs line-through">$20/mo</span>
-                    <span className="text-emerald-400 font-black text-xs">→ FREE</span>
-                    <span className="text-white/35 text-xs">· 7 days · no card</span>
+                    <span className="text-emerald-400 font-black text-xs">FREE</span>
+                    <span className="text-white/35 text-xs">· Pro $20/mo</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">60% OFF</span>
                   </div>
 
                   <AnimatePresence>
@@ -168,7 +168,7 @@ export default function SignupPage() {
 
                     {/* Password with show/hide */}
                     <div>
-                      <label className="block text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-2">
+                      <label className="block text-[11px] font-semibold text-white/60 uppercase tracking-wider mb-2">
                         Password
                       </label>
                       <div className="relative">
@@ -233,12 +233,14 @@ function InputField({
   onChange: (v: string) => void
   placeholder: string
 }) {
+  const id = label.toLowerCase().replace(/\s+/g, '-')
   return (
     <div>
-      <label className="block text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-2">
+      <label htmlFor={id} className="block text-[11px] font-semibold text-white/60 uppercase tracking-wider mb-2">
         {label}
       </label>
       <input
+        id={id}
         type={type}
         value={value}
         onChange={e => onChange(e.target.value)}

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { SylloMark } from '@/components/ui/SylloLogo'
+import ThemeToggle from '@/components/ui/ThemeToggle'
 
 const pageTitles: Record<string, string> = {
   '/dashboard': 'Dashboard',
@@ -16,6 +17,8 @@ const pageTitles: Record<string, string> = {
   '/ai': 'AI Tutor',
   '/progress': 'Progress',
   '/settings': 'Settings',
+  '/solve': 'Live Solve',
+  '/developer': 'Developer API',
 }
 
 export default function MobileHeader() {
@@ -28,7 +31,7 @@ export default function MobileHeader() {
     const supabase = createClient()
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) return
-      supabase.from('student_profiles').select('full_name').eq('user_id', user.id).single().then(({ data }) => {
+      Promise.resolve(supabase.from('student_profiles').select('full_name').eq('user_id', user.id).single()).then(({ data }) => {
         const n = data?.full_name || user.email || ''
         const parts = n.split(' ').filter(Boolean)
         let computed = '?'
@@ -36,8 +39,8 @@ export default function MobileHeader() {
         else if (parts[0]) computed = parts[0].slice(0, 2).toUpperCase()
         setInitials(computed)
         sessionStorage.setItem('syllo_initials', computed)
-      })
-    })
+      }).catch(() => {})
+    }).catch(() => {})
   }, [])
 
   let title = 'Syllo'
@@ -45,14 +48,12 @@ export default function MobileHeader() {
     if (pathname === route || pathname.startsWith(route + '/')) { title = label; break }
   }
 
-  const isAI = pathname.startsWith('/ai')
-
   return (
     <header
       className="lg:hidden fixed top-0 left-0 right-0 z-50"
       style={{
-        background: '#09090f',
-        borderBottom: '1px solid rgba(255,255,255,0.07)',
+        background: 'var(--bg)',
+        borderBottom: '1px solid var(--border)',
         paddingTop: 'env(safe-area-inset-top, 0px)',
       }}
     >
@@ -65,14 +66,13 @@ export default function MobileHeader() {
         </Link>
 
         {/* Title */}
-        {!isAI && (
-          <span className="absolute left-1/2 -translate-x-1/2 text-[13px] font-bold text-white/90 tracking-tight">
-            {title}
-          </span>
-        )}
+        <span className="absolute left-1/2 -translate-x-1/2 text-[13px] font-bold text-white/90 tracking-tight">
+          {title}
+        </span>
 
-        {/* Right: avatar */}
-        <div className="ml-auto">
+        {/* Right: theme toggle + avatar */}
+        <div className="ml-auto flex items-center gap-1">
+          <ThemeToggle />
           <Link href="/settings"
             className="w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-black text-white shrink-0"
             style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', boxShadow: '0 2px 12px rgba(99,102,241,0.35)' }}>

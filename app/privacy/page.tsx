@@ -25,7 +25,7 @@ export default function PrivacyPage() {
 
       <main className="max-w-3xl mx-auto px-5 py-12 sm:py-16">
         <h1 className="text-3xl sm:text-4xl font-black text-white mb-2 tracking-tight">Privacy Policy</h1>
-        <p className="text-white/30 text-sm mb-10">Last updated: September 2026</p>
+        <p className="text-white/30 text-sm mb-10">Last updated: November 2026</p>
 
         <div className="space-y-8 text-white/60 leading-relaxed text-sm sm:text-base">
 
@@ -47,7 +47,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-lg font-bold text-white mb-3">AI and uploaded content</h2>
-            <p>Your uploaded PDFs and messages are sent to AI providers (currently Groq) to generate responses. These providers process the content to return an answer, and are contractually prohibited from using your data for training. We keep your files and conversations on our servers only as long as your account is active.</p>
+            <p>Your uploaded PDFs and messages are sent to AI providers (currently OpenAI) to generate responses. These providers process the content to return an answer and do not use your data for model training. We keep your files and conversations on our servers only as long as your account is active.</p>
           </section>
 
           <section>
@@ -67,7 +67,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-lg font-bold text-white mb-3">Contact</h2>
-            <p>Questions about your data? Email us at <span className="text-indigo-400">privacy@syllolb.vercel.app</span> or reach out through the app.</p>
+            <p>Questions about your data? Email us at <span className="text-indigo-400">support@syllolb.com</span> or reach out through the app.</p>
           </section>
 
         </div>

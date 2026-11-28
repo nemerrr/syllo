@@ -2,19 +2,28 @@ import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/
 import { NextResponse } from 'next/server'
 import { extractTextFromBuffer } from '@/services/documents/processor'
 import { chunkText } from '@/services/documents/chunker'
-import { claudeProvider } from '@/services/ai/claude'
+import { openaiProvider as claudeProvider } from '@/services/ai/openai'
+import { CREDIT_COSTS, checkAndDeductCredits } from '@/lib/credits'
 
 export const runtime = 'nodejs'
 export const maxDuration = 120
 
 export async function POST(req: Request) {
+  try {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { documentId } = await req.json()
+  let documentId: string
+  try {
+    const body = await req.json()
+    documentId = body.documentId
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  }
   if (!documentId) return NextResponse.json({ error: 'Missing documentId' }, { status: 400 })
 
+  // Verify document exists and belongs to user BEFORE deducting credits
   const { data: doc, error } = await supabase
     .from('documents')
     .select('*')
@@ -24,7 +33,15 @@ export async function POST(req: Request) {
 
   if (error || !doc) return NextResponse.json({ error: 'Document not found' }, { status: 404 })
 
+  // Credit check for document processing (AI embeddings + summary)
   const serviceClient = createServiceClient()
+  const { data: profileData } = await supabase.from('student_profiles').select('plan').eq('user_id', user.id).single()
+  const plan = profileData?.plan || 'free'
+  const creditResult = await checkAndDeductCredits(serviceClient, user.id, plan, CREDIT_COSTS.pdf)
+  if (!creditResult.allowed) {
+    return NextResponse.json({ error: 'daily_limit', used: creditResult.used, limit: creditResult.limit, plan }, { status: 429 })
+  }
+
   const { data: fileData, error: downloadError } = await serviceClient.storage
     .from('documents')
     .download(doc.file_path)
@@ -45,30 +62,58 @@ export async function POST(req: Request) {
 
   const chunks = chunkText(text, 800, 100)
 
-  // Generate embeddings if OpenAI key available, otherwise store without
-  let processedChunks = 0
+  // Generate embeddings and insert chunks in batches (not one-by-one)
   const hasOpenAI = !!process.env.OPENAI_API_KEY
+  const BATCH_SIZE = 20
 
-  for (const chunk of chunks) {
-    let embedding = null
+  const allRows: Array<{
+    document_id: string; course_id: string; user_id: string;
+    content: string; page_number: number; chunk_index: number;
+    embedding: number[] | null; metadata: Record<string, string>;
+  }> = []
+
+  // Build all rows, generating embeddings in batches
+  for (let i = 0; i < chunks.length; i += BATCH_SIZE) {
+    const batch = chunks.slice(i, i + BATCH_SIZE)
+    let embeddings: (number[] | null)[] = batch.map(() => null)
+
     if (hasOpenAI) {
       try {
         const { generateEmbedding } = await import('@/services/embeddings/openai')
-        embedding = await generateEmbedding(chunk.content)
+        embeddings = await Promise.all(
+          batch.map(c => generateEmbedding(c.content).catch(() => null))
+        )
       } catch {}
     }
 
-    await supabase.from('document_chunks').insert({
-      document_id: documentId,
-      course_id: doc.course_id,
-      user_id: user.id,
-      content: chunk.content,
-      page_number: chunk.pageNumber,
-      chunk_index: chunk.chunkIndex,
-      embedding,
-      metadata: { fileName: doc.name, fileType: doc.file_type },
-    })
-    processedChunks++
+    for (let j = 0; j < batch.length; j++) {
+      allRows.push({
+        document_id: documentId,
+        course_id: doc.course_id,
+        user_id: user.id,
+        content: batch[j].content,
+        page_number: batch[j].pageNumber,
+        chunk_index: batch[j].chunkIndex,
+        embedding: embeddings[j],
+        metadata: { fileName: doc.name, fileType: doc.file_type },
+      })
+    }
+  }
+
+  // Bulk insert all chunks at once
+  let processedChunks = 0
+  if (allRows.length > 0) {
+    const { error: insertError } = await supabase.from('document_chunks').insert(allRows)
+    if (insertError) {
+      console.error('Chunk insert error:', insertError)
+      // Mark document as failed so the user knows processing didn't complete
+      await supabase.from('documents').update({
+        status: 'error',
+        summary: 'Failed to store document chunks. Please try re-uploading.',
+      }).eq('id', documentId).eq('user_id', user.id)
+      return NextResponse.json({ error: 'Failed to store document chunks' }, { status: 500 })
+    }
+    processedChunks = allRows.length
   }
 
   // Generate summary using Claude
@@ -78,11 +123,15 @@ export async function POST(req: Request) {
     summary = analysis.summary
   } catch {}
 
-  await supabase.from('documents').update({
+  const { data: updatedDoc } = await supabase.from('documents').update({
     status: 'ready',
     page_count: chunks.length,
     summary,
-  }).eq('id', documentId)
+  }).eq('id', documentId).select().single()
 
-  return NextResponse.json({ ok: true, chunks: processedChunks, summary })
+  return NextResponse.json(updatedDoc || { ok: true, chunks: processedChunks, summary })
+  } catch (err) {
+    console.error('Document process error:', err)
+    return NextResponse.json({ error: 'Failed to process document' }, { status: 500 })
+  }
 }

@@ -4,6 +4,9 @@ import { cn } from '@/lib/utils'
 import { BookOpen } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
+import rehypeKatex from 'rehype-katex'
+import 'katex/dist/katex.min.css'
 
 interface Source {
   document_name?: string
@@ -54,7 +57,8 @@ export default function MessageBubble({ role, content, sources, streaming }: Mes
           ) : (
             <div className="prose-ai">
               <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
+                remarkPlugins={[remarkGfm, remarkMath]}
+                rehypePlugins={[rehypeKatex]}
                 components={{
                   p: ({ children }) => <p className="mb-2 last:mb-0 leading-relaxed">{children}</p>,
                   strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,

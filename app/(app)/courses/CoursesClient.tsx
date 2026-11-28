@@ -43,12 +43,12 @@ export default function CoursesClient({ userId, initialCourses }: Props) {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-zinc-100">Courses</h1>
-          <p className="text-zinc-500 text-sm mt-1">{courses.length} active course{courses.length !== 1 ? 's' : ''}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-8">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold" style={{ color: 'var(--fg)' }}>Courses</h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--fg-dim)' }}>{courses.length} active course{courses.length !== 1 ? 's' : ''}</p>
         </div>
-        <Button onClick={() => setShowForm(true)} className="gap-2">
+        <Button onClick={() => setShowForm(true)} className="gap-2 shrink-0">
           <Plus size={16} />
           Add Course
         </Button>
@@ -56,11 +56,11 @@ export default function CoursesClient({ userId, initialCourses }: Props) {
 
       {courses.length === 0 ? (
         <div className="text-center py-20">
-          <div className="w-16 h-16 bg-zinc-900 rounded-2xl border border-zinc-800 flex items-center justify-center mx-auto mb-4">
-            <BookOpen size={28} className="text-zinc-600" />
+          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+            <BookOpen size={28} style={{ color: 'var(--fg-faint)' }} />
           </div>
-          <h2 className="text-xl font-semibold text-zinc-300 mb-2">No courses yet</h2>
-          <p className="text-zinc-500 text-sm mb-6">Add your first course to start organizing your studies.</p>
+          <h2 className="text-xl font-semibold mb-2" style={{ color: 'var(--fg)' }}>No courses yet</h2>
+          <p className="text-sm mb-6" style={{ color: 'var(--fg-dim)' }}>Add your first course to start organizing your studies.</p>
           <Button onClick={() => setShowForm(true)} className="gap-2">
             <Plus size={16} />
             Add Your First Course

@@ -3,7 +3,7 @@ import './globals.css'
 import { Toaster } from 'sonner'
 import { ThemeProvider } from '@/components/ThemeProvider'
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://syllolb.vercel.app'
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.syllolb.com'
 
 export const viewport: Viewport = {
   themeColor: '#6366f1',
@@ -46,21 +46,21 @@ export const metadata: Metadata = {
     images: [`${siteUrl}/opengraph-image`],
   },
   robots: { index: true, follow: true },
+  alternates: { canonical: '/' },
+  verification: {
+    google: '7UNVjK1391q3v1AH0fUDwRXUh651Y6PFUFj5LtbJLjE',
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="Syllo" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="apple-touch-icon" sizes="512x512" href="/apple-touch-icon.png" />
         <style>{`html { scroll-padding-top: 80px; }`}</style>
       </head>
-      <body className="bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 min-h-screen antialiased transition-colors duration-200">
+      <body className="min-h-screen antialiased transition-colors duration-200" style={{ background: 'var(--bg)', color: 'var(--fg)' }}>
         <ThemeProvider>
           {children}
           <Toaster position="bottom-right" theme="system" />

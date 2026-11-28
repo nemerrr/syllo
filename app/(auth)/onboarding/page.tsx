@@ -170,7 +170,7 @@ export default function OnboardingPage() {
             {step > 0 && step < 4 && (
               <div className="flex flex-col items-center mb-6 gap-2">
                 <div className="flex gap-2">
-                  {[1, 2, 3, 4].map(i => (
+                  {[1, 2, 3].map(i => (
                     <div
                       key={i}
                       className={`rounded-full transition-all duration-300 ${
@@ -272,6 +272,7 @@ export default function OnboardingPage() {
                   </div>
 
                   <GradientButton onClick={handleProfileNext} label="Continue" icon={<ArrowRight size={15} />} loading={loading} />
+                  <button onClick={() => goTo(0)} className="mt-3 text-sm text-white/30 hover:text-white/50 transition-colors w-full text-center py-2">← Back</button>
                 </motion.div>
               )}
 
@@ -325,7 +326,7 @@ export default function OnboardingPage() {
                         <button
                           key={c.hex}
                           onClick={() => setCourseColor(c.hex)}
-                          className="w-8 h-8 rounded-xl flex items-center justify-center transition-transform active:scale-90 hover:scale-110"
+                          className="w-10 h-10 rounded-xl flex items-center justify-center transition-transform active:scale-90 hover:scale-110"
                           style={{ backgroundColor: c.hex }}
                           title={c.label}
                         >
@@ -338,6 +339,7 @@ export default function OnboardingPage() {
                   </div>
 
                   <GradientButton onClick={handleCourseNext} label="Continue" icon={<ArrowRight size={15} />} loading={loading} />
+                  <button onClick={() => goTo(1)} className="mt-3 text-sm text-white/30 hover:text-white/50 transition-colors w-full text-center py-2">← Back</button>
                 </motion.div>
               )}
 
@@ -425,12 +427,15 @@ export default function OnboardingPage() {
 
                   <GradientButton onClick={handleDeadlineNext} label="Continue" icon={<ArrowRight size={15} />} loading={loading} />
 
-                  <button
-                    onClick={() => goTo(4)}
-                    className="w-full mt-3 text-center text-sm text-white/25 hover:text-white/50 transition-colors py-2"
-                  >
-                    Skip for now
-                  </button>
+                  <div className="flex items-center justify-between mt-3">
+                    <button onClick={() => goTo(2)} className="text-sm text-white/30 hover:text-white/50 transition-colors py-2 px-2">← Back</button>
+                    <button
+                      onClick={() => goTo(4)}
+                      className="text-sm text-white/25 hover:text-white/50 transition-colors py-2 px-2"
+                    >
+                      Skip for now
+                    </button>
+                  </div>
                 </motion.div>
               )}
 
@@ -463,7 +468,14 @@ export default function OnboardingPage() {
                   </p>
 
                   <GradientButton
-                    onClick={() => router.push('/dashboard')}
+                    onClick={() => {
+                      fetch('/api/profile', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ onboarding_completed: true }),
+                      }).catch(() => {})
+                      router.push('/dashboard')
+                    }}
                     label="Go to Dashboard"
                     icon={<ArrowRight size={15} />}
                   />
@@ -495,12 +507,14 @@ function OnboardInput({
   required?: boolean
   type?: string
 }) {
+  const id = label.toLowerCase().replace(/\s+/g, '-')
   return (
     <div>
-      <label className="block text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-2">
+      <label htmlFor={id} className="block text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-2">
         {label}
       </label>
       <input
+        id={id}
         type={type}
         value={value}
         onChange={e => onChange(e.target.value)}

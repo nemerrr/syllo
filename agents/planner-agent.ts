@@ -1,4 +1,4 @@
-import { claudeProvider } from '@/services/ai/claude'
+import { openaiProvider as claudeProvider } from '@/services/ai/openai'
 import { prioritizeItems, generateDailyPlan, type PrioritizableItem } from '@/services/planner/priority'
 
 interface PlannerInput {
@@ -9,6 +9,7 @@ interface PlannerInput {
     estimated_hours: number
     importance: string
     status: string
+    course_id?: string
   }>
   exams: Array<{
     title: string
@@ -29,7 +30,7 @@ export async function generateStudyPlan(input: PlannerInput) {
       .map(a => ({
         id: Math.random().toString(),
         title: a.title,
-        course: courses.find(() => true)?.name || 'Unknown',
+        course: courses.find(c => c.id === a.course_id)?.name || 'Unknown',
         type: 'assignment' as const,
         dueDate: a.due_date,
         estimatedHours: a.estimated_hours || 2,

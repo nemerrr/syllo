@@ -5,7 +5,7 @@ export const alt = 'Syllo — Your Academic OS'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://syllolb.vercel.app'
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.syllolb.com'
 
 export default async function Image() {
   // Load the actual Syllo logo from public/
@@ -120,7 +120,7 @@ export default async function Image() {
           padding: '14px 80px',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         }}>
-          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.18)', fontWeight: 500, display: 'flex' }}>syllolb.vercel.app</div>
+          <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.18)', fontWeight: 500, display: 'flex' }}>syllolb.com</div>
           <div style={{ display: 'flex', gap: 24 }}>
             {['For university students', 'AI-powered', 'Private & secure'].map(t => (
               <div key={t} style={{ fontSize: 13, color: 'rgba(255,255,255,0.15)', display: 'flex' }}>{t}</div>

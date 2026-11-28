@@ -44,9 +44,30 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
     }
 
+    // Verify course belongs to user if course_id is provided
+    if (body.course_id) {
+      const { data: course } = await supabase
+        .from('courses')
+        .select('id')
+        .eq('id', body.course_id)
+        .eq('user_id', user.id)
+        .single()
+      if (!course) return NextResponse.json({ error: 'Course not found' }, { status: 404 })
+    }
+
+    const VALID_TYPES = ['study', 'assignment', 'exam', 'review', 'other']
     const { data, error } = await supabase
       .from('tasks')
-      .insert({ ...body, user_id: user.id })
+      .insert({
+        user_id: user.id,
+        title: typeof body.title === 'string' ? body.title.slice(0, 500) : '',
+        course_id: body.course_id,
+        priority_score: Math.max(0, Math.min(100, Number(body.priority_score) || 0)),
+        due_date: body.due_date || null,
+        estimated_minutes: Math.max(0, Math.min(1440, Number(body.estimated_minutes) || 0)),
+        type: VALID_TYPES.includes(body.type as string) ? body.type : 'other',
+        source_id: typeof body.source_id === 'string' ? body.source_id.slice(0, 100) : null,
+      })
       .select()
       .single()
 

@@ -30,6 +30,7 @@ export const runtime = 'edge'
  *   { "result": "..." }
  */
 export async function POST(req: Request) {
+  try {
   const auth = await validateApiKey(req.headers.get('authorization'))
   if (!auth.valid) {
     return NextResponse.json({ error: auth.error }, { status: auth.status })
@@ -56,6 +57,11 @@ export async function POST(req: Request) {
 
   if (!content && !image) {
     return NextResponse.json({ error: 'Provide either `content` (text) or `image` (base64)' }, { status: 400 })
+  }
+
+  // Cap base64 image at ~10 MB
+  if (image && (typeof image !== 'string' || image.length > 14_000_000)) {
+    return NextResponse.json({ error: 'Image too large (max ~10 MB)' }, { status: 413 })
   }
 
   // Build the prompt
@@ -111,4 +117,8 @@ export async function POST(req: Request) {
   const result = data.candidates?.[0]?.content?.parts?.[0]?.text ?? ''
 
   return NextResponse.json({ result })
+  } catch (err) {
+    console.error('v1/analyze error:', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
 }

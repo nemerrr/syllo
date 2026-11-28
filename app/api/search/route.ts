@@ -10,7 +10,9 @@ export async function POST(request: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const { query, courseId, limit = 8 } = await request.json()
+    const body = await request.json()
+    const { query, courseId } = body
+    const limit = Math.min(Math.max(Number(body.limit) || 8, 1), 50)
     if (!query) return NextResponse.json({ error: 'query required' }, { status: 400 })
 
     const results = courseId

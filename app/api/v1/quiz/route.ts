@@ -32,6 +32,7 @@ export const runtime = 'edge'
  *   }
  */
 export async function POST(req: Request) {
+  try {
   const auth = await validateApiKey(req.headers.get('authorization'))
   if (!auth.valid) {
     return NextResponse.json({ error: auth.error }, { status: auth.status })
@@ -95,5 +96,9 @@ Return ONLY valid JSON in this exact format (no markdown, no explanation):
     return NextResponse.json(parsed)
   } catch {
     return NextResponse.json({ error: 'AI returned invalid JSON', raw }, { status: 502 })
+  }
+  } catch (err) {
+    console.error('v1/quiz error:', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }

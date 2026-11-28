@@ -27,12 +27,6 @@ const nextConfig = {
       { protocol: 'https', hostname: 'www.google.com' },
     ],
   },
-  // Reduce JS sent to client
-  modularizeImports: {
-    'lucide-react': {
-      transform: 'lucide-react/dist/esm/icons/{{kebabCase member}}',
-    },
-  },
 }
 
 export default withPWA(nextConfig)

@@ -9,17 +9,25 @@ export default async function AIPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: courses } = await supabase
-    .from('courses')
-    .select('id, name, color, code')
-    .eq('user_id', user.id)
-    .eq('is_active', true)
+  const [{ data: courses }, { data: conversations }] = await Promise.all([
+    supabase
+      .from('courses')
+      .select('id, name, color, code')
+      .eq('user_id', user.id)
+      .eq('is_active', true),
+    supabase
+      .from('ai_conversations')
+      .select('id, title, course_id, created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(30),
+  ])
 
   const hasApiKey = !!process.env.OPENAI_API_KEY
 
   if (!hasApiKey) {
     return (
-      <div className="flex h-[calc(100dvh_-_3.5rem_-_5rem)] lg:h-screen items-center justify-center p-6">
+      <div className="flex items-center justify-center p-6 ai-chat-mobile">
         <div className="max-w-md w-full text-center">
           <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center mx-auto mb-5">
             <AlertCircle size={28} className="text-amber-400" />
@@ -34,7 +42,7 @@ export default async function AIPage() {
   }
 
   return (
-    <div className="flex bg-zinc-950 lg:h-screen" style={{ height: 'calc(100svh - 3.5rem - 5rem)' }} suppressHydrationWarning>
+    <div className="flex bg-zinc-950 ai-chat-mobile" suppressHydrationWarning>
       {/* Left sidebar — desktop only */}
       <div className="w-56 border-r border-zinc-800/50 flex-col bg-zinc-950 hidden lg:flex">
         <div className="p-4 border-b border-zinc-800/50">
@@ -46,6 +54,20 @@ export default async function AIPage() {
         </div>
 
         <div className="flex-1 p-3 overflow-y-auto">
+          {/* Recent chats */}
+          {(conversations || []).length > 0 && (
+            <>
+              <div className="text-xs font-medium text-zinc-600 uppercase tracking-wider mb-2 px-2">Recent Chats</div>
+              <div className="space-y-0.5 mb-4">
+                {(conversations || []).slice(0, 15).map(conv => (
+                  <div key={conv.id} className="px-3 py-2 rounded-lg text-xs text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200 cursor-pointer transition-colors truncate" title={conv.title}>
+                    {conv.title}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
           <div className="text-xs font-medium text-zinc-600 uppercase tracking-wider mb-2 px-2">Courses</div>
           <div className="space-y-0.5">
             {(courses || []).map(course => (
@@ -67,7 +89,7 @@ export default async function AIPage() {
 
       {/* Main chat area */}
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-        <ChatInterface courses={courses || []} />
+        <ChatInterface courses={courses || []} conversations={conversations || []} />
       </div>
     </div>
   )

@@ -25,7 +25,7 @@ interface CourseCardProps {
 }
 
 export default function CourseCard({ course, documentCount = 0, assignmentCount = 0 }: CourseCardProps) {
-  const nextExam = course.exam_dates?.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+  const nextExam = [...(course.exam_dates || [])].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
     .find(e => daysUntil(e.date) > 0)
 
   return (

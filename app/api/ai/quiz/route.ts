@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { generateQuizFromCourse } from '@/services/quiz/generator'
 import { rateLimit } from '@/lib/ratelimit'
+import { checkAndDeductCredits, CREDIT_COSTS } from '@/lib/credits'
 
 export const runtime = 'edge'
 
 export async function POST(request: NextRequest) {
+  try {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -26,6 +28,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
   if (!courseId) return NextResponse.json({ error: 'courseId required' }, { status: 400 })
+
+  // Credit check
+  const { data: profile } = await supabase.from('student_profiles').select('plan').eq('user_id', user.id).single()
+  const plan = profile?.plan || 'free'
+  const creditResult = await checkAndDeductCredits(createServiceClient(), user.id, plan, CREDIT_COSTS.quiz)
+  if (!creditResult.allowed) {
+    return NextResponse.json({ error: 'daily_limit', used: creditResult.used, limit: creditResult.limit, plan }, { status: 429 })
+  }
 
   // Verify course ownership (IDOR prevention)
   const { data: course } = await supabase
@@ -70,9 +80,19 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    return NextResponse.json({ quiz, questions })
+    // Normalize correctAnswer → correct_answer so the frontend QuizQuestion interface matches
+    const normalizedQuestions = questions.map(q => ({
+      ...q,
+      correct_answer: q.correctAnswer,
+    }))
+
+    return NextResponse.json({ quiz, questions: normalizedQuestions })
   } catch (e) {
     console.error('Quiz generation error:', e)
+    return NextResponse.json({ error: 'Failed to generate quiz. Please try again.' }, { status: 500 })
+  }
+  } catch (err) {
+    console.error('Quiz route error:', err)
     return NextResponse.json({ error: 'Failed to generate quiz. Please try again.' }, { status: 500 })
   }
 }

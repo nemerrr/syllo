@@ -23,10 +23,18 @@ export default function WhatShouldIDoNow() {
 
     try {
       const res = await fetch('/api/ai/agent', { method: 'POST' })
-      const data = await res.json()
-      setRecommendation(data.recommendation || 'No recommendation available.')
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        if (data.error === 'daily_limit') {
+          setRecommendation(`You've reached your daily credit limit. ${data.plan === 'free' ? 'Upgrade for more.' : 'Resets at midnight.'}`)
+        } else {
+          setRecommendation('Unable to get recommendation. Please try again.')
+        }
+      } else {
+        setRecommendation(data.reason || data.recommendation || 'No recommendation available.')
+      }
     } catch {
-      setRecommendation('Unable to get recommendation. Please check your API keys.')
+      setRecommendation('Unable to get recommendation. Please check your connection.')
     } finally {
       setLoading(false)
     }

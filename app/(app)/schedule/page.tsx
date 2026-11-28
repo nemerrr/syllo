@@ -56,6 +56,11 @@ export default function SchedulePage() {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [exporting, setExporting] = useState(false)
+  const [mobileDay, setMobileDay] = useState(() => {
+    const days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
+    const today = days[new Date().getDay()]
+    return DAYS.find(d => d.key === today)?.key || 'mon'
+  })
   const scheduleRef = useRef<HTMLDivElement>(null)
   const [profile, setProfile] = useState<{ full_name?: string; university?: string } | null>(null)
   const [form, setForm] = useState({
@@ -72,21 +77,26 @@ export default function SchedulePage() {
   }, [])
 
   async function load() {
-    const supabase = createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    try {
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { window.location.href = '/login'; return }
 
-    const [schedRes, coursesRes, profileRes] = await Promise.all([
-      fetch('/api/schedule').then(r => r.json()),
-      supabase.from('courses').select('id,name,code,color,icon,professor').eq('is_active', true).eq('user_id', user.id),
-      supabase.from('student_profiles').select('full_name,university').eq('user_id', user.id).single(),
-    ])
+      const [schedRes, coursesRes, profileRes] = await Promise.all([
+        fetch('/api/schedule').then(r => r.json()).catch(() => []),
+        supabase.from('courses').select('id,name,code,color,icon,professor').eq('is_active', true).eq('user_id', user.id),
+        supabase.from('student_profiles').select('full_name,university').eq('user_id', user.id).single(),
+      ])
 
-    setSchedule(Array.isArray(schedRes) ? schedRes : [])
-    setCourses(coursesRes.data || [])
-    setProfile(profileRes.data)
-    if (coursesRes.data?.[0]) setForm(f => ({ ...f, course_id: coursesRes.data![0].id }))
-    setLoading(false)
+      setSchedule(Array.isArray(schedRes) ? schedRes : [])
+      setCourses(coursesRes.data || [])
+      setProfile(profileRes.data)
+      if (coursesRes.data?.[0]) setForm(f => ({ ...f, course_id: coursesRes.data![0].id }))
+    } catch {
+      toast.error('Failed to load schedule')
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function addClasses() {
@@ -128,8 +138,13 @@ export default function SchedulePage() {
   }
 
   async function deleteEntry(id: string) {
-    await fetch(`/api/schedule?id=${id}`, { method: 'DELETE' })
-    setSchedule(prev => prev.filter(e => e.id !== id))
+    try {
+      const res = await fetch(`/api/schedule?id=${id}`, { method: 'DELETE' })
+      if (!res.ok) { toast.error('Failed to delete entry'); return }
+      setSchedule(prev => prev.filter(e => e.id !== id))
+    } catch {
+      toast.error('Failed to delete entry')
+    }
   }
 
   async function saveAsImage() {
@@ -137,8 +152,9 @@ export default function SchedulePage() {
     setExporting(true)
     try {
       const html2canvas = (await import('html2canvas')).default
+      const bgColor = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#09090f'
       const canvas = await html2canvas(scheduleRef.current, {
-        backgroundColor: '#09090f',
+        backgroundColor: bgColor,
         scale: 2,
         useCORS: true,
         logging: false,
@@ -214,7 +230,7 @@ export default function SchedulePage() {
       </div>
 
       {/* Export area — only this gets captured */}
-      <div ref={scheduleRef} className="rounded-2xl p-6" style={{ background: '#09090f' }}>
+      <div ref={scheduleRef} className="rounded-2xl p-6" style={{ background: 'var(--bg)' }}>
 
       {/* Export header — clean branding, no buttons */}
       <div className="flex items-center justify-between mb-6">
@@ -263,8 +279,65 @@ export default function SchedulePage() {
         </div>
       )}
 
-      {/* Weekly Grid */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm">
+      {/* ── Mobile: single-day view ── */}
+      <div className="sm:hidden">
+        {/* Day selector pills */}
+        <div className="flex gap-1.5 mb-4 overflow-x-auto scrollbar-hide pb-1">
+          {DAYS.map(day => {
+            const hasClasses = schedule.some(e => e.day_of_week === day.key)
+            return (
+              <button
+                key={day.key}
+                onClick={() => setMobileDay(day.key)}
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold tracking-wide shrink-0 transition-all min-w-[52px] ${
+                  mobileDay === day.key
+                    ? 'bg-indigo-500/20 border border-indigo-500/40 text-indigo-400'
+                    : hasClasses
+                      ? 'bg-zinc-900 border border-zinc-800 text-zinc-300'
+                      : 'bg-zinc-900 border border-zinc-800 text-zinc-600'
+                }`}
+              >
+                {day.short}
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Classes for selected day */}
+        <div className="space-y-3">
+          {schedule.filter(e => e.day_of_week === mobileDay).length === 0 && (
+            <div className="text-center py-10 text-zinc-500 text-sm">No classes on {DAYS.find(d => d.key === mobileDay)?.label}</div>
+          )}
+          {schedule
+            .filter(e => e.day_of_week === mobileDay)
+            .sort((a, b) => timeToMinutes(a.start_time) - timeToMinutes(b.start_time))
+            .map(entry => {
+              const color = entry.courses?.color || '#6366f1'
+              return (
+                <div key={entry.id} className="relative bg-zinc-900 border rounded-2xl p-4 group" style={{ borderColor: color + '40', borderLeftWidth: 4, borderLeftColor: color }}>
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="font-bold text-sm" style={{ color }}>{entry.courses?.name || entry.courses?.code}</div>
+                      {entry.section && <div className="text-xs text-zinc-400 mt-0.5">Section {entry.section}</div>}
+                      <div className="text-xs text-zinc-500 mt-1">{formatTime(entry.start_time)} – {formatTime(entry.end_time)}</div>
+                      {entry.room && <div className="text-xs text-zinc-400 mt-0.5">{entry.room}</div>}
+                      {entry.courses?.professor && <div className="text-xs text-zinc-500 mt-0.5">{entry.courses.professor}</div>}
+                    </div>
+                    <button
+                      onClick={() => deleteEntry(entry.id)}
+                      className="w-9 h-9 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 flex items-center justify-center shrink-0"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+        </div>
+      </div>
+
+      {/* ── Desktop: Weekly Grid ── */}
+      <div className="hidden sm:block bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm">
 
         {/* Day headers */}
         <div className="grid border-b border-zinc-200 dark:border-zinc-800" style={{ gridTemplateColumns: '64px repeat(6, 1fr)' }}>
@@ -296,7 +369,7 @@ export default function SchedulePage() {
           </div>
 
           {/* Day columns */}
-          <div className="flex-1 grid" style={{ gridTemplateColumns: 'repeat(6, 1fr)', minWidth: 600 }}>
+          <div className="flex-1 grid" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}>
             {DAYS.map((day) => {
               const dayEntries = schedule.filter(e => e.day_of_week === day.key)
               return (
@@ -362,9 +435,9 @@ export default function SchedulePage() {
                         {/* Delete button on hover */}
                         <button
                           onClick={() => deleteEntry(entry.id)}
-                          className="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-500/80 text-white flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
+                          className="absolute top-1 right-1 w-8 h-8 rounded-full bg-red-500/80 text-white flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
                         >
-                          <X size={10} />
+                          <X size={12} />
                         </button>
                       </div>
                     )
@@ -410,7 +483,7 @@ export default function SchedulePage() {
                 <select
                   value={form.course_id}
                   onChange={e => setForm(f => ({ ...f, course_id: e.target.value }))}
-                  className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-sm text-zinc-900 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-base lg:text-sm text-zinc-900 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   {courses.map(c => (
                     <option key={c.id} value={c.id}>{c.icon} {c.code ? `${c.code} — ` : ''}{c.name}</option>
@@ -447,7 +520,7 @@ export default function SchedulePage() {
                     type="time"
                     value={form.start_time}
                     onChange={e => setForm(f => ({ ...f, start_time: e.target.value }))}
-                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-zinc-900 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-base lg:text-sm text-zinc-900 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
                 <div>
@@ -456,7 +529,7 @@ export default function SchedulePage() {
                     type="time"
                     value={form.end_time}
                     onChange={e => setForm(f => ({ ...f, end_time: e.target.value }))}
-                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-zinc-900 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-base lg:text-sm text-zinc-900 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
               </div>
@@ -469,7 +542,7 @@ export default function SchedulePage() {
                     value={form.room}
                     onChange={e => setForm(f => ({ ...f, room: e.target.value }))}
                     placeholder="e.g. 208-C"
-                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-zinc-900 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-base lg:text-sm text-zinc-900 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
                 <div>
@@ -478,7 +551,7 @@ export default function SchedulePage() {
                     value={form.section}
                     onChange={e => setForm(f => ({ ...f, section: e.target.value }))}
                     placeholder="e.g. Sec A"
-                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-zinc-900 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-base lg:text-sm text-zinc-900 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
               </div>

@@ -73,8 +73,8 @@ export async function validateApiKey(authHeader: string | null | undefined): Pro
     }
   }
 
-  // Increment usage counters
-  await supabase
+  // Atomic increment with optimistic lock to prevent race conditions
+  const { data: updated } = await supabase
     .from('api_keys')
     .update({
       usage_count: (data.usage_count || 0) + 1,
@@ -82,6 +82,25 @@ export async function validateApiKey(authHeader: string | null | undefined): Pro
       last_used_at: now.toISOString(),
     })
     .eq('id', data.id)
+    .eq('daily_usage', dailyUsage)
+    .select('daily_usage')
+
+  // If optimistic lock failed (concurrent request), re-read and check limit
+  if (!updated || updated.length === 0) {
+    const { data: fresh } = await supabase
+      .from('api_keys')
+      .select('daily_usage')
+      .eq('id', data.id)
+      .single()
+    if ((fresh?.daily_usage ?? 0) >= DAILY_LIMIT) {
+      return { valid: false, error: `Daily rate limit exceeded (${DAILY_LIMIT} requests/day).`, status: 429 }
+    }
+    // Retry once
+    await supabase
+      .from('api_keys')
+      .update({ daily_usage: (fresh?.daily_usage ?? 0) + 1, usage_count: (data.usage_count || 0) + 1, last_used_at: now.toISOString() })
+      .eq('id', data.id)
+  }
 
   return { valid: true, userId: data.user_id, keyId: data.id }
 }

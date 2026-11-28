@@ -1,12 +1,13 @@
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
-import { claudeProvider } from '@/services/ai/claude'
+import { openaiProvider as claudeProvider } from '@/services/ai/openai'
 import { daysUntil } from '@/lib/utils'
-import { getPlanLimit, CREDIT_COSTS } from '@/lib/credits'
+import { CREDIT_COSTS, checkAndDeductCredits } from '@/lib/credits'
 
 export const runtime = 'edge'
 
 export async function POST(req: Request) {
+  try {
   if (!process.env.OPENAI_API_KEY) {
     return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
   }
@@ -24,30 +25,22 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
 
-  const today = new Date().toISOString().split('T')[0]
-  const cost = CREDIT_COSTS.revision // same cost as revision (3 credits)
+  const cost = CREDIT_COSTS.panic
 
-  const [profileRes, creditsRes, coursesRes, assignmentsRes, examsRes] = await Promise.all([
+  const [profileRes, coursesRes, assignmentsRes, examsRes] = await Promise.all([
     supabase.from('student_profiles').select('*').eq('user_id', user.id).single(),
-    supabase.from('daily_credits').select('credits_used').eq('user_id', user.id).eq('date', today).single(),
     supabase.from('courses').select('name').eq('user_id', user.id).eq('is_active', true),
     supabase.from('assignments').select('*, courses(name)').eq('user_id', user.id).neq('status', 'submitted').order('due_date').limit(10),
     supabase.from('exams').select('*, courses(name)').eq('user_id', user.id).eq('status', 'upcoming').order('exam_date').limit(10),
   ])
 
   const plan = profileRes.data?.plan || 'free'
-  const limit = getPlanLimit(plan)
-  const used = creditsRes.data?.credits_used || 0
 
-  if (used + cost > limit) {
-    return NextResponse.json({ error: 'daily_limit', used, limit, plan }, { status: 429 })
+  // Atomic credit check + deduction (prevents race conditions)
+  const creditResult = await checkAndDeductCredits(createServiceClient(), user.id, plan, cost)
+  if (!creditResult.allowed) {
+    return NextResponse.json({ error: 'daily_limit', used: creditResult.used, limit: creditResult.limit, plan }, { status: 429 })
   }
-
-  // Deduct credits — fire and forget
-  createServiceClient()
-    .from('daily_credits')
-    .upsert({ user_id: user.id, date: today, credits_used: (used || 0) + cost }, { onConflict: 'user_id,date' })
-    .then(({ error }) => { if (error) console.error('Credit deduction failed:', error) })
 
   const assignments = assignmentsRes.data || []
   const exams = examsRes.data || []
@@ -64,7 +57,15 @@ Exams: ${exams.map((e: { courses: unknown; exam_date: string }) => `${(e.courses
 Assignments: ${assignments.map((a: { title: string; due_date: string; estimated_hours?: number }) => `${a.title} due in ${daysUntil(a.due_date)} days (${a.estimated_hours}h estimated)`).join(', ') || 'none'}
 `
 
-  const result = await claudeProvider.panicMode(situation, studentState)
-
-  return NextResponse.json(result)
+  try {
+    const result = await claudeProvider.panicMode(situation, studentState)
+    return NextResponse.json(result)
+  } catch (err) {
+    console.error('Panic mode error:', err)
+    return NextResponse.json({ error: 'Failed to generate panic plan' }, { status: 500 })
+  }
+  } catch (err) {
+    console.error('Panic route error:', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
 }

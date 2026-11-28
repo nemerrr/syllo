@@ -7,12 +7,13 @@ export default async function ProgressPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
+  const fallback = { data: null }
   const [coursesRes, assignmentsRes, examsRes, quizAttemptsRes, topicProgressRes] = await Promise.all([
-    supabase.from('courses').select('*').eq('user_id', user.id).eq('is_active', true),
-    supabase.from('assignments').select('*').eq('user_id', user.id),
-    supabase.from('exams').select('*').eq('user_id', user.id),
-    supabase.from('quiz_attempts').select('*').eq('user_id', user.id).order('completed_at', { ascending: false }).limit(20),
-    supabase.from('topic_progress').select('*').eq('user_id', user.id).order('mastery_score', { ascending: false }),
+    supabase.from('courses').select('*').eq('user_id', user.id).eq('is_active', true).then(r => r, () => fallback),
+    supabase.from('assignments').select('*').eq('user_id', user.id).then(r => r, () => fallback),
+    supabase.from('exams').select('*').eq('user_id', user.id).then(r => r, () => fallback),
+    supabase.from('quiz_attempts').select('*').eq('user_id', user.id).order('completed_at', { ascending: false }).limit(20).then(r => r, () => fallback),
+    supabase.from('topic_progress').select('*').eq('user_id', user.id).order('mastery_score', { ascending: false }).then(r => r, () => fallback),
   ])
 
   const courses = coursesRes.data || []
@@ -50,8 +51,8 @@ export default async function ProgressPage() {
           <TrendingUp size={16} className="text-indigo-400" />
           <span className="text-xs font-bold text-indigo-400 uppercase tracking-widest">Analytics</span>
         </div>
-        <h1 className="text-2xl font-black text-zinc-100 tracking-tight">Your Progress</h1>
-        <p className="text-zinc-500 text-sm mt-1">
+        <h1 className="text-2xl font-black tracking-tight" style={{ color: 'var(--fg)' }}>Your Progress</h1>
+        <p className="text-sm mt-1" style={{ color: 'var(--fg-faint)' }}>
           {courses.length} course{courses.length !== 1 ? 's' : ''} · {attempts.length} quiz{attempts.length !== 1 ? 'zes' : ''} taken
         </p>
       </div>
@@ -104,8 +105,8 @@ export default async function ProgressPage() {
 
       <div className="grid lg:grid-cols-2 gap-5">
         {/* Course breakdown */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-zinc-800/50">
+        <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+          <div className="px-5 py-4" style={{ borderBottom: '1px solid var(--border-sub)' }}>
             <h2 className="font-bold text-zinc-100 text-sm">Course Completion</h2>
           </div>
           <div className="p-5">
@@ -141,8 +142,8 @@ export default async function ProgressPage() {
         </div>
 
         {/* Topic mastery */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-zinc-800/50">
+        <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+          <div className="px-5 py-4" style={{ borderBottom: '1px solid var(--border-sub)' }}>
             <h2 className="font-bold text-zinc-100 text-sm">Topic Mastery</h2>
           </div>
           <div className="p-5">
@@ -177,8 +178,8 @@ export default async function ProgressPage() {
         </div>
 
         {/* Recent quiz attempts */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-zinc-800/50">
+        <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+          <div className="px-5 py-4" style={{ borderBottom: '1px solid var(--border-sub)' }}>
             <h2 className="font-bold text-zinc-100 text-sm">Recent Quizzes</h2>
           </div>
           <div className="divide-y divide-zinc-800/40">
@@ -210,7 +211,7 @@ export default async function ProgressPage() {
         </div>
 
         {/* Exam scores */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden">
+        <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
           <div className="px-5 py-4 border-b border-zinc-800/50 flex items-center justify-between">
             <h2 className="font-bold text-zinc-100 text-sm">Exam Scores</h2>
             {completedExams.length > 0 && (

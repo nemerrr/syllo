@@ -1,5 +1,6 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { checkAndDeductCredits, CREDIT_COSTS } from '@/lib/credits'
 
 // Node runtime required for FormData binary handling
 export const runtime = 'nodejs'
@@ -9,10 +10,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Transcription not configured' }, { status: 503 })
   }
 
+  try {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+  // Validate body BEFORE deducting credits
   let formData: FormData
   try {
     formData = await req.formData()
@@ -23,6 +26,16 @@ export async function POST(req: Request) {
   const audio = formData.get('audio') as File | null
   if (!audio) return NextResponse.json({ error: 'No audio file' }, { status: 400 })
   if (audio.size === 0) return NextResponse.json({ error: 'Empty audio file' }, { status: 400 })
+  // Whisper max is 25 MB
+  if (audio.size > 25 * 1024 * 1024) return NextResponse.json({ error: 'Audio too large (max 25 MB)' }, { status: 413 })
+
+  // Credit check + deduction (after body validation)
+  const { data: profile } = await supabase.from('student_profiles').select('plan').eq('user_id', user.id).single()
+  const plan = profile?.plan || 'free'
+  const creditResult = await checkAndDeductCredits(createServiceClient(), user.id, plan, CREDIT_COSTS.voice)
+  if (!creditResult.allowed) {
+    return NextResponse.json({ error: 'daily_limit', used: creditResult.used, limit: creditResult.limit, plan }, { status: 429 })
+  }
 
   // OpenAI Whisper needs a proper filename with extension
   const ext = audio.type.includes('ogg') ? 'ogg'
@@ -51,4 +64,8 @@ export async function POST(req: Request) {
 
   const data = await res.json() as { text?: string }
   return NextResponse.json({ text: data.text || '' })
+  } catch (err) {
+    console.error('Transcribe route error:', err)
+    return NextResponse.json({ error: 'Transcription failed' }, { status: 500 })
+  }
 }

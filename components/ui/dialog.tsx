@@ -24,10 +24,10 @@ export function DialogContent({ className, children, ...props }: DialogPrimitive
       <DialogPrimitive.Overlay className="fixed inset-0 z-[9999] bg-black/80" />
 
       {/* Plain div (not a Radix component) — safe to flex-center */}
-      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 pointer-events-none">
+      <div className="fixed inset-0 z-[9999] flex items-start sm:items-center justify-center p-4 pt-[calc(1rem+env(safe-area-inset-top,0px))] overflow-y-auto pointer-events-none">
         <DialogPrimitive.Content
           className={cn(
-            'pointer-events-auto bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[85dvh] overflow-y-auto p-6',
+            'pointer-events-auto bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[85dvh] overflow-y-auto p-6 my-auto sm:my-0',
             className
           )}
           // Override Radix's own fixed+translate positioning with inline styles (beats CSS specificity)

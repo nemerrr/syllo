@@ -24,7 +24,12 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const body = await req.json()
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  }
 
   // Validate required fields
   const { course_id, score, correct_count, total_count, topic_scores, quiz_id } = body
@@ -65,9 +70,9 @@ export async function POST(req: Request) {
 
   if (attemptError) return NextResponse.json({ error: attemptError.message }, { status: 500 })
 
-  // Update topic_progress for each topic in topic_scores
+  // Update topic_progress for each topic in topic_scores (cap at 50 to prevent abuse)
   if (topic_scores && typeof topic_scores === 'object') {
-    const topics = Object.entries(topic_scores) as [string, { correct: number; total: number }][]
+    const topics = (Object.entries(topic_scores) as [string, { correct: number; total: number }][]).slice(0, 50)
 
     for (const [topic, counts] of topics) {
       const newMastery = counts.total > 0

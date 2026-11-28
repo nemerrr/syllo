@@ -22,6 +22,7 @@ export const runtime = 'edge'
  *   { "explanation": "..." }
  */
 export async function POST(req: Request) {
+  try {
   const auth = await validateApiKey(req.headers.get('authorization'))
   if (!auth.valid) {
     return NextResponse.json({ error: auth.error }, { status: auth.status })
@@ -73,4 +74,8 @@ Be educational and thorough but concise.`
 
   const data = await groqRes.json()
   return NextResponse.json({ explanation: data.choices?.[0]?.message?.content ?? '' })
+  } catch (err) {
+    console.error('v1/explain error:', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
 }

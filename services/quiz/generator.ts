@@ -1,4 +1,4 @@
-import { claudeProvider } from '@/services/ai/claude'
+import { openaiProvider as claudeProvider } from '@/services/ai/openai'
 import { searchCourseDocuments } from '@/services/search/retrieval'
 
 export async function generateQuizFromCourse(

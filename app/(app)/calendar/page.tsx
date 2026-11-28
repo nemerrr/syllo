@@ -5,7 +5,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { createClient } from '@/lib/supabase/client'
 import { daysUntil } from '@/lib/utils'
-import { CalendarDays } from 'lucide-react'
+import { CalendarDays, Plus, BookOpen } from 'lucide-react'
+import Link from 'next/link'
 
 interface CalendarEvent {
   id: string
@@ -23,49 +24,54 @@ export default function CalendarPage() {
 
   useEffect(() => {
     async function load() {
-      const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
+      try {
+        const supabase = createClient()
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) { window.location.href = '/login'; return }
 
-      const [assignRes, examRes, sessionsRes] = await Promise.all([
-        supabase.from('assignments').select('id, title, due_date, importance, courses(name, color)').eq('user_id', user.id).neq('status', 'submitted'),
-        supabase.from('exams').select('id, title, exam_date, courses(name, color)').eq('user_id', user.id).eq('status', 'upcoming'),
-        supabase.from('study_sessions').select('id, title, scheduled_start, courses(name, color)').eq('user_id', user.id).gte('scheduled_start', new Date().toISOString()),
-      ])
+        const [assignRes, examRes, sessionsRes] = await Promise.all([
+          supabase.from('assignments').select('id, title, due_date, importance, courses(name, color)').eq('user_id', user.id).neq('status', 'submitted'),
+          supabase.from('exams').select('id, title, exam_date, courses(name, color)').eq('user_id', user.id).eq('status', 'upcoming'),
+          supabase.from('study_sessions').select('id, title, scheduled_start, courses(name, color)').eq('user_id', user.id).gte('scheduled_start', new Date().toISOString()),
+        ])
 
-      type CourseRef = { name: string; color: string } | null
-      const getCourse = (c: unknown): CourseRef => c as CourseRef
+        type CourseRef = { name: string; color: string } | null
+        const getCourse = (c: unknown): CourseRef => c as CourseRef
 
-      const allEvents: CalendarEvent[] = [
-        ...(assignRes.data || []).map(a => ({
-          id: a.id,
-          title: a.title,
-          date: a.due_date,
-          type: 'assignment' as const,
-          course: getCourse(a.courses)?.name || 'Unknown',
-          color: getCourse(a.courses)?.color || '#6366f1',
-          importance: a.importance,
-        })),
-        ...(examRes.data || []).map(e => ({
-          id: e.id,
-          title: e.title,
-          date: e.exam_date,
-          type: 'exam' as const,
-          course: getCourse(e.courses)?.name || 'Unknown',
-          color: getCourse(e.courses)?.color || '#6366f1',
-        })),
-        ...(sessionsRes.data || []).map(s => ({
-          id: s.id,
-          title: s.title,
-          date: s.scheduled_start,
-          type: 'session' as const,
-          course: getCourse(s.courses)?.name || 'Unknown',
-          color: getCourse(s.courses)?.color || '#6366f1',
-        })),
-      ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+        const allEvents: CalendarEvent[] = [
+          ...(assignRes.data || []).map(a => ({
+            id: a.id,
+            title: a.title,
+            date: a.due_date,
+            type: 'assignment' as const,
+            course: getCourse(a.courses)?.name || 'Unknown',
+            color: getCourse(a.courses)?.color || '#6366f1',
+            importance: a.importance,
+          })),
+          ...(examRes.data || []).map(e => ({
+            id: e.id,
+            title: e.title,
+            date: e.exam_date,
+            type: 'exam' as const,
+            course: getCourse(e.courses)?.name || 'Unknown',
+            color: getCourse(e.courses)?.color || '#6366f1',
+          })),
+          ...(sessionsRes.data || []).map(s => ({
+            id: s.id,
+            title: s.title,
+            date: s.scheduled_start,
+            type: 'session' as const,
+            course: getCourse(s.courses)?.name || 'Unknown',
+            color: getCourse(s.courses)?.color || '#6366f1',
+          })),
+        ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
 
-      setEvents(allEvents)
-      setLoading(false)
+        setEvents(allEvents)
+      } catch {
+        // Silently handle — page will show empty state
+      } finally {
+        setLoading(false)
+      }
     }
     load()
   }, [])
@@ -85,7 +91,7 @@ export default function CalendarPage() {
   const weeks = Object.keys(grouped).slice(0, 21) // Show ~3 weeks
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-4xl mx-auto">
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-zinc-100">Calendar</h1>
         <p className="text-zinc-500 text-sm mt-1">All your upcoming events in one place</p>
@@ -98,6 +104,16 @@ export default function CalendarPage() {
           <CalendarDays size={40} className="text-zinc-700 mx-auto mb-3" />
           <p className="text-zinc-400 text-lg font-medium">Calendar is empty</p>
           <p className="text-zinc-600 text-sm mt-1">Add courses, assignments, and exams to see them here</p>
+          <div className="mt-5 flex items-center justify-center gap-3">
+            <Link href="/courses" className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold rounded-xl transition-colors">
+              <BookOpen size={14} />
+              Add Courses
+            </Link>
+            <Link href="/courses" className="inline-flex items-center gap-2 px-4 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium rounded-xl border border-zinc-700 transition-colors">
+              <Plus size={14} />
+              Add Assignment
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="space-y-4">

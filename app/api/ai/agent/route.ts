@@ -1,12 +1,18 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { prioritizeItems } from '@/services/planner/priority'
 import { daysUntil } from '@/lib/utils'
-import { claudeProvider } from '@/services/ai/claude'
+import { openaiProvider as claudeProvider } from '@/services/ai/openai'
+import { CREDIT_COSTS, checkAndDeductCredits } from '@/lib/credits'
 
 export const runtime = 'edge'
 
 export async function POST() {
+  try {
+  if (!process.env.OPENAI_API_KEY) {
+    return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
+  }
+
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -18,6 +24,12 @@ export async function POST() {
     supabase.from('exams').select('*, courses(name)').eq('user_id', user.id).eq('status', 'upcoming').order('exam_date').limit(10),
     supabase.from('study_sessions').select('*').eq('user_id', user.id).eq('status', 'missed').limit(5),
   ])
+
+  const plan = profileRes.data?.plan || 'free'
+  const creditResult = await checkAndDeductCredits(createServiceClient(), user.id, plan, CREDIT_COSTS.agent)
+  if (!creditResult.allowed) {
+    return NextResponse.json({ error: 'daily_limit', used: creditResult.used, limit: creditResult.limit, plan }, { status: 429 })
+  }
 
   const courses = coursesRes.data || []
   const assignments = assignmentsRes.data || []
@@ -108,4 +120,8 @@ Missed sessions: ${sessionsRes.data?.length || 0}
       label: p.label,
     })),
   })
+  } catch (err) {
+    console.error('Agent route error:', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
 }

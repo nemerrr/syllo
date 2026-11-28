@@ -1,6 +1,6 @@
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
-import { getPlanLimit, CREDIT_COSTS } from '@/lib/credits'
+import { CREDIT_COSTS, checkAndDeductCredits } from '@/lib/credits'
 
 export const runtime = 'edge'
 
@@ -50,6 +50,7 @@ async function searchDocs(query: string, courseId: string | null, userId: string
 }
 
 export async function POST(req: Request) {
+  try {
   if (!process.env.OPENAI_API_KEY) {
     return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
   }
@@ -57,15 +58,16 @@ export async function POST(req: Request) {
   const supabase = createServerSupabaseClient()
   const [{ data: { user } }, body] = await Promise.all([
     supabase.auth.getUser(),
-    req.json(),
+    req.json().catch(() => null),
   ])
+
+  if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
 
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { messages, courseId } = body
+  const { messages, courseId, lang } = body
   if (!Array.isArray(messages)) return NextResponse.json({ error: 'Invalid messages' }, { status: 400 })
 
-  const today = new Date().toISOString().split('T')[0]
   const cost = CREDIT_COSTS.chat
 
   // ── All DB fetches + document search run in parallel ──
@@ -80,27 +82,20 @@ export async function POST(req: Request) {
       ])
     : Promise.resolve(null)
 
-  const [profileRes, creditsRes, courseContextResult, docContext] = await Promise.all([
+  const [profileRes, courseContextResult, docContext] = await Promise.all([
     supabase.from('student_profiles').select('full_name, major, university, plan').eq('user_id', user.id).single(),
-    supabase.from('daily_credits').select('credits_used').eq('user_id', user.id).eq('date', today).single(),
     courseContextPromise,
     // Only search docs if the query looks academic (not just a greeting)
     userQuery.length > 10 ? searchDocs(userQuery, courseId || null, user.id) : Promise.resolve(''),
   ])
 
   const plan = profileRes.data?.plan || 'free'
-  const limit = getPlanLimit(plan)
-  const used = creditsRes.data?.credits_used || 0
 
-  if (used + cost > limit) {
-    return NextResponse.json({ error: 'daily_limit', used, limit, plan }, { status: 429 })
+  // Atomic credit check + deduction (prevents race conditions)
+  const creditResult = await checkAndDeductCredits(createServiceClient(), user.id, plan, cost)
+  if (!creditResult.allowed) {
+    return NextResponse.json({ error: 'daily_limit', used: creditResult.used, limit: creditResult.limit, plan }, { status: 429 })
   }
-
-  // Deduct credits — fire and forget (upsert: insert row or increment existing)
-  createServiceClient()
-    .from('daily_credits')
-    .upsert({ user_id: user.id, date: today, credits_used: (used || 0) + cost }, { onConflict: 'user_id,date' })
-    .then(({ error }) => { if (error) console.error('Credit deduction failed:', error) })
 
   // ── Build rich context ──
   const name = profileRes.data?.full_name?.split(' ')[0] || 'Student'
@@ -140,16 +135,40 @@ export async function POST(req: Request) {
 - Help with essays, research, assignments, and exam prep
 - When uploaded materials are provided, prioritize them in your answers
 
+## Formatting rules (CRITICAL — follow strictly)
+- Use ## for main sections and ### for subsections
+- Use **bold** for key terms, definitions, and important concepts
+- Use numbered lists (1. 2. 3.) for sequential steps or processes — each number on its own line
+- Use bullet points (- ) for non-sequential items
+- Use tables when comparing 2+ items (| Header | Header |)
+- Keep paragraphs short (2-4 sentences max)
+- Separate sections with a blank line
+- Never output raw Markdown symbols without proper spacing
+- Do not use excessive emojis — limit to section headers only if needed
+
+## Math formatting (CRITICAL)
+- Use $...$ for inline math: "The solution is $x = 5$"
+- Use $$...$$ on its own line for display equations:
+
+$$E = mc^2$$
+
+- Use \\frac{a}{b} for fractions, \\sqrt{x} for roots
+- Use \\int, \\sum, \\lim, \\infty for calculus symbols
+- Use \\begin{aligned}...\\end{aligned} inside $$ for multi-line equations
+- Use \\text{} for words inside math mode
+- Use \\boxed{} for final answers
+- NEVER write raw LaTeX commands as plain text — always wrap in $ or $$
+
 ## Response style
 - **Greetings / small talk:** 1 sentence, warm and friendly
 - **Simple questions:** Direct answer first, then brief explanation
-- **Complex topics:** Use headers (##), bullet points, bold key terms, numbered steps
-- **Math / formulas:** Show full working step-by-step, explain each step
-- **Code:** Always include a working example with inline comments
+- **Complex topics:** Use headers, bullet points, bold key terms, numbered steps
+- **Math / formulas:** Show full working step-by-step with LaTeX, explain each step
+- **Code:** Always include a working example with inline comments in a fenced code block
 - **Essays / writing:** Give structure, thesis suggestions, and examples
 - Always be encouraging — students come to you when they're stuck
 - Never refuse an academic question
-- End detailed answers with a **💡 Key takeaway** line`
+- End detailed answers with a single key takeaway line${lang === 'ar' ? '\n- IMPORTANT: Always respond in Arabic (العربية). All explanations, headings, and content must be in Arabic.' : lang === 'en' ? '\n- IMPORTANT: Always respond in English regardless of the language the student uses.' : ''}`
 
   const safeMessages = messages
     .slice(-16)
@@ -183,6 +202,10 @@ export async function POST(req: Request) {
         messages: safeMessages,
       }),
     })
+
+    if (!claudeRes.ok) {
+      console.error('Claude API failed:', claudeRes.status, await claudeRes.text().catch(() => ''))
+    }
 
     if (claudeRes.ok && claudeRes.body) {
       let claudeBuf = ''
@@ -283,4 +306,8 @@ export async function POST(req: Request) {
   return new Response(transformed.readable, {
     headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' },
   })
+  } catch (err) {
+    console.error('Chat route error:', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
 }

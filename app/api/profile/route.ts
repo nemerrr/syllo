@@ -28,9 +28,21 @@ export async function PUT(req: Request) {
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
+
+  // Whitelist allowed fields — never allow plan, id, or user_id from client
+  const ALLOWED_FIELDS = ['full_name', 'university', 'major', 'year', 'semester', 'study_preferences', 'onboarding_completed'] as const
+  const MAX_LENGTHS: Record<string, number> = { full_name: 200, university: 200, major: 200, year: 20, semester: 20 }
+  const payload: Record<string, unknown> = { user_id: user.id, updated_at: new Date().toISOString() }
+  for (const field of ALLOWED_FIELDS) {
+    if (body[field] !== undefined) {
+      const val = body[field]
+      payload[field] = typeof val === 'string' && MAX_LENGTHS[field] ? val.slice(0, MAX_LENGTHS[field]) : val
+    }
+  }
+
   const { data, error } = await supabase
     .from('student_profiles')
-    .upsert({ ...body, user_id: user.id, updated_at: new Date().toISOString() })
+    .upsert(payload, { onConflict: 'user_id' })
     .select()
     .single()
 

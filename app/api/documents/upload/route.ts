@@ -31,11 +31,17 @@ function validateMagicBytes(buffer: Buffer, filename: string): boolean {
 }
 
 export async function POST(req: Request) {
+  try {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const formData = await req.formData()
+  let formData: FormData
+  try {
+    formData = await req.formData()
+  } catch {
+    return NextResponse.json({ error: 'Invalid form data' }, { status: 400 })
+  }
   const file = formData.get('file') as File
   const courseId = formData.get('courseId') as string
 
@@ -103,9 +109,14 @@ export async function POST(req: Request) {
   }
 
   return NextResponse.json({ documentId: doc.id, status: 'processing' })
+  } catch (err) {
+    console.error('Document upload error:', err)
+    return NextResponse.json({ error: 'Upload failed' }, { status: 500 })
+  }
 }
 
 export async function DELETE(req: Request) {
+  try {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -114,7 +125,16 @@ export async function DELETE(req: Request) {
   const id = searchParams.get('id')
   if (!id) return NextResponse.json({ error: 'id required' }, { status: 400 })
 
-  await supabase.from('document_chunks').delete().eq('document_id', id)
+  // Fetch file_path before deleting so we can clean up storage
+  const { data: doc } = await supabase
+    .from('documents')
+    .select('file_path')
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .single()
+
+  const { error: chunkError } = await supabase.from('document_chunks').delete().eq('document_id', id)
+  if (chunkError) console.error('Failed to delete chunks:', chunkError)
 
   const { error } = await supabase
     .from('documents')
@@ -123,5 +143,15 @@ export async function DELETE(req: Request) {
     .eq('user_id', user.id)
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  // Delete the actual file from storage
+  if (doc?.file_path) {
+    await createServiceClient().storage.from('documents').remove([doc.file_path])
+  }
+
   return NextResponse.json({ ok: true })
+  } catch (err) {
+    console.error('Document delete error:', err)
+    return NextResponse.json({ error: 'Delete failed' }, { status: 500 })
+  }
 }

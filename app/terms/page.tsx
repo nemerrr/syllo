@@ -25,7 +25,7 @@ export default function TermsPage() {
 
       <main className="max-w-3xl mx-auto px-5 py-12 sm:py-16">
         <h1 className="text-3xl sm:text-4xl font-black text-white mb-2 tracking-tight">Terms of Service</h1>
-        <p className="text-white/30 text-sm mb-10">Last updated: September 2026</p>
+        <p className="text-white/30 text-sm mb-10">Last updated: November 2026</p>
 
         <div className="space-y-8 text-white/60 leading-relaxed text-sm sm:text-base">
 
@@ -46,8 +46,8 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white mb-3">Trial and billing</h2>
-            <p>New accounts get 7 days of full access at no charge. No payment information is required to start. If you choose to continue after the trial, you will be charged \$20/month. If you do nothing, your account pauses — we will not charge you without your explicit agreement. You can cancel at any time from your account settings.</p>
+            <h2 className="text-lg font-bold text-white mb-3">Plans and billing</h2>
+            <p>Free accounts have access to core features with a daily AI credit allowance. No payment information is required. If you upgrade to Syllo Pro ($20/month), you get unlimited AI credits and all premium features. We will not charge you without your explicit agreement. You can cancel at any time from your account settings.</p>
           </section>
 
           <section>
@@ -67,7 +67,7 @@ export default function TermsPage() {
 
           <section>
             <h2 className="text-lg font-bold text-white mb-3">Contact</h2>
-            <p>Questions? Email <span className="text-indigo-400">hello@syllolb.vercel.app</span> or reach out through the app.</p>
+            <p>Questions? Email <span className="text-indigo-400">support@syllolb.com</span> or reach out through the app.</p>
           </section>
 
         </div>

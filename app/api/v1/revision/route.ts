@@ -32,6 +32,7 @@ export const runtime = 'edge'
  *   }
  */
 export async function POST(req: Request) {
+  try {
   const auth = await validateApiKey(req.headers.get('authorization'))
   if (!auth.valid) {
     return NextResponse.json({ error: auth.error }, { status: auth.status })
@@ -100,4 +101,8 @@ Include: key concepts, important formulas/rules, and bullet-point summary. Use c
   }
 
   return NextResponse.json({ sheet: raw })
+  } catch (err) {
+    console.error('v1/revision error:', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
 }

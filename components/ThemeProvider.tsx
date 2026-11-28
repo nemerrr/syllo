@@ -9,6 +9,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       defaultTheme="dark"
       enableSystem={false}
       storageKey="syllo-theme"
+      themes={['dark', 'light', 'purple-dark', 'purple-light']}
     >
       {children}
     </NextThemesProvider>

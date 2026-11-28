@@ -270,3 +270,42 @@ as $$
   order by dc.embedding <=> query_embedding
   limit match_count;
 $$;
+
+-- Add plan column to student_profiles (free / plus)
+alter table student_profiles add column if not exists plan text default 'free';
+
+-- Daily credit tracking
+create table if not exists daily_credits (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade not null,
+  date date not null default current_date,
+  credits_used integer default 0,
+  created_at timestamptz default now(),
+  unique(user_id, date)
+);
+alter table daily_credits enable row level security;
+create policy "Users own their credits" on daily_credits using (auth.uid() = user_id);
+
+-- Rate limit log
+create table if not exists rate_limit_log (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade not null,
+  route text not null,
+  created_at timestamptz default now()
+);
+alter table rate_limit_log enable row level security;
+create policy "Users own their rate logs" on rate_limit_log using (auth.uid() = user_id);
+create index if not exists rate_limit_log_lookup_idx on rate_limit_log(user_id, route, created_at);
+
+-- API keys for v1 endpoints
+create table if not exists api_keys (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade not null,
+  name text not null,
+  key_hash text not null unique,
+  prefix text not null,
+  last_used_at timestamptz,
+  created_at timestamptz default now()
+);
+alter table api_keys enable row level security;
+create policy "Users own their api keys" on api_keys using (auth.uid() = user_id);

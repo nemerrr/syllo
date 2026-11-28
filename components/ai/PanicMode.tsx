@@ -57,7 +57,22 @@ export default function PanicMode({ compact }: PanicModeProps) {
         body: JSON.stringify({ situation: selectedSituation }),
       })
       const data = await res.json()
-      setPlan(data)
+      if (!res.ok || data.error) {
+        setPlan({
+          assessment: data.error === 'daily_limit'
+            ? `You've reached your daily credit limit. ${data.plan === 'free' ? 'Upgrade to Plus for more.' : 'Resets at midnight.'}`
+            : (data.error || 'Failed to generate plan. Please try again.'),
+          availableHours: 0,
+          workloadHours: 0,
+          canFinishEverything: false,
+          priorities: [],
+          droppedItems: [],
+          emergencySchedule: [],
+          recoveryMessage: 'Take a breath. You can do this.',
+        })
+      } else {
+        setPlan(data)
+      }
       setStep('result')
     } catch {
       setPlan({
@@ -94,10 +109,10 @@ export default function PanicMode({ compact }: PanicModeProps) {
       {compact ? (
         <button
           onClick={() => setOpen(true)}
-          className="w-full flex items-center gap-2 px-3 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 hover:border-red-500/50 rounded-lg text-red-400 text-xs font-medium transition-all duration-200 group"
+          className="flex items-center justify-center gap-2 px-2.5 py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 hover:border-red-500/50 rounded-lg text-red-400 text-xs font-medium transition-all duration-200 group min-h-[44px] min-w-[44px]"
         >
-          <AlertTriangle size={12} className="group-hover:animate-pulse shrink-0" />
-          <span>PANIC MODE</span>
+          <AlertTriangle size={14} className="group-hover:animate-pulse shrink-0" />
+          <span className="hidden lg:inline">PANIC MODE</span>
         </button>
       ) : (
         <button

@@ -9,7 +9,14 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { email, name } = await req.json()
+  let email: string, name: string | undefined
+  try {
+    const body = await req.json()
+    email = body.email
+    name = body.name
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  }
   if (!email) return NextResponse.json({ error: 'Email required' }, { status: 400 })
 
   // Only allow sending to the authenticated user's own email
@@ -18,7 +25,7 @@ export async function POST(req: Request) {
   }
 
   const displayName = name || email.split('@')[0]
-  const appUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://unipilot-weld.vercel.app'
+  const appUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.syllolb.com'
 
   const html = `
 <div style="background:#09090b;padding:40px 20px;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;">

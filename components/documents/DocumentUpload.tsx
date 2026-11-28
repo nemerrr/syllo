@@ -46,9 +46,14 @@ export default function DocumentUpload({ courseId, onUploadComplete }: DocumentU
     let docId: string
     try {
       const uploadRes = await fetch('/api/documents/upload', { method: 'POST', body: formData })
-      if (!uploadRes.ok) throw new Error('Upload failed')
-      const uploadData = await uploadRes.json()
-      docId = uploadData.id
+      const uploadData = await uploadRes.json().catch(() => ({}))
+      if (!uploadRes.ok) {
+        const errMsg = uploadData.error || 'Upload failed'
+        updateFile(file.name, { status: 'error', error: errMsg })
+        toast.error(errMsg)
+        return
+      }
+      docId = uploadData.documentId
       updateFile(file.name, { status: 'processing', progress: 50, docId })
     } catch {
       updateFile(file.name, { status: 'error', error: 'Upload failed' })
@@ -63,8 +68,15 @@ export default function DocumentUpload({ courseId, onUploadComplete }: DocumentU
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ documentId: docId }),
       })
-      if (!processRes.ok) throw new Error('Processing failed')
-      const doc = await processRes.json()
+      const doc = await processRes.json().catch(() => ({}))
+      if (!processRes.ok) {
+        const errMsg = doc.error === 'daily_limit'
+          ? `Daily credit limit reached. ${doc.plan === 'free' ? 'Upgrade for more.' : 'Resets at midnight.'}`
+          : 'Processing failed'
+        updateFile(file.name, { status: 'error', error: errMsg })
+        toast.error(errMsg)
+        return
+      }
       updateFile(file.name, { status: 'done', progress: 100 })
       onUploadComplete(doc)
       toast.success(`${file.name} processed successfully`)

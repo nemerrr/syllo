@@ -37,7 +37,7 @@ export default function UpcomingDeadlines({ items }: { items: DeadlineItem[] }) 
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <Badge variant={item.type === 'exam' ? 'danger' : 'default'}>{item.type}</Badge>
                     <span className={`text-xs font-medium ${days <= 2 ? 'text-red-400' : days <= 5 ? 'text-amber-400' : 'text-zinc-400'}`}>
-                      {days <= 0 ? 'Overdue' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days}d`}
+                      {days < 0 ? 'Overdue' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days}d`}
                     </span>
                   </div>
                 </div>

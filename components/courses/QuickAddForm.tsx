@@ -82,7 +82,7 @@ export default function QuickAddForm({ courseId, type, onSuccess }: QuickAddForm
         <div>
           <label className="block text-xs text-zinc-500 mb-1">Importance</label>
           <select value={importance} onChange={e => setImportance(e.target.value)}
-            className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-base lg:text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-indigo-500">
             <option value="low">Low</option>
             <option value="medium">Medium</option>
             <option value="high">High</option>

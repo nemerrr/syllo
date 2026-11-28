@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { generateStudyPlan } from '@/agents/planner-agent'
+import { CREDIT_COSTS, checkAndDeductCredits } from '@/lib/credits'
 
 export const runtime = 'edge'
 
@@ -38,6 +39,12 @@ export async function POST() {
     ])
 
     const profile = profileRes.data
+    const plan = profile?.plan || 'free'
+    const creditResult = await checkAndDeductCredits(createServiceClient(), user.id, plan, CREDIT_COSTS.planner)
+    if (!creditResult.allowed) {
+      return NextResponse.json({ error: 'daily_limit', used: creditResult.used, limit: creditResult.limit, plan }, { status: 429 })
+    }
+
     const courses = coursesRes.data || []
     const assignments = assignmentsRes.data || []
     const exams = examsRes.data || []

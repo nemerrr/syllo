@@ -2,14 +2,22 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { useTheme } from 'next-themes'
 import { Input } from '@/components/ui/input'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import {
   User, Brain, Clock, LogOut, CheckCircle2,
   GraduationCap, ChevronRight, Save, Moon, Sun, Sunrise, Sunset,
-  Zap, MessageCircle, Check, X, Copy, Smartphone
+  Zap, Check, Palette
 } from 'lucide-react'
+
+const THEMES = [
+  { id: 'dark',         label: 'Dark',         bg: '#09090f', card: '#111113', accent: '#6366f1', fg: '#f0f0ff' },
+  { id: 'light',        label: 'Light',        bg: '#f4f4f8', card: '#ffffff', accent: '#6366f1', fg: '#09090b' },
+  { id: 'purple-dark',  label: 'Purple Dark',  bg: '#0a0812', card: '#120f1d', accent: '#8b5cf6', fg: '#f5f3ff' },
+  { id: 'purple-light', label: 'Purple Light', bg: '#faf7ff', card: '#ffffff', accent: '#7c3aed', fg: '#2e1065' },
+]
 
 interface Profile {
   full_name: string
@@ -33,7 +41,7 @@ const DEFAULT_PREFS = {
 }
 
 const TIME_OPTIONS = [
-  { id: 'morning', label: 'Morning', icon: Sunrise, time: '6–12am' },
+  { id: 'morning', label: 'Morning', icon: Sunrise, time: '6am–12pm' },
   { id: 'afternoon', label: 'Afternoon', icon: Sun, time: '12–5pm' },
   { id: 'evening', label: 'Evening', icon: Sunset, time: '5–9pm' },
   { id: 'night', label: 'Night', icon: Moon, time: '9pm+' },
@@ -49,6 +57,7 @@ function getInitials(name: string, email: string) {
 export default function SettingsPage() {
   const searchParams = useSearchParams()
   const upgradeRef = useRef<HTMLDivElement>(null)
+  const { theme, setTheme } = useTheme()
   const [profile, setProfile] = useState<Profile>({
     full_name: '', university: '', major: '', year: 1, semester: '',
     study_preferences: DEFAULT_PREFS,
@@ -59,35 +68,59 @@ export default function SettingsPage() {
   const [loggingOut, setLoggingOut] = useState(false)
   const [email, setEmail] = useState('')
   const [activeSection, setActiveSection] = useState<string | null>(null)
-  const [showWhish, setShowWhish] = useState(false)
-  const [copiedWhish, setCopiedWhish] = useState(false)
+  const [checkingOut, setCheckingOut] = useState(false)
+  const [managingBilling, setManagingBilling] = useState(false)
 
   useEffect(() => {
     async function load() {
-      const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-      setEmail(user.email || '')
-      const { data } = await supabase.from('student_profiles').select('*').eq('user_id', user.id).single()
-      if (data) {
-        setProfile({
-          full_name: data.full_name || '',
-          university: data.university || '',
-          major: data.major || '',
-          year: data.year || 1,
-          semester: data.semester || '',
-          study_preferences: data.study_preferences || DEFAULT_PREFS,
-        })
-        setPlan(data.plan || 'free')
+      try {
+        const supabase = createClient()
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) { window.location.href = '/login'; return }
+        setEmail(user.email || '')
+        const { data } = await supabase.from('student_profiles').select('*').eq('user_id', user.id).single()
+        if (data) {
+          setProfile({
+            full_name: data.full_name || '',
+            university: data.university || '',
+            major: data.major || '',
+            year: data.year || 1,
+            semester: data.semester || '',
+            study_preferences: data.study_preferences || DEFAULT_PREFS,
+          })
+          setPlan(data.plan || 'free')
+          if (!data.full_name) setActiveSection('profile')
+        } else {
+          setActiveSection('profile')
+        }
+      } catch {
+        toast.error('Failed to load settings')
+      } finally {
+        setLoading(false)
       }
-      setLoading(false)
     }
     load()
   }, [])
 
   useEffect(() => {
-    if (searchParams.get('upgrade') === '1' && upgradeRef.current) {
+    const upgradeParam = searchParams.get('upgrade')
+    if (upgradeParam === '1' && upgradeRef.current) {
       setTimeout(() => upgradeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400)
+    }
+    if (upgradeParam === 'success') {
+      toast.success('Welcome to Syllo Pro! Your account has been upgraded.')
+      // Refresh profile to pick up new plan
+      const refreshPlan = async () => {
+        const supabase = createClient()
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) return
+        const { data } = await supabase.from('student_profiles').select('plan').eq('user_id', user.id).single()
+        if (data?.plan) setPlan(data.plan)
+      }
+      refreshPlan()
+    }
+    if (upgradeParam === 'cancelled') {
+      toast('Checkout cancelled — no charges were made.')
     }
   }, [searchParams, loading])
 
@@ -124,13 +157,49 @@ export default function SettingsPage() {
     window.location.href = '/login'
   }
 
+  async function handleStripeCheckout() {
+    if (checkingOut) return
+    setCheckingOut(true)
+    try {
+      const res = await fetch('/api/stripe/checkout', { method: 'POST' })
+      const data = await res.json()
+      if (data.url) {
+        window.location.href = data.url
+      } else {
+        toast.error('Could not start checkout')
+      }
+    } catch {
+      toast.error('Could not start checkout')
+    } finally {
+      setCheckingOut(false)
+    }
+  }
+
+  async function handleManageBilling() {
+    if (managingBilling) return
+    setManagingBilling(true)
+    try {
+      const res = await fetch('/api/stripe/portal', { method: 'POST' })
+      const data = await res.json()
+      if (data.url) {
+        window.location.href = data.url
+      } else {
+        toast.error('Could not open billing portal')
+      }
+    } catch {
+      toast.error('Could not open billing portal')
+    } finally {
+      setManagingBilling(false)
+    }
+  }
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-zinc-950 p-4 sm:p-6">
+      <div className="min-h-screen p-4 sm:p-6" style={{ background: 'var(--bg)' }}>
         <div className="max-w-lg mx-auto space-y-4">
-          <div className="h-36 bg-zinc-900 rounded-2xl animate-pulse" />
-          <div className="h-64 bg-zinc-900 rounded-2xl animate-pulse" />
-          <div className="h-48 bg-zinc-900 rounded-2xl animate-pulse" />
+          <div className="h-36 rounded-2xl animate-pulse" style={{ background: 'var(--bg-card)' }} />
+          <div className="h-64 rounded-2xl animate-pulse" style={{ background: 'var(--bg-card)' }} />
+          <div className="h-48 rounded-2xl animate-pulse" style={{ background: 'var(--bg-card)' }} />
         </div>
       </div>
     )
@@ -140,11 +209,12 @@ export default function SettingsPage() {
   const prefs = profile.study_preferences
 
   return (
-    <div className="min-h-screen bg-zinc-950 pb-28 lg:pb-10">
+    <div className="min-h-screen pb-28 lg:pb-10" style={{ background: 'var(--bg)' }}>
       <div className="max-w-lg mx-auto px-4 pt-6 sm:px-6 space-y-4">
 
         {/* ── Hero Profile Card ── */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-indigo-600/20 via-zinc-900 to-zinc-900 border border-indigo-500/20 rounded-2xl p-6">
+        <div className="relative overflow-hidden border border-indigo-500/20 rounded-2xl p-6"
+          style={{ background: 'linear-gradient(135deg, rgba(99,102,241,0.1) 0%, var(--bg-card) 50%, var(--bg-card) 100%)' }}>
           {/* Glow blob */}
           <div className="absolute -top-10 -right-10 w-40 h-40 bg-indigo-600/10 rounded-full blur-2xl pointer-events-none" />
 
@@ -155,14 +225,14 @@ export default function SettingsPage() {
             </div>
 
             <div className="flex-1 min-w-0">
-              <h2 className="text-lg font-bold text-zinc-100 truncate">
+              <h2 className="text-lg font-bold truncate" style={{ color: 'var(--fg)' }}>
                 {profile.full_name || 'Set your name'}
               </h2>
-              <p className="text-sm text-zinc-400 truncate mt-0.5">{email}</p>
+              <p className="text-sm truncate mt-0.5" style={{ color: 'var(--fg-dim)' }}>{email}</p>
               {profile.university && (
                 <div className="flex items-center gap-1.5 mt-2">
                   <GraduationCap size={12} className="text-indigo-400 shrink-0" />
-                  <span className="text-xs text-zinc-500 truncate">{profile.university}</span>
+                  <span className="text-xs truncate" style={{ color: 'var(--fg-faint)' }}>{profile.university}</span>
                 </div>
               )}
             </div>
@@ -188,57 +258,64 @@ export default function SettingsPage() {
         >
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-zinc-500 mb-1.5">Full Name</label>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Full Name</label>
               <Input
                 value={profile.full_name}
                 onChange={e => update('full_name', e.target.value)}
                 placeholder="Your full name"
-                className="bg-zinc-800/60 border-zinc-700/60 text-zinc-100 placeholder:text-zinc-600 focus:border-indigo-500/50 focus:ring-indigo-500/20"
+                style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--fg)' }}
+                className="placeholder:opacity-40 focus:border-indigo-500/50 focus:ring-indigo-500/20"
               />
             </div>
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-zinc-500 mb-1.5">Email</label>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Email</label>
               <Input
                 value={email}
                 disabled
-                className="bg-zinc-800/30 border-zinc-800 text-zinc-600 cursor-not-allowed"
+                style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-sub)', color: 'var(--fg-faint)' }}
+                className="cursor-not-allowed"
               />
+              <p className="text-[10px] mt-1" style={{ color: 'var(--fg-faint)' }}>Email is linked to your account and cannot be changed</p>
             </div>
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-zinc-500 mb-1.5">University</label>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>University</label>
               <Input
                 value={profile.university}
                 onChange={e => update('university', e.target.value)}
                 placeholder="Your university"
-                className="bg-zinc-800/60 border-zinc-700/60 text-zinc-100 placeholder:text-zinc-600 focus:border-indigo-500/50 focus:ring-indigo-500/20"
+                style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--fg)' }}
+                className="placeholder:opacity-40 focus:border-indigo-500/50 focus:ring-indigo-500/20"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1.5">Major</label>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Major</label>
               <Input
                 value={profile.major}
                 onChange={e => update('major', e.target.value)}
                 placeholder="Computer Science"
-                className="bg-zinc-800/60 border-zinc-700/60 text-zinc-100 placeholder:text-zinc-600 focus:border-indigo-500/50 focus:ring-indigo-500/20"
+                style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--fg)' }}
+                className="placeholder:opacity-40 focus:border-indigo-500/50 focus:ring-indigo-500/20"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1.5">Year</label>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Year</label>
               <select
                 value={profile.year}
                 onChange={e => update('year', parseInt(e.target.value))}
-                className="w-full bg-zinc-800/60 border border-zinc-700/60 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-indigo-500/50"
+                className="w-full rounded-lg px-3 py-2 text-base lg:text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500/50"
+                style={{ background: 'var(--bg-input)', border: '1px solid var(--border)', color: 'var(--fg)' }}
               >
                 {[1,2,3,4,5,6].map(y => <option key={y} value={y}>Year {y}</option>)}
               </select>
             </div>
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-zinc-500 mb-1.5">Semester</label>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Semester</label>
               <Input
                 value={profile.semester}
                 onChange={e => update('semester', e.target.value)}
                 placeholder="Fall 2026"
-                className="bg-zinc-800/60 border-zinc-700/60 text-zinc-100 placeholder:text-zinc-600 focus:border-indigo-500/50 focus:ring-indigo-500/20"
+                style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--fg)' }}
+                className="placeholder:opacity-40 focus:border-indigo-500/50 focus:ring-indigo-500/20"
               />
             </div>
           </div>
@@ -267,9 +344,9 @@ export default function SettingsPage() {
               { label: 'Session', field: 'session_length', value: prefs.session_length, min: 15, max: 120, step: 5, unit: 'min' },
               { label: 'Break', field: 'break_length', value: prefs.break_length, min: 5, max: 30, step: 5, unit: 'min' },
             ].map(({ label, field, value, min, max, step, unit }) => (
-              <div key={field} className="bg-zinc-800/60 rounded-xl p-3 text-center">
-                <div className="text-xl font-bold text-zinc-100">{value}<span className="text-xs text-zinc-500 ml-0.5">{unit}</span></div>
-                <label className="block text-[10px] text-zinc-500 mt-1 mb-2">{label}</label>
+              <div key={field} className="rounded-xl p-3 text-center" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-sub)' }}>
+                <div className="text-xl font-bold" style={{ color: 'var(--fg)' }}>{value}<span className="text-xs ml-0.5" style={{ color: 'var(--fg-faint)' }}>{unit}</span></div>
+                <label className="block text-[10px] mt-1 mb-2" style={{ color: 'var(--fg-faint)' }}>{label}</label>
                 <input
                   type="range"
                   min={min}
@@ -285,7 +362,7 @@ export default function SettingsPage() {
 
           {/* Time preferences */}
           <div>
-            <label className="block text-xs font-medium text-zinc-500 mb-3">Preferred study times</label>
+            <label className="block text-xs font-medium mb-3" style={{ color: 'var(--fg-faint)' }}>Preferred study times</label>
             <div className="grid grid-cols-2 gap-2">
               {TIME_OPTIONS.map(({ id, label, icon: Icon, time }) => {
                 const active = prefs.preferred_times.includes(id)
@@ -301,10 +378,11 @@ export default function SettingsPage() {
                     className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all active:scale-[0.97] ${
                       active
                         ? 'bg-indigo-500/15 border-indigo-500/40 text-indigo-300'
-                        : 'bg-zinc-800/40 border-zinc-700/40 text-zinc-500 hover:text-zinc-300'
+                        : 'hover:opacity-80'
                     }`}
+                    style={!active ? { background: 'var(--bg-surface)', borderColor: 'var(--border-sub)', color: 'var(--fg-dim)' } : undefined}
                   >
-                    <Icon size={16} className={active ? 'text-indigo-400' : 'text-zinc-600'} />
+                    <Icon size={16} className={active ? 'text-indigo-400' : ''} style={!active ? { color: 'var(--fg-faint)' } : undefined} />
                     <div>
                       <div className="text-xs font-semibold">{label}</div>
                       <div className="text-[10px] opacity-60">{time}</div>
@@ -326,135 +404,154 @@ export default function SettingsPage() {
           </button>
         </Section>
 
-        {/* ── AI Setup ── */}
+        {/* ── AI Features ── */}
         <Section
           icon={Brain}
           title="AI Features"
           open={activeSection === 'ai'}
           onToggle={() => setActiveSection(s => s === 'ai' ? null : 'ai')}
         >
-          <p className="text-sm text-zinc-400 mb-4 leading-relaxed">
-            AI Tutor, Panic Mode, and smart recommendations run on GPT-4o.
-          </p>
-          <div className="space-y-3">
-            {[
-              { step: '1', text: 'Get your key at platform.openai.com → API Keys' },
-              { step: '2', text: 'Open Vercel → Project → Settings → Environment Variables' },
-              { step: '3', text: 'Add OPENAI_API_KEY with your key' },
-              { step: '4', text: 'Redeploy — AI features activate immediately' },
-            ].map(s => (
-              <div key={s.step} className="flex gap-3 items-start">
-                <div className="w-5 h-5 rounded-full bg-indigo-500/20 border border-indigo-500/30 text-indigo-400 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">{s.step}</div>
-                <span className="text-sm text-zinc-400 leading-snug">{s.text}</span>
+          <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+            <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+            <div>
+              <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>AI features are active</p>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--fg-dim)' }}>AI Tutor, Panic Mode, Quiz Generator, and smart recommendations are ready to use.</p>
+            </div>
+          </div>
+          <div className="mt-3 space-y-1.5 text-xs" style={{ color: 'var(--fg-dim)' }}>
+            {['AI Tutor — ask questions about your courses', 'Quiz & Flashcard generation', 'Revision sheet builder', 'Panic Mode — emergency study plans', 'Smart study recommendations'].map(f => (
+              <div key={f} className="flex items-center gap-2">
+                <Check size={10} className="text-emerald-400 shrink-0" /> {f}
               </div>
             ))}
           </div>
-          <div className="mt-4 flex items-center gap-2 px-3 py-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
-            <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
-            <span className="text-xs text-emerald-400">All other features work without AI</span>
+        </Section>
+
+        {/* ── Appearance ── */}
+        <Section
+          icon={Palette}
+          title="Appearance"
+          open={activeSection === 'appearance'}
+          onToggle={() => setActiveSection(s => s === 'appearance' ? null : 'appearance')}
+        >
+          <div className="grid grid-cols-2 gap-3">
+            {THEMES.map(t => {
+              const active = (theme === t.id) || (!theme && t.id === 'dark')
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTheme(t.id)}
+                  className={`relative rounded-xl overflow-hidden text-left transition-all active:scale-[0.97] ${
+                    active ? 'ring-2 ring-offset-2' : 'hover:opacity-90'
+                  }`}
+                  style={active ? { '--tw-ring-offset-color': 'var(--bg)' } as React.CSSProperties : undefined}
+                >
+                  {/* Mini preview */}
+                  <div className="h-16 p-2" style={{ background: t.bg }}>
+                    <div className="w-full h-full rounded-lg p-1.5 flex flex-col gap-1" style={{ background: t.card }}>
+                      <div className="w-8 h-1.5 rounded-full" style={{ background: t.accent }} />
+                      <div className="w-12 h-1 rounded-full opacity-50" style={{ background: t.fg }} />
+                      <div className="w-6 h-1 rounded-full opacity-30" style={{ background: t.fg }} />
+                    </div>
+                  </div>
+                  {/* Label */}
+                  <div className="px-2.5 py-2 flex items-center justify-between"
+                    style={{ background: t.card, borderTop: `1px solid ${t.accent}22` }}>
+                    <span className="text-xs font-semibold" style={{ color: t.fg }}>{t.label}</span>
+                    {active && (
+                      <div className="w-4 h-4 rounded-full flex items-center justify-center" style={{ background: t.accent }}>
+                        <Check size={9} color="#fff" />
+                      </div>
+                    )}
+                  </div>
+                  {active && (
+                    <div className="absolute inset-0 rounded-xl" style={{ boxShadow: `0 0 0 2px ${t.accent}` }} />
+                  )}
+                </button>
+              )
+            })}
           </div>
         </Section>
 
         {/* ── Plan & Upgrade ── */}
         <div ref={upgradeRef} className="rounded-2xl overflow-hidden border border-indigo-500/20"
-          style={{ background: 'rgba(10,10,16,0.98)' }}>
+          style={{ background: 'var(--bg-card)' }}>
           <div className="px-5 py-4 border-b border-indigo-500/10 flex items-center justify-between"
             style={{ background: 'linear-gradient(135deg, rgba(99,102,241,0.1) 0%, rgba(139,92,246,0.05) 100%)' }}>
             <div className="flex items-center gap-2.5">
               <Zap size={15} className="text-indigo-400" />
-              <span className="font-semibold text-zinc-100">Your Plan</span>
+              <span className="font-semibold" style={{ color: 'var(--fg)' }}>Your Plan</span>
             </div>
-            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${plan === 'plus' ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' : 'bg-zinc-700/50 text-zinc-400 border border-zinc-600/30'}`}>
-              {plan === 'plus' ? 'Syllo Plus' : 'Free'}
+            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${plan === 'pro' ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' : 'border'}`}
+              style={plan !== 'pro' ? { background: 'var(--bg-surface)', color: 'var(--fg-dim)', borderColor: 'var(--border)' } : undefined}>
+              {plan === 'pro' ? 'Syllo Pro' : 'Free'}
             </span>
           </div>
 
-          {plan === 'plus' ? (
-            <div className="p-5 flex items-center gap-3">
-              <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
-              <div>
-                <p className="text-sm font-semibold text-zinc-100">You&apos;re on Syllo Plus</p>
-                <p className="text-xs text-zinc-500 mt-0.5">50 AI credits/day · All features unlocked</p>
+          {plan === 'pro' ? (
+            <div className="p-5 space-y-3">
+              <div className="flex items-center gap-3">
+                <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+                <div>
+                  <p className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>You&apos;re on Syllo Pro</p>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--fg-faint)' }}>Unlimited AI credits · All features unlocked</p>
+                </div>
               </div>
+              <button
+                onClick={handleManageBilling}
+                disabled={managingBilling}
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] border disabled:opacity-60"
+                style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)', color: 'var(--fg-dim)' }}
+              >
+                {managingBilling ? 'Opening...' : 'Manage Subscription'}
+              </button>
             </div>
           ) : (
             <div className="p-5 space-y-4">
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl p-3 border border-zinc-700/50" style={{ background: 'rgba(255,255,255,0.02)' }}>
-                  <p className="text-zinc-500 font-medium mb-2">Free</p>
-                  {['10 credits/day', 'AI chat', 'Deadline tracker', 'Study planner'].map(f => (
-                    <div key={f} className="flex items-center gap-1.5 text-zinc-500 mb-1">
-                      <Check size={9} /> {f}
-                    </div>
-                  ))}
+              {/* Pro pricing card */}
+              <div className="rounded-xl p-5 border border-indigo-500/25 relative overflow-hidden"
+                style={{ background: 'linear-gradient(135deg, rgba(99,102,241,0.08) 0%, rgba(139,92,246,0.04) 100%)' }}>
+                <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-xl pointer-events-none" />
+                <div className="flex items-center justify-between mb-3 relative">
+                  <p className="text-indigo-400 font-bold text-base">Syllo Pro</p>
+                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+                    60% OFF
+                  </span>
                 </div>
-                <div className="rounded-xl p-3 border border-indigo-500/25" style={{ background: 'rgba(99,102,241,0.06)' }}>
-                  <p className="text-indigo-400 font-medium mb-2">Pro — $20/mo</p>
-                  {['150 credits/day', 'PDF & slides upload', 'Quiz generator', 'Revision sheets', 'Panic Mode', 'Progress tracking'].map(f => (
-                    <div key={f} className="flex items-center gap-1.5 text-zinc-300 mb-1">
-                      <Check size={9} className="text-indigo-400" /> {f}
+                <div className="flex items-baseline gap-2.5 mb-2 relative">
+                  <span className="text-sm line-through" style={{ color: 'var(--fg-faint)' }}>$49.99/mo</span>
+                  <span className="text-3xl font-black" style={{ color: 'var(--fg)' }}>$20</span>
+                  <span className="text-sm" style={{ color: 'var(--fg-faint)' }}>/mo</span>
+                </div>
+                <p className="text-xs mb-4" style={{ color: 'var(--fg-faint)' }}>
+                  Unlimited AI credits · All Pro features included
+                </p>
+                <div className="space-y-1.5 text-xs">
+                  {['Unlimited AI credits', 'PDF & slides upload', 'Quiz generator', 'Revision sheets', 'Panic Mode', 'Teaching Mode + Voice', 'Progress tracking'].map(f => (
+                    <div key={f} className="flex items-center gap-2" style={{ color: 'var(--fg-dim)' }}>
+                      <Check size={10} className="text-indigo-400 shrink-0" /> {f}
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Whish payment modal */}
-              {showWhish ? (
-                <div className="rounded-2xl border border-indigo-500/30 p-4 space-y-3" style={{ background: 'rgba(99,102,241,0.06)' }}>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-indigo-300">Pay with Whish</span>
-                    <button onClick={() => setShowWhish(false)} className="text-zinc-500 hover:text-zinc-300">
-                      <X size={16} />
-                    </button>
-                  </div>
-                  <div className="space-y-2 text-xs text-zinc-300 leading-relaxed">
-                    <div className="flex items-center gap-2 p-2.5 rounded-lg bg-zinc-800 border border-zinc-700">
-                      <Smartphone size={14} className="text-red-400 shrink-0" />
-                      <span>Open Whish app → Send Money</span>
-                    </div>
-                    <div className="flex items-center justify-between p-2.5 rounded-lg bg-zinc-800 border border-zinc-700">
-                      <span>Send <strong className="text-white">$20</strong> to: <strong className="text-white">71 813 883</strong></span>
-                      <button
-                        onClick={() => { navigator.clipboard.writeText('71813883'); setCopiedWhish(true); setTimeout(() => setCopiedWhish(false), 2000) }}
-                        className="flex items-center gap-1 text-indigo-400 hover:text-indigo-300 ml-2 shrink-0"
-                      >
-                        <Copy size={12} /> {copiedWhish ? 'Copied!' : 'Copy'}
-                      </button>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-zinc-800 border border-zinc-700">
-                      Note: <strong className="text-white">Syllo Pro – {email}</strong>
-                    </div>
-                  </div>
-                  <a
-                    href={`https://wa.me/96171813883?text=Hi%2C%20I%20sent%20%2420%20on%20Whish%20for%20Syllo%20Pro.%20My%20email%3A%20${encodeURIComponent(email)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm text-white transition-all active:scale-95 bg-green-600 hover:bg-green-500"
-                  >
-                    <MessageCircle size={15} />
-                    Confirm payment on WhatsApp
-                  </a>
-                  <p className="text-center text-[10px] text-zinc-600">Send payment screenshot → account activated within minutes</p>
-                </div>
-              ) : (
-                <>
-                  <button
-                    onClick={() => setShowWhish(true)}
-                    className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl font-bold text-sm text-white transition-all active:scale-[0.98]"
-                    style={{ background: 'linear-gradient(135deg, #6366f1 0%, #7c3aed 100%)', boxShadow: '0 0 0 1px rgba(99,102,241,0.3), 0 8px 20px -4px rgba(99,102,241,0.3)' }}
-                  >
-                    <Zap size={16} />
-                    Upgrade to Pro — $20/month
-                  </button>
-                  <p className="text-center text-[10px] text-zinc-600">Pay via Whish · Activated within minutes</p>
-                </>
-              )}
+              <button
+                onClick={handleStripeCheckout}
+                disabled={checkingOut}
+                className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl font-bold text-sm text-white transition-all active:scale-[0.98] disabled:opacity-60"
+                style={{ background: 'linear-gradient(135deg, #6366f1 0%, #7c3aed 100%)', boxShadow: '0 0 0 1px rgba(99,102,241,0.3), 0 8px 20px -4px rgba(99,102,241,0.3)' }}
+              >
+                <Zap size={16} />
+                {checkingOut ? 'Redirecting to checkout...' : 'Get Pro — $20/month'}
+              </button>
+              <p className="text-center text-[10px]" style={{ color: 'var(--fg-faint)' }}>Introductory price · Secure payment via Stripe · Cancel anytime</p>
             </div>
           )}
         </div>
 
         {/* App version */}
-        <p className="text-center text-xs text-zinc-700 pb-2">Syllo v1.0</p>
+        <p className="text-center text-xs pb-2" style={{ color: 'var(--fg-faint)' }}>Syllo v1.0</p>
       </div>
     </div>
   )
@@ -475,23 +572,24 @@ function Section({
   onToggle: () => void
 }) {
   return (
-    <div className="bg-zinc-900 border border-zinc-800/80 rounded-2xl overflow-hidden">
+    <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-zinc-800/30 active:bg-zinc-800/50"
+        className="w-full flex items-center gap-3 px-5 py-4 text-left transition-colors hover:opacity-80 active:opacity-70"
       >
         <div className="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/20 flex items-center justify-center shrink-0">
           <Icon size={15} className="text-indigo-400" />
         </div>
-        <span className="font-semibold text-zinc-100 flex-1">{title}</span>
+        <span className="font-semibold flex-1" style={{ color: 'var(--fg)' }}>{title}</span>
         <ChevronRight
           size={16}
-          className={`text-zinc-600 transition-transform duration-200 ${open ? 'rotate-90' : ''}`}
+          className={`transition-transform duration-200 ${open ? 'rotate-90' : ''}`}
+          style={{ color: 'var(--fg-faint)' }}
         />
       </button>
       {open && (
-        <div className="px-5 pb-5 border-t border-zinc-800/60 pt-4">
+        <div className="px-5 pb-5 pt-4" style={{ borderTop: '1px solid var(--border-sub)' }}>
           {children}
         </div>
       )}
