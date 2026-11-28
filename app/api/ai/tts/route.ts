@@ -47,7 +47,8 @@ export async function POST(req: Request) {
 
     if (!res.ok) {
       const err = await res.text().catch(() => 'TTS error')
-      return NextResponse.json({ error: err }, { status: 502 })
+      console.error('TTS API error:', err)
+      return NextResponse.json({ error: 'Text-to-speech service temporarily unavailable.' }, { status: 502 })
     }
 
     return new Response(res.body, {

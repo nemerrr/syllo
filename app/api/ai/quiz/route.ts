@@ -8,6 +8,10 @@ export const runtime = 'edge'
 
 export async function POST(request: NextRequest) {
   try {
+  if (!process.env.OPENAI_API_KEY) {
+    return NextResponse.json({ error: 'AI service not configured' }, { status: 503 })
+  }
+
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

@@ -133,6 +133,11 @@ export async function DELETE(req: Request) {
     .eq('user_id', user.id)
     .single()
 
+  // Only delete chunks if the document actually belongs to this user
+  if (!doc) {
+    return NextResponse.json({ error: 'Document not found' }, { status: 404 })
+  }
+
   const { error: chunkError } = await supabase.from('document_chunks').delete().eq('document_id', id)
   if (chunkError) console.error('Failed to delete chunks:', chunkError)
 

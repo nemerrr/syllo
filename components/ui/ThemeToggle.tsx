@@ -16,7 +16,7 @@ export default function ThemeToggle() {
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => setMounted(true), [])
-  if (!mounted) return <div className="w-8 h-8" />
+  if (!mounted) return <div className="w-11 h-11" />
 
   const current = THEMES.find(t => t.id === theme) || THEMES[0]
   const Icon = current.icon
@@ -32,7 +32,7 @@ export default function ThemeToggle() {
       onClick={cycle}
       title={`Theme: ${current.label} — click to switch`}
       aria-label={`Switch theme, current: ${current.label}`}
-      className="w-8 h-8 flex items-center justify-center rounded-lg transition-all hover:opacity-70 active:scale-90"
+      className="w-11 h-11 flex items-center justify-center rounded-lg transition-all hover:opacity-70 active:scale-90"
       style={{ color: 'var(--fg-dim)' }}
     >
       <Icon size={16} strokeWidth={1.8} />

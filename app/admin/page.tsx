@@ -1,6 +1,8 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { Users, BookOpen, FileText, Brain } from 'lucide-react'
 
+export const dynamic = 'force-dynamic'
+
 export default async function AdminPage() {
   const supabase = createServiceClient()
 

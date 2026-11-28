@@ -203,9 +203,9 @@ export default function SchedulePage() {
             <GraduationCap size={18} className="text-white" />
           </div>
           <div>
-            <div className="font-black text-zinc-100 text-sm tracking-tight leading-none">
+            <h1 className="font-black text-zinc-100 text-sm tracking-tight leading-none">
               {profile?.full_name || 'My Schedule'}
-            </div>
+            </h1>
             <div className="text-xs text-indigo-400 font-semibold mt-0.5">
               {profile?.university || 'Syllo Academic OS'}
             </div>

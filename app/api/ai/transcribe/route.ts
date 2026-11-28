@@ -59,7 +59,7 @@ export async function POST(req: Request) {
   if (!res.ok) {
     const err = await res.text().catch(() => 'Transcription failed')
     console.error('[transcribe] Whisper error', res.status, err)
-    return NextResponse.json({ error: `Whisper ${res.status}: ${err.slice(0, 200)}` }, { status: 502 })
+    return NextResponse.json({ error: 'Transcription service temporarily unavailable. Please try again.' }, { status: 502 })
   }
 
   const data = await res.json() as { text?: string }

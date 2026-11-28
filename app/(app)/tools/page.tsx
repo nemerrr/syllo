@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { toast } from 'sonner'
 import { BookOpen, Brain, PenLine, ChevronRight, ChevronLeft, ChevronDown, Loader2, CheckCircle2, XCircle, RotateCcw, Download, Sparkles, Paperclip, X as XIcon, ImageIcon, FileText } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -71,6 +72,9 @@ export default function ToolsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
 
+  // Document count for selected course
+  const [docCount, setDocCount] = useState<number | null>(null)
+
   // Upload media state (shared for revision/quiz)
   const [uploadText, setUploadText] = useState('')
   const [uploadName, setUploadName] = useState('')
@@ -116,12 +120,12 @@ export default function ToolsPage() {
           const data = await res.json().catch(() => ({}))
           if (!res.ok && data.error === 'daily_limit') {
             setUploadName('')
-            alert(`Daily credit limit reached (${data.used}/${data.limit}).`)
+            toast.error(`Daily credit limit reached (${data.used}/${data.limit}).`)
           } else if (data.text) {
             setUploadText(data.text)
           } else {
             setUploadName('')
-            alert('Could not read the image. Please try a clearer photo.')
+            toast.error('Could not read the image. Please try a clearer photo.')
           }
           setUploadLoading(false)
         }
@@ -170,16 +174,18 @@ export default function ToolsPage() {
   }, [])
 
   useEffect(() => {
-    if (!selectedCourse) return
+    if (!selectedCourse) { setDocCount(null); return }
     const supabase = createClient()
     Promise.all([
       supabase.from('exams').select('id,title,exam_date').eq('course_id', selectedCourse).eq('status', 'upcoming').order('exam_date'),
       supabase.from('assignments').select('id,title,due_date,description').eq('course_id', selectedCourse).neq('status', 'submitted').order('due_date'),
-    ]).then(([e, a]) => {
+      supabase.from('documents').select('id', { count: 'exact', head: true }).eq('course_id', selectedCourse),
+    ]).then(([e, a, d]) => {
       setExams(e.data || [])
       setAssignments(a.data || [])
       setSelectedExam(e.data?.[0]?.id || '')
       setSelectedAssignment(a.data?.[0]?.id || '')
+      setDocCount(d.count ?? 0)
     })
   }, [selectedCourse])
 
@@ -354,12 +360,12 @@ export default function ToolsPage() {
           const data = await res.json().catch(() => ({}))
           if (!res.ok && data.error === 'daily_limit') {
             setAttachmentName('')
-            alert(`Daily credit limit reached (${data.used}/${data.limit}).`)
+            toast.error(`Daily credit limit reached (${data.used}/${data.limit}).`)
           } else if (data.text) {
             setAttachmentText(data.text)
           } else {
             setAttachmentName('')
-            alert('Could not read the image. Please try a clearer photo.')
+            toast.error('Could not read the image. Please try a clearer photo.')
           }
           setAttachmentLoading(false)
         }
@@ -768,6 +774,14 @@ ${questionsHtml}
         </div>
       )}
 
+      {/* No documents warning */}
+      {selectedCourse && docCount === 0 && (
+        <div className="mb-4 px-4 py-3 bg-amber-500/5 border border-amber-500/20 rounded-xl text-sm text-amber-300/80 flex items-center gap-2">
+          <Sparkles size={14} className="text-amber-400 shrink-0" />
+          <span>No documents uploaded for this course. AI will use general knowledge only. <a href={`/courses/${selectedCourse}/materials`} className="underline text-amber-400 hover:text-amber-300">Upload materials</a> for better results.</span>
+        </div>
+      )}
+
       {/* Hidden upload input shared across tools */}
       <input ref={uploadInputRef} type="file" accept="image/*,.txt,.md,.csv,.pdf" className="hidden" onChange={handleUploadMedia} />
 
@@ -1006,7 +1020,7 @@ ${questionsHtml}
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-xs text-zinc-500">{quizIndex + 1} / {quizQuestions.length}</span>
-                  <button onClick={downloadQuiz} className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-violet-400 transition-colors">
+                  <button onClick={downloadQuiz} className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-violet-400 transition-colors min-h-[44px]">
                     <Download size={12} /> Print
                   </button>
                 </div>
@@ -1212,7 +1226,7 @@ ${questionsHtml}
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-10 h-10 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+                className="w-11 h-11 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-xl flex items-center justify-center shrink-0 transition-colors"
                 title="Attach file or photo"
               >
                 <Paperclip size={15} className="text-zinc-400" />
@@ -1282,7 +1296,7 @@ ${questionsHtml}
                 />
                 <button
                   onClick={() => { setPhotoFile(null); setPhotoPreview(''); setPhotoResult(''); setPhotoError('') }}
-                  className="absolute top-2 right-2 w-7 h-7 bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-700 rounded-full flex items-center justify-center transition-colors"
+                  className="absolute top-2 right-2 w-11 h-11 bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-700 rounded-full flex items-center justify-center transition-colors"
                 >
                   <XIcon size={14} className="text-zinc-400" />
                 </button>

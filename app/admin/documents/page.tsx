@@ -1,6 +1,8 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { FileText, CheckCircle2, Clock, AlertCircle } from 'lucide-react'
 
+export const dynamic = 'force-dynamic'
+
 export default async function AdminDocumentsPage() {
   const supabase = createServiceClient()
 

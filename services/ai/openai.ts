@@ -4,7 +4,7 @@ const MODEL = 'gpt-4o'
 
 async function generate(prompt: string, maxTokens = 1500, jsonMode = false): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) return ''
+  if (!apiKey) throw new Error('OPENAI_API_KEY is not configured')
   try {
     const res = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',

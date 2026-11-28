@@ -110,7 +110,8 @@ export async function POST(req: Request) {
 
   if (!geminiRes.ok) {
     const err = await geminiRes.text().catch(() => 'Unknown error')
-    return NextResponse.json({ error: `Gemini API error: ${err}` }, { status: 502 })
+    console.error('Gemini API error:', err)
+    return NextResponse.json({ error: 'Analysis service temporarily unavailable. Please try again.' }, { status: 502 })
   }
 
   const data = await geminiRes.json()

@@ -225,9 +225,9 @@ export default function SettingsPage() {
             </div>
 
             <div className="flex-1 min-w-0">
-              <h2 className="text-lg font-bold truncate" style={{ color: 'var(--fg)' }}>
+              <h1 className="text-lg font-bold truncate" style={{ color: 'var(--fg)' }}>
                 {profile.full_name || 'Set your name'}
-              </h2>
+              </h1>
               <p className="text-sm truncate mt-0.5" style={{ color: 'var(--fg-dim)' }}>{email}</p>
               {profile.university && (
                 <div className="flex items-center gap-1.5 mt-2">

@@ -634,7 +634,7 @@ export default function SolvePage() {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-4 relative inline-block">
               <img src={photoPreview} alt="Problem" className="max-h-40 rounded-lg border border-white/10" />
               <button onClick={() => { setPhotoBase64(''); setPhotoPreview(''); setPhotoMime('') }}
-                className="absolute -top-2 -right-2 w-6 h-6 bg-zinc-800 border border-zinc-600 rounded-full flex items-center justify-center">
+                className="absolute -top-2 -right-2 w-11 h-11 bg-zinc-800 border border-zinc-600 rounded-full flex items-center justify-center">
                 <X size={12} className="text-zinc-400" />
               </button>
             </motion.div>
@@ -855,7 +855,7 @@ export default function SolvePage() {
                     if (voiceEnabled && audioRef.current) audioRef.current.pause()
                     setVoiceEnabled(!voiceEnabled)
                   }}
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all ${
                     voiceEnabled
                       ? 'bg-violet-500/20 border border-violet-500/40 text-violet-300'
                       : 'border border-white/[0.06] text-zinc-500 hover:text-zinc-400'
@@ -866,7 +866,7 @@ export default function SolvePage() {
                 </button>
                 <button
                   onClick={reset}
-                  className="w-10 h-10 rounded-xl border border-white/[0.06] flex items-center justify-center text-zinc-500 hover:text-zinc-400 transition-colors"
+                  className="w-11 h-11 rounded-xl border border-white/[0.06] flex items-center justify-center text-zinc-500 hover:text-zinc-400 transition-colors"
                   title="Clear board"
                 >
                   <Eraser size={15} />
@@ -877,7 +877,7 @@ export default function SolvePage() {
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => goToStep(0)}
-                  className="w-9 h-9 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-300 transition-colors"
+                  className="w-11 h-11 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-300 transition-colors"
                   title="Restart"
                 >
                   <SkipBack size={15} />
@@ -885,7 +885,7 @@ export default function SolvePage() {
                 <button
                   onClick={() => goToStep(currentStep - 1)}
                   disabled={currentStep <= 0}
-                  className="w-9 h-9 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-300 disabled:opacity-30 transition-colors"
+                  className="w-11 h-11 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-300 disabled:opacity-30 transition-colors"
                   title="Previous step"
                 >
                   <ChevronRight size={16} className="rotate-180" />
@@ -900,14 +900,14 @@ export default function SolvePage() {
                 <button
                   onClick={() => goToStep(currentStep + 1)}
                   disabled={currentStep >= steps.length - 1}
-                  className="w-9 h-9 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-300 disabled:opacity-30 transition-colors"
+                  className="w-11 h-11 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-300 disabled:opacity-30 transition-colors"
                   title="Next step"
                 >
                   <ChevronRight size={16} />
                 </button>
                 <button
                   onClick={() => goToStep(steps.length - 1)}
-                  className="w-9 h-9 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-300 transition-colors"
+                  className="w-11 h-11 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-300 transition-colors"
                   title="Skip to end"
                 >
                   <SkipForward size={15} />

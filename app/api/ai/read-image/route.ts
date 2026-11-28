@@ -62,7 +62,8 @@ export async function POST(req: Request) {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))
-      return NextResponse.json({ error: err.error?.message || 'Vision API error' }, { status: 502 })
+      console.error('Vision API error:', err.error?.message || 'Unknown')
+      return NextResponse.json({ error: 'Image analysis service temporarily unavailable.' }, { status: 502 })
     }
 
     const data = await res.json()

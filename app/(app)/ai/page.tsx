@@ -32,7 +32,7 @@ export default async function AIPage() {
           <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center mx-auto mb-5">
             <AlertCircle size={28} className="text-amber-400" />
           </div>
-          <h2 className="text-xl font-bold text-zinc-100 mb-2">AI not configured yet</h2>
+          <h1 className="text-xl font-bold text-zinc-100 mb-2">AI not configured yet</h1>
           <p className="text-zinc-400 text-sm leading-relaxed">
             Add your <strong className="text-zinc-200">OPENAI_API_KEY</strong> to Vercel environment variables to enable AI features.
           </p>
@@ -43,6 +43,7 @@ export default async function AIPage() {
 
   return (
     <div className="flex bg-zinc-950 ai-chat-mobile" suppressHydrationWarning>
+      <h1 className="sr-only">AI Tutor</h1>
       {/* Left sidebar — desktop only */}
       <div className="w-56 border-r border-zinc-800/50 flex-col bg-zinc-950 hidden lg:flex">
         <div className="p-4 border-b border-zinc-800/50">

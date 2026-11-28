@@ -108,7 +108,8 @@ Keep it focused, exam-ready, and student-friendly. Use real examples where possi
 
     if (!openaiRes.ok || !openaiRes.body) {
       const err = await openaiRes.text().catch(() => 'Unknown error')
-      return NextResponse.json({ error: `AI request failed: ${err}` }, { status: 502 })
+      console.error('OpenAI API error (revision):', err)
+      return NextResponse.json({ error: 'AI service temporarily unavailable. Please try again.' }, { status: 502 })
     }
 
     const encoder = new TextEncoder()

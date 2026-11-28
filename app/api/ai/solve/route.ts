@@ -130,7 +130,8 @@ If the problem involves a function or equation that can be graphed, include a gr
 
   if (!openaiRes.ok || !openaiRes.body) {
     const err = await openaiRes.text().catch(() => 'Unknown error')
-    return NextResponse.json({ error: `AI error: ${err}` }, { status: 502 })
+    console.error('OpenAI API error (solve):', err)
+    return NextResponse.json({ error: 'AI service temporarily unavailable. Please try again.' }, { status: 502 })
   }
 
   const encoder = new TextEncoder()

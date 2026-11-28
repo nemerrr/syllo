@@ -461,7 +461,7 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
         <div className="mx-3 mt-2 flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2 text-xs text-red-400">
           <AlertTriangle size={12} className="shrink-0" />
           <span className="flex-1">{error}</span>
-          <button onClick={() => setError('')} className="shrink-0 hover:text-red-300 w-8 h-8 flex items-center justify-center -mr-1">
+          <button onClick={() => setError('')} className="shrink-0 hover:text-red-300 w-11 h-11 flex items-center justify-center -mr-1">
             <X size={14} />
           </button>
         </div>
@@ -532,7 +532,7 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
                 <>
                   <ImageIcon size={11} className="shrink-0" />
                   <span className="truncate max-w-[180px]">{imageName}</span>
-                  <button type="button" onClick={clearImage} className="ml-1 hover:text-red-400 shrink-0">
+                  <button type="button" onClick={clearImage} className="ml-1 hover:text-red-400 shrink-0 w-7 h-7 flex items-center justify-center min-w-[44px] min-h-[44px]">
                     <X size={11} />
                   </button>
                 </>
@@ -559,7 +559,7 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
             <div className="absolute right-1.5 bottom-1.5 flex gap-1">
               <button
                 onClick={() => imageInputRef.current?.click()}
-                className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors hover:bg-zinc-700 active:scale-90"
+                className="w-11 h-11 rounded-xl flex items-center justify-center transition-colors hover:bg-zinc-700 active:scale-90"
                 title="Upload image"
                 aria-label="Upload image"
               >
@@ -567,7 +567,7 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
               </button>
               <button
                 onClick={() => setShowVoice(true)}
-                className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors hover:bg-zinc-700 active:scale-90"
+                className="w-11 h-11 rounded-xl flex items-center justify-center transition-colors hover:bg-zinc-700 active:scale-90"
                 aria-label="Voice input"
               >
                 <Mic size={16} className="text-zinc-400" />
