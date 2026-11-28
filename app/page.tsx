@@ -1,8 +1,7 @@
 import Link from 'next/link'
-import { ArrowRight, Check, AlertTriangle, Clock, Star, FileText } from 'lucide-react'
+import { ArrowRight, Check, AlertTriangle, Clock, FileText } from 'lucide-react'
 import { SylloMark } from '@/components/ui/SylloLogo'
 import ThemeToggle from '@/components/ui/ThemeToggle'
-import ReviewCarousel from '@/components/ui/ReviewCarousel'
 
 export default function LandingPage() {
   const jsonLd = {
@@ -31,13 +30,6 @@ export default function LandingPage() {
     ],
   }
 
-  const testimonials = [
-    { quote: 'I was panicking before my Business Law final. Syllo organized everything in 2 hours.', name: 'Sara', major: 'Business', uni: 'LIU' },
-    { quote: 'Had 3 exams in 2 days and no plan. Panic Mode literally saved my semester.', name: 'Omar', major: 'Engineering', uni: 'AUB' },
-    { quote: 'I uploaded 6 PDFs at midnight and had a full study plan by 12:05. Unreal.', name: 'Naya', major: 'Pharmacy', uni: 'BAU' },
-    { quote: 'My friends thought I was crazy calm before finals. I just had Syllo.', name: 'Karim', major: 'CS', uni: 'LAU' },
-    { quote: 'The AI tutor explained contracts better than my professor. Not even joking.', name: 'Lara', major: 'Law', uni: 'USJ' },
-  ]
 
   return (
     <div className="relative min-h-screen text-[var(--fg)]" style={{ overflowX: 'hidden', background: 'var(--bg)' }}>
@@ -147,21 +139,6 @@ export default function LandingPage() {
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* ── SOCIAL PROOF ── */}
-      <section className="py-10 sm:py-14 px-5 overflow-hidden" style={{ borderTop: '1px solid var(--border-sub)' }}>
-        <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-6">
-            <div className="flex justify-center gap-0.5 mb-2">
-              {[1, 2, 3, 4, 5].map(s => (
-                <Star key={s} size={14} className="text-amber-400 fill-amber-400" />
-              ))}
-            </div>
-            <p className="text-xs font-medium" style={{ color: 'var(--fg-faint)' }}>What students are saying</p>
-          </div>
-          <ReviewCarousel testimonials={testimonials} />
         </div>
       </section>
 
