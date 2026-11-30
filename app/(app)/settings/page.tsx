@@ -169,10 +169,12 @@ export default function SettingsPage() {
       if (data.url) {
         window.location.href = data.url
       } else {
-        toast.error('Could not start checkout')
+        console.error('Checkout failed:', res.status, data)
+        toast.error(data.error || 'Could not start checkout')
       }
-    } catch {
-      toast.error('Could not start checkout')
+    } catch (err) {
+      console.error('Checkout exception:', err)
+      toast.error('Could not start checkout — please try again')
     } finally {
       setCheckingOut(false)
     }

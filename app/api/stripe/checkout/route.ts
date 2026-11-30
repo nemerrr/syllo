@@ -4,14 +4,26 @@ import { NextResponse } from 'next/server'
 export const runtime = 'nodejs'
 
 export async function POST() {
-  const supabase = createServerSupabaseClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  let supabase
+  try {
+    supabase = createServerSupabaseClient()
+  } catch (err) {
+    console.error('Stripe checkout: failed to create supabase client:', err)
+    return NextResponse.json({ error: 'Auth service error' }, { status: 500 })
+  }
+
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError) {
+    console.error('Stripe checkout: auth error:', authError.message)
+    return NextResponse.json({ error: 'Authentication failed' }, { status: 401 })
+  }
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY
   const STRIPE_PRO_PRICE_ID = process.env.STRIPE_PRO_PRICE_ID
 
   if (!STRIPE_SECRET_KEY || !STRIPE_PRO_PRICE_ID) {
+    console.error('Stripe checkout: missing env vars', { key: !!STRIPE_SECRET_KEY, price: !!STRIPE_PRO_PRICE_ID })
     return NextResponse.json({ error: 'Payment system not configured' }, { status: 503 })
   }
 
@@ -44,6 +56,10 @@ export async function POST() {
     }
 
     const session = await res.json()
+    if (!session.url) {
+      console.error('Stripe checkout: no URL returned', session)
+      return NextResponse.json({ error: 'Checkout session created but no URL' }, { status: 502 })
+    }
     return NextResponse.json({ url: session.url })
   } catch (err) {
     console.error('Stripe checkout exception:', err)
