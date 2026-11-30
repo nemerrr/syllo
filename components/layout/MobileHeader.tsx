@@ -1,11 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { SylloMark } from '@/components/ui/SylloLogo'
 import ThemeToggle from '@/components/ui/ThemeToggle'
+import { ChevronLeft } from 'lucide-react'
 
 const pageTitles: Record<string, string> = {
   '/dashboard': 'Dashboard',
@@ -23,7 +24,9 @@ const pageTitles: Record<string, string> = {
 
 export default function MobileHeader() {
   const pathname = usePathname()
+  const router = useRouter()
   const [initials, setInitials] = useState('?')
+  const showBack = pathname !== '/dashboard'
 
   useEffect(() => {
     const cached = sessionStorage.getItem('syllo_initials')
@@ -60,10 +63,19 @@ export default function MobileHeader() {
       {/* Content row — always 56px tall, sits below the status bar */}
       <div className="h-14 flex items-center px-4 gap-3 relative">
 
-        {/* Logo */}
-        <Link href="/dashboard" className="shrink-0">
-          <SylloMark size={28} />
-        </Link>
+        {/* Back button + Logo */}
+        {showBack ? (
+          <button
+            onClick={() => router.back()}
+            className="shrink-0 w-11 h-11 flex items-center justify-center -ml-2 rounded-xl active:bg-white/10 transition-colors"
+          >
+            <ChevronLeft size={22} style={{ color: 'var(--fg-dim)' }} />
+          </button>
+        ) : (
+          <Link href="/dashboard" className="shrink-0">
+            <SylloMark size={28} />
+          </Link>
+        )}
 
         {/* Title */}
         <span className="absolute left-1/2 -translate-x-1/2 text-[13px] font-bold text-white/90 tracking-tight">
