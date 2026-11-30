@@ -63,6 +63,7 @@ export default function SettingsPage() {
     study_preferences: DEFAULT_PREFS,
   })
   const [plan, setPlan] = useState('free')
+  const [hasStripeSubscription, setHasStripeSubscription] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -89,6 +90,7 @@ export default function SettingsPage() {
             study_preferences: data.study_preferences || DEFAULT_PREFS,
           })
           setPlan(data.plan || 'free')
+          setHasStripeSubscription(!!data.stripe_customer_id)
           if (!data.full_name) setActiveSection('profile')
         } else {
           setActiveSection('profile')
@@ -114,8 +116,9 @@ export default function SettingsPage() {
         const supabase = createClient()
         const { data: { user } } = await supabase.auth.getUser()
         if (!user) return
-        const { data } = await supabase.from('student_profiles').select('plan').eq('user_id', user.id).single()
+        const { data } = await supabase.from('student_profiles').select('plan, stripe_customer_id').eq('user_id', user.id).single()
         if (data?.plan) setPlan(data.plan)
+        if (data?.stripe_customer_id) setHasStripeSubscription(true)
       }
       refreshPlan()
     }
@@ -498,14 +501,20 @@ export default function SettingsPage() {
                   <p className="text-xs mt-0.5" style={{ color: 'var(--fg-faint)' }}>Unlimited AI credits · All features unlocked</p>
                 </div>
               </div>
-              <button
-                onClick={handleManageBilling}
-                disabled={managingBilling}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] border disabled:opacity-60"
-                style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)', color: 'var(--fg-dim)' }}
-              >
-                {managingBilling ? 'Opening...' : 'Manage Subscription'}
-              </button>
+              {hasStripeSubscription ? (
+                <button
+                  onClick={handleManageBilling}
+                  disabled={managingBilling}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] border disabled:opacity-60"
+                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)', color: 'var(--fg-dim)' }}
+                >
+                  {managingBilling ? 'Opening...' : 'Manage Subscription'}
+                </button>
+              ) : (
+                <p className="text-xs text-center py-1" style={{ color: 'var(--fg-faint)' }}>
+                  You&apos;re on a free trial — enjoy Pro until it expires!
+                </p>
+              )}
             </div>
           ) : (
             <div className="p-5 space-y-4">
