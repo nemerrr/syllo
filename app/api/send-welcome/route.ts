@@ -28,49 +28,38 @@ export async function POST(req: Request) {
   const appUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.syllolb.com'
 
   const html = `
-<div style="background:#09090b;padding:40px 20px;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;">
+<div style="background:#f4f4f7;padding:40px 20px;font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Roboto,sans-serif;">
   <div style="max-width:520px;margin:0 auto;">
-    <div style="text-align:center;margin-bottom:32px;">
-      <div style="display:inline-flex;align-items:center;gap:10px;">
-        <div style="width:36px;height:36px;background:#6366f1;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;">
-          <svg width="18" height="18" viewBox="0 0 32 32" fill="none"><path d="M8 20L16 8L24 20" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 17h10" stroke="white" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="25" r="2.5" fill="white"/></svg>
-        </div>
-        <span style="font-size:22px;font-weight:900;color:#ffffff;letter-spacing:-0.5px;">Syllo</span>
-      </div>
+    <div style="text-align:center;margin-bottom:28px;">
+      <img src="https://www.syllolb.com/syllo-logo.png" alt="Syllo" width="40" height="40" style="border-radius:10px;vertical-align:middle;" />
+      <span style="font-size:22px;font-weight:900;color:#1a1a2e;letter-spacing:-0.5px;vertical-align:middle;margin-left:8px;">Syllo</span>
     </div>
 
-    <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:40px;text-align:center;">
-      <div style="font-size:48px;margin-bottom:16px;">🎓</div>
-      <h1 style="color:#ffffff;font-size:26px;font-weight:900;margin:0 0 10px;letter-spacing:-0.5px;">
+    <div style="background:#ffffff;border:1px solid #e5e5ea;border-radius:16px;padding:40px 32px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+      <div style="font-size:48px;margin-bottom:16px;">&#127891;</div>
+      <h1 style="color:#1a1a2e;font-size:26px;font-weight:900;margin:0 0 10px;letter-spacing:-0.5px;">
         Welcome to Syllo, ${displayName}!
       </h1>
-      <p style="color:rgba(255,255,255,0.5);font-size:15px;line-height:1.7;margin:0 0 8px;">
-        Your academic OS is ready. Here's what you can do:
+      <p style="color:#6b7280;font-size:15px;line-height:1.7;margin:0 0 8px;">
+        Your academic OS is ready. Here&rsquo;s what you can do:
       </p>
-      <div style="text-align:left;margin:24px 0;background:rgba(255,255,255,0.03);border-radius:12px;padding:20px;">
-        <div style="display:flex;gap:12px;margin-bottom:12px;">
-          <span style="font-size:18px;">📚</span>
-          <span style="color:rgba(255,255,255,0.6);font-size:14px;line-height:1.5;"><strong style="color:#ffffff;">Add your courses</strong><br/>Upload syllabi, set exam dates, track assignments</span>
-        </div>
-        <div style="display:flex;gap:12px;margin-bottom:12px;">
-          <span style="font-size:18px;">🤖</span>
-          <span style="color:rgba(255,255,255,0.6);font-size:14px;line-height:1.5;"><strong style="color:#ffffff;">Ask your AI Tutor</strong><br/>Get answers from your own course materials</span>
-        </div>
-        <div style="display:flex;gap:12px;">
-          <span style="font-size:18px;">⚡</span>
-          <span style="color:rgba(255,255,255,0.6);font-size:14px;line-height:1.5;"><strong style="color:#ffffff;">Generate revision sheets</strong><br/>AI-powered study guides for every exam</span>
-        </div>
+      <div style="text-align:left;margin:24px 0;background:#f9fafb;border:1px solid #f0f0f5;border-radius:12px;padding:20px;">
+        <table cellpadding="0" cellspacing="0" border="0" width="100%">
+          <tr><td style="padding-bottom:12px;vertical-align:top;width:30px;font-size:18px;">&#128218;</td><td style="padding-bottom:12px;color:#4b5563;font-size:14px;line-height:1.5;"><strong style="color:#1a1a2e;">Add your courses</strong><br/>Upload syllabi, set exam dates, track assignments</td></tr>
+          <tr><td style="padding-bottom:12px;vertical-align:top;width:30px;font-size:18px;">&#129302;</td><td style="padding-bottom:12px;color:#4b5563;font-size:14px;line-height:1.5;"><strong style="color:#1a1a2e;">Ask your AI Tutor</strong><br/>Get answers from your own course materials</td></tr>
+          <tr><td style="vertical-align:top;width:30px;font-size:18px;">&#9889;</td><td style="color:#4b5563;font-size:14px;line-height:1.5;"><strong style="color:#1a1a2e;">Generate revision sheets</strong><br/>AI-powered study guides for every exam</td></tr>
+        </table>
       </div>
       <a href="${appUrl}/dashboard" style="display:inline-block;background:#6366f1;color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;padding:15px 40px;border-radius:12px;">
-        Go to my dashboard →
+        Go to my dashboard &rarr;
       </a>
-      <p style="color:rgba(255,255,255,0.15);font-size:12px;margin:28px 0 0;line-height:1.6;">
-        You're receiving this because you signed up at Syllo.
+      <p style="color:#d1d5db;font-size:12px;margin:28px 0 0;line-height:1.6;">
+        You&rsquo;re receiving this because you signed up at Syllo.
       </p>
     </div>
 
-    <p style="text-align:center;color:rgba(255,255,255,0.15);font-size:12px;margin-top:24px;">
-      © 2026 Syllo · Your academic life, intelligently organized.
+    <p style="text-align:center;color:#9ca3af;font-size:12px;margin-top:24px;">
+      &copy; 2026 Syllo &middot; Your academic life, intelligently organized.
     </p>
   </div>
 </div>`

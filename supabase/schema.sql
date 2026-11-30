@@ -274,6 +274,12 @@ $$;
 -- Add plan column to student_profiles (free / plus)
 alter table student_profiles add column if not exists plan text default 'free';
 
+-- Stripe payment integration
+alter table student_profiles add column if not exists stripe_customer_id text;
+alter table student_profiles add column if not exists stripe_subscription_id text;
+create index if not exists idx_student_profiles_stripe_customer
+  on student_profiles(stripe_customer_id) where stripe_customer_id is not null;
+
 -- Daily credit tracking
 create table if not exists daily_credits (
   id uuid primary key default gen_random_uuid(),

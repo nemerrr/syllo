@@ -28,18 +28,16 @@ export async function POST(req: Request) {
   }
 
   const html = `
-<div style="background:#09090b;padding:40px 20px;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;">
+<div style="background:#f4f4f7;padding:40px 20px;font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Roboto,sans-serif;">
   <div style="max-width:520px;margin:0 auto;">
-    <div style="text-align:center;margin-bottom:32px;">
-      <div style="display:inline-flex;align-items:center;gap:10px;">
-        <img src="https://www.syllolb.com/syllo-logo.png" alt="Syllo" width="36" height="36" style="border-radius:10px;" />
-        <span style="font-size:22px;font-weight:900;color:#ffffff;letter-spacing:-0.5px;">Syllo</span>
-      </div>
+    <div style="text-align:center;margin-bottom:28px;">
+      <img src="https://www.syllolb.com/syllo-logo.png" alt="Syllo" width="40" height="40" style="border-radius:10px;vertical-align:middle;" />
+      <span style="font-size:22px;font-weight:900;color:#1a1a2e;letter-spacing:-0.5px;vertical-align:middle;margin-left:8px;">Syllo</span>
     </div>
-    <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:40px;">
-      <p style="color:rgba(255,255,255,0.7);font-size:15px;line-height:1.8;margin:0;white-space:pre-line;">${message.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
+    <div style="background:#ffffff;border:1px solid #e5e5ea;border-radius:16px;padding:36px 32px;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+      <p style="color:#374151;font-size:15px;line-height:1.8;margin:0;white-space:pre-line;">${message.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
     </div>
-    <p style="text-align:center;color:rgba(255,255,255,0.12);font-size:11px;margin-top:24px;">
+    <p style="text-align:center;color:#9ca3af;font-size:11px;margin-top:24px;">
       &copy; 2026 Syllo &middot; Study smarter. Stress less.
     </p>
   </div>
