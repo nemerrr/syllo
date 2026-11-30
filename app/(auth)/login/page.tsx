@@ -235,7 +235,7 @@ export default function LoginPage() {
                   <p className="text-center text-sm text-white/30 mt-6">
                     No account?{' '}
                     <Link href="/signup" className="text-indigo-400 font-semibold hover:text-indigo-300 transition-colors">
-                      Start free trial
+                      Sign up free
                     </Link>
                   </p>
                 </motion.div>
@@ -252,7 +252,7 @@ export default function LoginPage() {
         transition={{ delay: 0.4, duration: 0.4 }}
         className="mt-8 text-xs text-white/15 relative"
       >
-        7 days free · No credit card required
+        Free forever · No credit card required
       </motion.p>
     </div>
   )

@@ -515,12 +515,11 @@ export default function SettingsPage() {
                 <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-xl pointer-events-none" />
                 <div className="flex items-center justify-between mb-3 relative">
                   <p className="text-indigo-400 font-bold text-base">Syllo Pro</p>
-                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
-                    60% OFF
+                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">
+                    POPULAR
                   </span>
                 </div>
                 <div className="flex items-baseline gap-2.5 mb-2 relative">
-                  <span className="text-sm line-through" style={{ color: 'var(--fg-faint)' }}>$49.99/mo</span>
                   <span className="text-3xl font-black" style={{ color: 'var(--fg)' }}>$20</span>
                   <span className="text-sm" style={{ color: 'var(--fg-faint)' }}>/mo</span>
                 </div>

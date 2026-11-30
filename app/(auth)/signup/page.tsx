@@ -145,7 +145,6 @@ export default function SignupPage() {
                   <div className="inline-flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-3 py-1.5 mb-7">
                     <span className="text-emerald-400 font-black text-xs">FREE</span>
                     <span className="text-white/35 text-xs">· Pro $20/mo</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">60% OFF</span>
                   </div>
 
                   <AnimatePresence>

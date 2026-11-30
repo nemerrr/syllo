@@ -246,15 +246,14 @@ export default function LandingPage() {
             <div className="relative rounded-2xl overflow-hidden border border-indigo-500/25 p-6"
               style={{ background: 'var(--bg-card)', boxShadow: '0 0 0 1px rgba(99,102,241,0.06), 0 20px 40px -10px rgba(99,102,241,0.18)' }}>
               <div className="absolute top-3 right-3">
-                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
-                  60% OFF
+                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">
+                  POPULAR
                 </span>
               </div>
               <div className="absolute top-0 left-0 w-40 h-40 bg-indigo-500/5 rounded-full -translate-y-1/2 -translate-x-1/2 blur-2xl pointer-events-none" />
               <div className="mb-5 relative">
                 <div className="text-xs font-bold text-indigo-400/70 uppercase tracking-widest mb-1">Syllo Pro</div>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-sm line-through" style={{ color: 'var(--fg-faint)' }}>$49.99/mo</span>
                   <span className="text-4xl font-black" style={{ color: 'var(--fg)' }}>$20</span>
                   <span className="text-sm" style={{ color: 'var(--fg-faint)' }}>/ month</span>
                 </div>

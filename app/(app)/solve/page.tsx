@@ -491,10 +491,9 @@ export default function SolvePage() {
 
               {/* Pricing */}
               <div className="flex items-center justify-center gap-2 mb-1 mt-4">
-                <span className="text-sm text-zinc-500 line-through">$49.99/mo</span>
                 <span className="text-2xl font-black text-white">$20/mo</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
-                  60% OFF
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">
+                  POPULAR
                 </span>
               </div>
               <p className="text-xs text-zinc-500 mb-5">
