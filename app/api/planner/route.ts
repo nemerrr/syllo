@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { generateStudyPlan } from '@/agents/planner-agent'
 import { CREDIT_COSTS, checkAndDeductCredits } from '@/lib/credits'
+import { rateLimit, RATE_LIMITS } from '@/lib/ratelimit'
+import { daysUntil } from '@/lib/utils'
 
 export const runtime = 'edge'
 
@@ -35,6 +37,10 @@ export async function POST() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+    if (!rateLimit(user.id, 'planner', RATE_LIMITS.planner)) {
+      return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 })
+    }
+
     const [profileRes, coursesRes, assignmentsRes, examsRes] = await Promise.all([
       supabase.from('student_profiles').select('*').eq('user_id', user.id).single(),
       supabase.from('courses').select('*').eq('user_id', user.id).eq('is_active', true),
@@ -50,8 +56,9 @@ export async function POST() {
     }
 
     const courses = coursesRes.data || []
-    const assignments = assignmentsRes.data || []
-    const exams = examsRes.data || []
+    // Filter out past-dated items so the planner only considers current/future deadlines
+    const assignments = (assignmentsRes.data || []).filter((a: { due_date: string }) => daysUntil(a.due_date) >= 0)
+    const exams = (examsRes.data || []).filter((e: { exam_date: string }) => daysUntil(e.exam_date) >= 0)
 
     const result = await generateStudyPlan({
       courses,

@@ -27,31 +27,32 @@ export async function POST() {
     return NextResponse.json({ error: 'Payment system not configured' }, { status: 503 })
   }
 
-  // Determine the base URL for success/cancel redirects
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL
-    || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
+  // Hardcoded base URL — env var was causing url-invalid errors from Stripe
+  const appUrl = 'https://www.syllolb.com'
 
   try {
+    const params = new URLSearchParams({
+      'mode': 'subscription',
+      'client_reference_id': user.id,
+      'customer_email': user.email || '',
+      'line_items[0][price]': STRIPE_PRO_PRICE_ID,
+      'line_items[0][quantity]': '1',
+      'success_url': `${appUrl}/settings?upgrade=success`,
+      'cancel_url': `${appUrl}/settings?upgrade=cancelled`,
+    })
+
     const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${STRIPE_SECRET_KEY}`,
         'Content-Type': 'application/x-www-form-urlencoded',
       },
-      body: new URLSearchParams({
-        'mode': 'subscription',
-        'client_reference_id': user.id,
-        'customer_email': user.email || '',
-        'line_items[0][price]': STRIPE_PRO_PRICE_ID,
-        'line_items[0][quantity]': '1',
-        'success_url': `${appUrl}/settings?upgrade=success`,
-        'cancel_url': `${appUrl}/settings?upgrade=cancelled`,
-      }).toString(),
+      body: params.toString(),
     })
 
     if (!res.ok) {
       const err = await res.json()
-      console.error('Stripe checkout error:', err)
+      console.error('Stripe checkout error:', JSON.stringify(err, null, 2))
       return NextResponse.json({ error: 'Failed to create checkout session' }, { status: 502 })
     }
 

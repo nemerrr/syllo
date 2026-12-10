@@ -3,7 +3,13 @@ import { NextResponse } from 'next/server'
 
 export const runtime = 'edge'
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+  if (!UUID_RE.test(params.id)) {
+    return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 })
+  }
+
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -44,49 +50,69 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   }
   if (body.preparation_hours !== undefined) payload.preparation_hours = Number(body.preparation_hours)
 
-  // Verify ownership via the exam's course
-  const { data: exam } = await supabase
-    .from('exams')
-    .select('id, course_id')
-    .eq('id', params.id)
-    .eq('user_id', user.id)
-    .single()
+  try {
+    // Verify ownership via the exam's course
+    const { data: exam } = await supabase
+      .from('exams')
+      .select('id, course_id')
+      .eq('id', params.id)
+      .eq('user_id', user.id)
+      .single()
 
-  if (!exam) return NextResponse.json({ error: 'Exam not found' }, { status: 404 })
+    if (!exam) return NextResponse.json({ error: 'Exam not found' }, { status: 404 })
 
-  // Verify course ownership
-  const { data: course } = await supabase
-    .from('courses')
-    .select('id')
-    .eq('id', exam.course_id)
-    .eq('user_id', user.id)
-    .single()
+    // Verify course ownership
+    const { data: course } = await supabase
+      .from('courses')
+      .select('id')
+      .eq('id', exam.course_id)
+      .eq('user_id', user.id)
+      .single()
 
-  if (!course) return NextResponse.json({ error: 'Course not found' }, { status: 404 })
+    if (!course) return NextResponse.json({ error: 'Course not found' }, { status: 404 })
 
-  const { data, error } = await supabase
-    .from('exams')
-    .update(payload)
-    .eq('id', params.id)
-    .eq('user_id', user.id)
-    .select()
-    .single()
+    const { data, error } = await supabase
+      .from('exams')
+      .update(payload)
+      .eq('id', params.id)
+      .eq('user_id', user.id)
+      .select()
+      .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json(data)
+    if (error) {
+      console.error('[exams PATCH]', error)
+      return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    }
+    return NextResponse.json(data)
+  } catch (err) {
+    console.error('[exams PATCH]', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
 }
 
 export async function DELETE(_: Request, { params }: { params: { id: string } }) {
+  if (!UUID_RE.test(params.id)) {
+    return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 })
+  }
+
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { error } = await supabase
-    .from('exams')
-    .delete()
-    .eq('id', params.id)
-    .eq('user_id', user.id)
+  try {
+    const { error } = await supabase
+      .from('exams')
+      .delete()
+      .eq('id', params.id)
+      .eq('user_id', user.id)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json({ ok: true })
+    if (error) {
+      console.error('[exams DELETE]', error)
+      return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    }
+    return NextResponse.json({ ok: true })
+  } catch (err) {
+    console.error('[exams DELETE]', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
 }

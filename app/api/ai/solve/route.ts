@@ -1,6 +1,7 @@
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { CREDIT_COSTS, checkAndDeductCredits } from '@/lib/credits'
+import { rateLimit, RATE_LIMITS } from '@/lib/ratelimit'
 
 export const runtime = 'edge'
 
@@ -19,6 +20,10 @@ export async function POST(req: Request) {
   if (!body) return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
 
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  if (!rateLimit(user.id, 'solve', RATE_LIMITS.solve)) {
+    return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 })
+  }
 
   const { problem, imageBase64, mimeType, mode } = body
   if (!problem && !imageBase64) {
@@ -67,6 +72,7 @@ Structure EVERY solution EXACTLY like this:
    **Key Insight:** [One sentence explaining the core concept]
 
 ## MATH FORMATTING
+- For CURRENCY, NEVER use the $ symbol — write "USD 45" or "45 dollars" instead. The $ character is reserved for LaTeX math and will break currency display.
 - Use $...$ for inline math (e.g., $x = 5$)
 - Use $$...$$ for display math on its own line
 - Use \\frac{a}{b} for fractions

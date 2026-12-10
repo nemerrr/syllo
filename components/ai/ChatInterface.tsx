@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect, useCallback, memo } from 'react'
-import { Send, Loader2, AlertTriangle, Mic, X, ImageIcon, Paperclip, Square, Plus } from 'lucide-react'
+import { Send, Loader2, AlertTriangle, Mic, X, ImageIcon, Paperclip, Square, Plus, Clock, Trash2, MessageSquare } from 'lucide-react'
 import MessageBubble from './MessageBubble'
 import PanicMode from './PanicMode'
 import VoiceTutor from './VoiceTutor'
@@ -12,6 +12,7 @@ interface Message {
   id: string
   role: 'user' | 'assistant'
   content: string
+  error?: boolean
 }
 
 interface Course {
@@ -78,6 +79,7 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [conversations, setConversations] = useState<Conversation[]>(initialConversations || [])
   const [courseDocCount, setCourseDocCount] = useState<number | null>(null)
+  const [showHistory, setShowHistory] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
@@ -124,6 +126,21 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
     setError('')
     setInput('')
     clearImage()
+    setShowHistory(false)
+  }
+
+  async function deleteConversation(id: string, e: React.MouseEvent) {
+    e.stopPropagation()
+    await supabase.from('ai_conversations').delete().eq('id', id)
+    setConversations(prev => prev.filter(c => c.id !== id))
+    if (conversationId === id) {
+      startNewChat()
+    }
+  }
+
+  function handleSelectConversation(id: string) {
+    loadConversation(id)
+    setShowHistory(false)
   }
 
   async function saveMessage(convId: string, role: 'user' | 'assistant', content: string) {
@@ -163,7 +180,7 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
   // Auto-dismiss errors after 5 seconds
   useEffect(() => {
     if (!error) return
-    const t = setTimeout(() => setError(''), 5000)
+    const t = setTimeout(() => setError(''), 8000)
     return () => clearTimeout(t)
   }, [error])
 
@@ -260,7 +277,7 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
     if (loading) return
     setError('')
 
-    let userContent = text || (imageName ? `[Uploaded image: ${imageName}] Help me with this.` : '')
+    const userContent = text || (imageName ? `[Uploaded image: ${imageName}] Help me with this.` : '')
     const capturedImageText = imageBase64
 
     const userMsg: Message = { id: Date.now().toString(), role: 'user', content: userContent }
@@ -275,14 +292,17 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
       textareaRef.current.style.height = '48px'
     }
 
+    // Build the content sent to the AI — includes OCR wrapper if an image was uploaded.
+    // This is intentionally kept separate from userContent (the displayed message)
+    // so the wrapper text never appears in the chat transcript.
+    let apiContent = userContent
     if (capturedImageText) {
-      userContent = `[The student uploaded an image. Extracted content:\n${capturedImageText.slice(0, 4000)}\n]\n\n${text || 'Help me understand this.'}`
+      apiContent = `[The student uploaded an image. Extracted content:\n${capturedImageText.slice(0, 4000)}\n]\n\n${text || 'Help me understand this.'}`
     }
 
-    const fullUserMsg = { ...userMsg, content: userContent }
-    setMessages(prev => prev.map(m => m.id === userMsg.id ? fullUserMsg : m))
+    const fullUserMsg = { ...userMsg, content: apiContent }
 
-    // Save user message to DB
+    // Save user message to DB (store the clean display text, not the OCR wrapper)
     let convId: string
     try {
       convId = await getOrCreateConversation(text)
@@ -357,8 +377,10 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
       flush(true)
 
       if (!accumulated) {
-        setMessages(prev => prev.filter(m => m.id !== assistantId))
-        setError('No response received. Please try again.')
+        setMessages(prev => prev.map(m => m.id === assistantId
+          ? { ...m, content: 'Sorry, I couldn\'t generate a response. Please try again.', error: true }
+          : m
+        ))
       } else if (convId) {
         // Save assistant message to DB
         saveMessage(convId, 'assistant', fixMarkdown(accumulated))
@@ -373,8 +395,10 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
         }
       } else {
         const msg = err instanceof Error ? err.message : 'Something went wrong. Please try again.'
-        setMessages(prev => prev.filter(m => m.id !== assistantId))
-        setError(msg)
+        setMessages(prev => prev.map(m => m.id === assistantId
+          ? { ...m, content: msg, error: true }
+          : m
+        ))
       }
     } finally {
       abortRef.current = null
@@ -399,59 +423,163 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
   const suggestions = [
     'Explain the key concepts from my last lecture',
     'What are the most important topics for my exam?',
-    'Quiz me on this material',
-    'Summarize what I need to know',
   ]
 
+  // Group conversations by date for display
+  function formatConvDate(dateStr: string) {
+    const d = new Date(dateStr)
+    const now = new Date()
+    const diff = now.getTime() - d.getTime()
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24))
+    if (days === 0) return 'Today'
+    if (days === 1) return 'Yesterday'
+    if (days < 7) return `${days} days ago`
+    if (days < 30) return `${Math.floor(days / 7)}w ago`
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  }
+
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full relative">
       {showVoice && <VoiceTutor courses={courses} onClose={() => setShowVoice(false)} />}
 
-      {/* Course selector + New Chat */}
-      <div className="border-b border-zinc-800 flex items-center min-w-0">
-        <div className="relative flex-1 flex items-center gap-2 px-3 py-2.5 overflow-x-auto scrollbar-hide min-w-0">
-          <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-zinc-950 to-transparent pointer-events-none z-10 lg:hidden" />
-          <button
-            onClick={startNewChat}
-            className="shrink-0 flex items-center gap-1 px-2.5 py-2 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 hover:bg-indigo-500/20 transition-colors"
-            title="New chat"
-          >
-            <Plus size={12} />
-            <span className="hidden sm:inline">New</span>
-          </button>
-          <span className="text-xs text-zinc-500 shrink-0">Context:</span>
-          <div className="flex gap-1.5 flex-nowrap">
-            <button
-              onClick={() => setSelectedCourseId('')}
-              className={cn(
-                'px-3 py-2.5 rounded-full text-xs font-medium transition-colors shrink-0 whitespace-nowrap',
-                !selectedCourseId
-                  ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
-                  : 'bg-zinc-800 text-zinc-400 border border-zinc-700'
-              )}
-            >
-              All courses
-            </button>
-            {courses.map(course => (
+      {/* History drawer overlay */}
+      {showHistory && (
+        <div className="absolute inset-0 z-40 flex" onKeyDown={e => { if (e.key === 'Escape') setShowHistory(false) }}>
+          {/* Backdrop */}
+          <div className="absolute inset-0 bg-black/50" onClick={() => setShowHistory(false)} />
+          {/* Drawer */}
+          <div className="relative z-50 w-72 max-w-[80vw] bg-zinc-900 border-r border-zinc-800 flex flex-col h-full" style={{ animation: 'slideInLeft 150ms ease-out' }}>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
+              <div className="flex items-center gap-2">
+                <Clock size={14} className="text-indigo-400" />
+                <span className="text-sm font-semibold text-zinc-200">Chat History</span>
+              </div>
               <button
-                key={course.id}
-                onClick={() => setSelectedCourseId(course.id)}
-                className={cn(
-                  'px-3 py-2.5 rounded-full text-xs font-medium transition-colors shrink-0 whitespace-nowrap border',
-                  selectedCourseId === course.id ? 'text-white' : 'bg-zinc-800 text-zinc-400 border-zinc-700'
-                )}
-                style={selectedCourseId === course.id ? {
-                  backgroundColor: course.color + '25',
-                  borderColor: course.color + '50',
-                  color: course.color,
-                } : undefined}
+                onClick={() => setShowHistory(false)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors"
+                aria-label="Close history"
               >
-                {course.name}
+                <X size={14} />
               </button>
-            ))}
+            </div>
+
+            <div className="px-3 py-2">
+              <button
+                onClick={startNewChat}
+                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-medium hover:bg-indigo-500/20 transition-colors"
+              >
+                <Plus size={12} />
+                New Chat
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-2 pb-3">
+              {conversations.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-center px-4">
+                  <MessageSquare size={24} className="text-zinc-700 mb-2" />
+                  <p className="text-xs text-zinc-600">No conversations yet.</p>
+                  <p className="text-xs text-zinc-700 mt-1">Start chatting to see your history here.</p>
+                </div>
+              ) : (
+                <div className="space-y-0.5">
+                  {conversations.map(conv => {
+                    const isActive = conversationId === conv.id
+                    const courseName = conv.course_id
+                      ? courses.find(c => c.id === conv.course_id)?.name
+                      : null
+                    return (
+                      <button
+                        key={conv.id}
+                        onClick={() => handleSelectConversation(conv.id)}
+                        className={cn(
+                          'w-full text-left px-3 py-2.5 rounded-xl text-xs transition-colors group flex items-start gap-2',
+                          isActive
+                            ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/20'
+                            : 'text-zinc-400 hover:bg-zinc-800/80 hover:text-zinc-200 border border-transparent'
+                        )}
+                      >
+                        <div className="flex-1 min-w-0">
+                          <div className="truncate font-medium leading-snug">{conv.title}</div>
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <span className="text-[10px] text-zinc-600">{formatConvDate(conv.created_at)}</span>
+                            {courseName && (
+                              <>
+                                <span className="text-[10px] text-zinc-700">·</span>
+                                <span className="text-[10px] text-zinc-600 truncate max-w-[100px]">{courseName}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          onClick={(e) => deleteConversation(conv.id, e)}
+                          className="shrink-0 w-6 h-6 rounded-md flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-500/20 hover:text-red-400 text-zinc-600 transition-all"
+                          title="Delete conversation"
+                          aria-label="Delete conversation"
+                        >
+                          <Trash2 size={11} />
+                        </button>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
-        <div className="shrink-0 pr-3 lg:hidden">
+      )}
+
+      {/* Course selector bar */}
+      <div className="border-b border-zinc-800 flex items-center gap-1.5 px-3 py-2.5 overflow-x-auto scrollbar-hide min-w-0">
+        <button
+          onClick={() => setShowHistory(true)}
+          className={cn(
+            'shrink-0 w-10 h-10 rounded-full flex items-center justify-center border transition-colors',
+            conversations.length > 0
+              ? 'bg-zinc-800/60 text-zinc-400 border-zinc-700/50 hover:bg-zinc-700/60 hover:text-zinc-200'
+              : 'bg-zinc-800/30 text-zinc-600 border-zinc-800/50'
+          )}
+          title="Chat history"
+          aria-label="Chat history"
+        >
+          <Clock size={14} />
+        </button>
+        <button
+          onClick={startNewChat}
+          className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"
+          title="New chat"
+          aria-label="New chat"
+        >
+          <Plus size={14} />
+        </button>
+        <button
+          onClick={() => setSelectedCourseId('')}
+          className={cn(
+            'px-3.5 py-2 rounded-full text-xs font-medium transition-colors shrink-0 whitespace-nowrap',
+            !selectedCourseId
+              ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
+              : 'bg-zinc-800/60 text-zinc-400 border border-zinc-700/50'
+          )}
+        >
+          All
+        </button>
+        {courses.map(course => (
+          <button
+            key={course.id}
+            onClick={() => setSelectedCourseId(course.id)}
+            className={cn(
+              'px-3.5 py-2 rounded-full text-xs font-medium transition-colors shrink-0 whitespace-nowrap border',
+              selectedCourseId === course.id ? 'text-white' : 'bg-zinc-800/60 text-zinc-400 border-zinc-700/50'
+            )}
+            style={selectedCourseId === course.id ? {
+              backgroundColor: course.color + '25',
+              borderColor: course.color + '50',
+              color: course.color,
+            } : undefined}
+          >
+            {course.name}
+          </button>
+        ))}
+        <div className="shrink-0 lg:hidden ml-auto">
           <PanicMode compact />
         </div>
       </div>
@@ -461,7 +589,7 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
         <div className="mx-3 mt-2 flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2 text-xs text-red-400">
           <AlertTriangle size={12} className="shrink-0" />
           <span className="flex-1">{error}</span>
-          <button onClick={() => setError('')} className="shrink-0 hover:text-red-300 w-11 h-11 flex items-center justify-center -mr-1">
+          <button onClick={() => setError('')} aria-label="Dismiss error" className="shrink-0 hover:text-red-300 w-11 h-11 flex items-center justify-center -mr-1">
             <X size={14} />
           </button>
         </div>
@@ -470,24 +598,24 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
       {/* Messages */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-3">
         {messages.length === 0 && (
-          <div className="text-center py-10">
-            <div className="w-14 h-14 bg-indigo-500/10 rounded-2xl flex items-center justify-center mx-auto mb-3">
-              <span className="text-2xl">🎓</span>
+          <div className="flex flex-col items-center justify-center flex-1 py-6">
+            <div className="w-12 h-12 bg-indigo-500/10 rounded-2xl flex items-center justify-center mb-3">
+              <span className="text-xl">🎓</span>
             </div>
             <h3 className="text-zinc-200 font-semibold mb-1 text-sm">Your AI Tutor</h3>
-            <p className="text-zinc-500 text-xs max-w-xs mx-auto leading-relaxed">
+            <p className="text-zinc-500 text-xs max-w-xs mx-auto leading-relaxed text-center mb-4">
               {selectedCourse
                 ? courseDocCount && courseDocCount > 0
-                  ? `Asking about ${selectedCourse.name}. I'll search your uploaded materials.`
-                  : `Asking about ${selectedCourse.name}. Upload documents in Knowledge Base to get answers from your materials.`
+                  ? `Asking about ${selectedCourse.name}.`
+                  : `Asking about ${selectedCourse.name}.`
                 : 'Ask me anything about your courses.'}
             </p>
-            <div className="mt-5 flex flex-col gap-2 px-4">
+            <div className="flex flex-col gap-2 w-full max-w-sm px-4">
               {suggestions.map(s => (
                 <button
                   key={s}
                   onClick={() => setInput(s)}
-                  className="w-full text-left px-4 py-3 bg-zinc-800/60 hover:bg-zinc-800 border border-zinc-700/50 rounded-2xl text-xs text-zinc-300 transition-colors"
+                  className="w-full text-left px-4 py-3 bg-zinc-800/40 hover:bg-zinc-800 border border-zinc-700/40 rounded-xl text-sm text-zinc-400 transition-colors"
                 >
                   {s}
                 </button>
@@ -501,6 +629,7 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
             key={msg.id}
             role={msg.role}
             content={msg.content}
+            error={msg.error}
             streaming={loading && i === messages.length - 1 && msg.role === 'assistant'}
           />
         ))}
@@ -532,7 +661,7 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
                 <>
                   <ImageIcon size={11} className="shrink-0" />
                   <span className="truncate max-w-[180px]">{imageName}</span>
-                  <button type="button" onClick={clearImage} className="ml-1 hover:text-red-400 shrink-0 w-7 h-7 flex items-center justify-center min-w-[44px] min-h-[44px]">
+                  <button type="button" onClick={clearImage} aria-label="Remove image" className="ml-1 hover:text-red-400 shrink-0 w-7 h-7 flex items-center justify-center min-w-[44px] min-h-[44px]">
                     <X size={11} />
                   </button>
                 </>
@@ -552,6 +681,7 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
               }}
               onKeyDown={handleKeyDown}
               placeholder={imageBase64 ? 'Ask about this image...' : 'Ask anything...'}
+              aria-label="Message the AI tutor"
               rows={1}
               className="w-full bg-zinc-800 border border-zinc-700 rounded-2xl pl-4 pr-20 py-3 text-base lg:text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none overflow-hidden min-h-[48px]"
               style={{ height: '48px' }}

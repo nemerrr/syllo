@@ -5,17 +5,142 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/**
+ * Parse a date string as local time (not UTC).
+ * Prevents the off-by-one bug where "2026-01-15" becomes Jan 14 in timezones behind UTC.
+ */
+export function parseLocalDate(date: string | Date): Date {
+  if (date instanceof Date) return date
+  if (typeof date === 'string') {
+    // Strip time portion from ISO datetime strings (e.g. "2026-12-25T00:00:00+00:00")
+    // so the date is always interpreted in local time, not UTC.
+    const datePart = date.split('T')[0]
+    if (/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+      const [y, m, d] = datePart.split('-').map(Number)
+      return new Date(y, m - 1, d)
+    }
+  }
+  return new Date(date)
+}
+
 export function formatDate(date: string | Date) {
-  return new Date(date).toLocaleDateString('en-US', {
+  return parseLocalDate(date).toLocaleDateString('en-US', {
     month: 'short', day: 'numeric', year: 'numeric'
   })
 }
 
 export function daysUntil(date: string | Date) {
   const now = new Date()
-  const target = new Date(date)
+  now.setHours(0, 0, 0, 0)
+  const target = parseLocalDate(date)
+  target.setHours(0, 0, 0, 0)
   const diff = target.getTime() - now.getTime()
   return Math.ceil(diff / (1000 * 60 * 60 * 24))
+}
+
+/**
+ * Wrap bare LaTeX commands (outside of existing $ or $$ delimiters) in math delimiters
+ * so KaTeX can render them. Handles \frac{}{}, \boxed{}, \sqrt{}, etc.
+ *
+ * Also escapes currency dollar signs ($5, $1,000, etc.) so remark-math does not
+ * treat them as inline-math delimiters.
+ *
+ * Key insight: currency escaping MUST happen before we split by $...$ delimiters,
+ * otherwise "$45 and $30" gets matched as inline math ($...$) before we can escape it.
+ * We first escape currency $ in regions outside protected blocks ($$, \[, \(, ```)
+ * and then split the result to handle bare LaTeX commands.
+ */
+export function preprocessLatex(text: string): string {
+  // Step 1: Escape currency dollar signs BEFORE delimiter splitting.
+  // We protect $$...$$, \[...\], \(...\), ```...```, `...` from currency escaping,
+  // but crucially NOT $...$ — that's the whole point: we need to escape currency $
+  // so that $45...$30 is never parsed as inline math.
+  const currencyEscaped = escapeCurrencyOutsideProtected(text)
+
+  // Step 2: Now split by math delimiters and fix bare LaTeX in the gaps
+  const parts: string[] = []
+  // Match regions that must stay untouched:
+  //   $$...$$  |  $...$  |  \[...\]  |  \(...\)  |  ```...```  |  `...`
+  const delimRegex = /(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|```[\s\S]*?```|`[^`]+?`)/g
+  let lastIndex = 0
+  let match
+  while ((match = delimRegex.exec(currencyEscaped)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(fixBareLatex(currencyEscaped.slice(lastIndex, match.index)))
+    }
+    parts.push(match[0])
+    lastIndex = match.index + match[0].length
+  }
+  if (lastIndex < currencyEscaped.length) {
+    parts.push(fixBareLatex(currencyEscaped.slice(lastIndex)))
+  }
+  return parts.join('')
+}
+
+/**
+ * Escape currency $ signs while protecting regions that should never be touched:
+ *   $$...$$, \[...\], \(...\), ```...```, `...`
+ *
+ * Intentionally does NOT protect $...$ — that's what we're trying to prevent
+ * remark-math from mis-parsing when the $ is actually a currency sign.
+ */
+function escapeCurrencyOutsideProtected(text: string): string {
+  const parts: string[] = []
+  // Protect display math, bracket math, and code blocks — but NOT $...$
+  const protectedRegex = /(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|```[\s\S]*?```|`[^`]+?`)/g
+  let lastIndex = 0
+  let match
+  while ((match = protectedRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(escapeCurrencyDollars(text.slice(lastIndex, match.index)))
+    }
+    parts.push(match[0]) // keep protected region as-is
+    lastIndex = match.index + match[0].length
+  }
+  if (lastIndex < text.length) {
+    parts.push(escapeCurrencyDollars(text.slice(lastIndex)))
+  }
+  return parts.join('')
+}
+
+/**
+ * Escape dollar signs that look like currency so remark-math ignores them.
+ * Matches $ followed by a digit (e.g. $5, $100, $1,000.50) and replaces the
+ * leading $ with the unicode character ＄ (fullwidth dollar sign) which renders
+ * identically but is not a LaTeX delimiter.
+ *
+ * We intentionally avoid a backslash escape (\\$) because remark-math still
+ * picks that up in some configurations; a character substitution is more robust.
+ */
+function escapeCurrencyDollars(text: string): string {
+  // Match a $ that looks like currency, NOT like a LaTeX math delimiter.
+  // Currency pattern: $ followed by digits (with optional commas/decimals/spaces),
+  // where the number ends at a word boundary — NOT followed by a letter, backslash,
+  // or math operator that would indicate a LaTeX expression.
+  //
+  // Examples ESCAPED:  $5, $45, $30.00, $1,200, "$45 and $30", $500 million
+  // Examples KEPT:     $$, \$, $x$, $5x + 3$ (math), $\frac{1}{2}$
+  //
+  // The regex matches $ followed by a digit-led number token that is NOT immediately
+  // followed by a letter or backslash (which would indicate math content).
+  return text.replace(
+    /(?<!\$)(?<!\\)\$(?=\d[\d,.]*(?:[^a-zA-Z\\$\d,.]|$))/g,
+    '\uFF04'   // ＄ fullwidth dollar sign
+  )
+}
+
+function fixBareLatex(text: string): string {
+  // Wrap bare \command{...} patterns in $...$
+  text = text.replace(
+    /(?<!\$)\\(frac|boxed|sqrt|text|overline|underline|hat|vec|bar|tilde|mathbf|mathrm|mathit|mathbb|mathcal)\{([^}]*(?:\{[^}]*\}[^}]*)*)\}(?:\{([^}]*(?:\{[^}]*\}[^}]*)*)\})?(?!\$)/g,
+    (match) => `$${match}$`
+  )
+  // Wrap bare \begin{...}...\end{...} in $$...$$
+  text = text.replace(
+    /(?<!\$)\\begin\{(align|equation|gather|matrix|bmatrix|pmatrix|cases|aligned)\*?\}[\s\S]*?\\end\{\1\*?\}(?!\$)/g,
+    (match) => `$$${match}$$`
+  )
+  return text
 }
 
 export function formatMinutes(minutes: number) {

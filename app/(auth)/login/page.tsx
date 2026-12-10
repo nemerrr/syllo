@@ -2,38 +2,68 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+// removed useRouter — using window.location for faster redirect
 import { createClient } from '@/lib/supabase/client'
 import { SylloMark } from '@/components/ui/SylloLogo'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Eye, EyeOff, ArrowRight, Mail } from 'lucide-react'
+import OAuthButtons from '@/components/auth/OAuthButtons'
 
 const spring = { type: 'spring' as const, bounce: 0, duration: 0.45 }
 const springSnap = { type: 'spring' as const, bounce: 0, duration: 0.2 }
 
 export default function LoginPage() {
-  const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
   const [resetMode, setResetMode] = useState(false)
   const [resetSent, setResetSent] = useState(false)
   const [resetLoading, setResetLoading] = useState(false)
 
+  function validateLoginFields(): boolean {
+    const errors: { email?: string; password?: string } = {}
+    if (!email.trim()) {
+      errors.email = 'Email is required'
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errors.email = 'Please enter a valid email'
+    }
+    if (!password) {
+      errors.password = 'Password is required'
+    } else if (password.length < 8) {
+      errors.password = 'Password must be at least 8 characters'
+    }
+    setFieldErrors(errors)
+    return Object.keys(errors).length === 0
+  }
+
+  function validateResetFields(): boolean {
+    const errors: { email?: string } = {}
+    if (!email.trim()) {
+      errors.email = 'Email is required'
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errors.email = 'Please enter a valid email'
+    }
+    setFieldErrors(errors)
+    return Object.keys(errors).length === 0
+  }
+
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
+    if (!validateLoginFields()) return
     setLoading(true)
     setError('')
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) { setError(error.message); setLoading(false) }
-    else { setLoading(false); router.push('/dashboard'); router.refresh() }
+    else { window.location.href = '/dashboard' }
   }
 
   async function handleReset(e: React.FormEvent) {
     e.preventDefault()
+    if (!validateResetFields()) return
     setResetLoading(true)
     setError('')
     try {
@@ -45,19 +75,17 @@ export default function LoginPage() {
       if (!res.ok) {
         const data = await res.json()
         setError(data.error || 'Something went wrong')
-        setResetLoading(false)
       } else {
         setResetSent(true)
-        setResetLoading(false)
       }
     } catch {
       setError('Something went wrong. Please try again.')
-      setResetLoading(false)
     }
+    setResetLoading(false)
   }
 
   return (
-    <div className="relative min-h-screen bg-[#04040a] flex flex-col items-center justify-center px-4 py-8 overflow-hidden">
+    <main className="relative min-h-screen bg-[#04040a] flex flex-col items-center justify-center px-4 py-8 overflow-hidden">
 
       {/* Background — absolute so it doesn't repaint on scroll */}
       <div className="absolute inset-0 pointer-events-none">
@@ -77,7 +105,7 @@ export default function LoginPage() {
           <SylloMark size={44} />
           <div>
             <div className="font-black text-white text-xl tracking-tight leading-none">Syllo</div>
-            <div className="text-[10px] font-semibold text-white/30 tracking-widest uppercase mt-0.5">Academic OS</div>
+            <div className="text-[10px] font-semibold text-white/50 tracking-widest uppercase mt-0.5">Academic OS</div>
           </div>
         </Link>
       </motion.div>
@@ -140,7 +168,7 @@ export default function LoginPage() {
                     transition={spring}
                   >
                     <h1 className="text-2xl font-black text-white tracking-tight mb-1">Reset password</h1>
-                    <p className="text-white/35 text-sm mb-7">Enter your email and we&apos;ll send a link</p>
+                    <p className="text-white/55 text-sm mb-7">Enter your email and we&apos;ll send a link</p>
 
                     <AnimatePresence>
                       {error && (
@@ -157,11 +185,11 @@ export default function LoginPage() {
                     </AnimatePresence>
 
                     <form onSubmit={handleReset} className="space-y-4">
-                      <InputField label="Email" type="email" value={email} onChange={setEmail} placeholder="you@university.edu" />
+                      <InputField label="Email" type="email" value={email} onChange={(v) => { setEmail(v); if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: undefined })) }} placeholder="you@university.edu" error={fieldErrors.email} />
                       <SubmitButton loading={resetLoading} label="Send reset link" />
                     </form>
                     <p className="text-center mt-5">
-                      <button onClick={() => { setResetMode(false); setError('') }} className="text-sm text-indigo-400 font-semibold hover:text-indigo-300 transition-colors">
+                      <button onClick={() => { setResetMode(false); setError(''); setFieldErrors({}) }} className="text-sm text-indigo-400 font-semibold hover:text-indigo-300 transition-colors">
                         ← Back to sign in
                       </button>
                     </p>
@@ -177,7 +205,7 @@ export default function LoginPage() {
                   transition={spring}
                 >
                   <h1 className="text-2xl font-black text-white tracking-tight mb-1">Welcome back</h1>
-                  <p className="text-white/35 text-sm mb-7">Sign in to continue your studies</p>
+                  <p className="text-white/55 text-sm mb-7">Sign in to continue your studies</p>
 
                   <AnimatePresence>
                     {error && (
@@ -194,15 +222,15 @@ export default function LoginPage() {
                   </AnimatePresence>
 
                   <form onSubmit={handleLogin} className="space-y-4">
-                    <InputField label="Email" type="email" value={email} onChange={setEmail} placeholder="you@university.edu" />
+                    <InputField label="Email" type="email" value={email} onChange={(v) => { setEmail(v); if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: undefined })) }} placeholder="you@university.edu" error={fieldErrors.email} />
 
                     {/* Password with show/hide */}
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <label className="text-[11px] font-semibold text-white/60 uppercase tracking-wider">Password</label>
+                        <label htmlFor="login-password" className="text-[11px] font-semibold text-white/60 uppercase tracking-wider">Password</label>
                         <button
                           type="button"
-                          onClick={() => { setResetMode(true); setError('') }}
+                          onClick={() => { setResetMode(true); setError(''); setFieldErrors({}) }}
                           className="text-[11px] text-indigo-400 font-semibold hover:text-indigo-300 transition-colors"
                         >
                           Forgot?
@@ -210,29 +238,36 @@ export default function LoginPage() {
                       </div>
                       <div className="relative">
                         <input
+                          id="login-password"
                           type={showPassword ? 'text' : 'password'}
                           value={password}
-                          onChange={e => setPassword(e.target.value)}
+                          onChange={e => { setPassword(e.target.value); if (fieldErrors.password) setFieldErrors(prev => ({ ...prev, password: undefined })) }}
                           placeholder="••••••••"
-                          required
-                          className="w-full bg-white/[0.06] border border-white/[0.09] rounded-xl px-4 py-3 pr-11 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all"
+                          autoComplete="current-password"
+                          className={`w-full bg-white/[0.06] border rounded-xl px-4 py-3 pr-11 text-base sm:text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all ${fieldErrors.password ? 'border-red-500/50' : 'border-white/[0.09]'}`}
                         />
                         <motion.button
                           type="button"
                           whileTap={{ scale: 0.85 }}
                           transition={springSnap}
                           onClick={() => setShowPassword(v => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors p-1"
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white/70 transition-colors p-2"
                         >
                           {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                         </motion.button>
                       </div>
+                      {fieldErrors.password && (
+                        <p className="text-[11px] text-red-400 mt-1.5">{fieldErrors.password}</p>
+                      )}
                     </div>
 
                     <SubmitButton loading={loading} label="Sign In" />
                   </form>
 
-                  <p className="text-center text-sm text-white/30 mt-6">
+                  <OAuthButtons />
+
+                  <p className="text-center text-sm text-white/50 mt-6">
                     No account?{' '}
                     <Link href="/signup" className="text-indigo-400 font-semibold hover:text-indigo-300 transition-colors">
                       Sign up free
@@ -250,24 +285,25 @@ export default function LoginPage() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.4, duration: 0.4 }}
-        className="mt-8 text-xs text-white/15 relative"
+        className="mt-8 text-xs text-white/50 relative"
       >
-        Free forever · No credit card required
+        Free plan available · Upgrade anytime
       </motion.p>
-    </div>
+    </main>
   )
 }
 
 /* ── Shared sub-components ── */
 
 function InputField({
-  label, type, value, onChange, placeholder,
+  label, type, value, onChange, placeholder, error,
 }: {
   label: string
   type: string
   value: string
   onChange: (v: string) => void
   placeholder: string
+  error?: string
 }) {
   const id = `input-${label.toLowerCase().replace(/\s+/g, '-')}`
   return (
@@ -281,9 +317,12 @@ function InputField({
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
-        required
-        className="w-full bg-white/[0.06] border border-white/[0.09] rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all"
+        autoComplete={type === 'email' ? 'email' : undefined}
+        className={`w-full bg-white/[0.06] border rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all ${error ? 'border-red-500/50' : 'border-white/[0.09]'}`}
       />
+      {error && (
+        <p className="text-[11px] text-red-400 mt-1.5">{error}</p>
+      )}
     </div>
   )
 }

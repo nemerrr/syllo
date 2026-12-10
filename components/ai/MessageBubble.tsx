@@ -1,7 +1,7 @@
 'use client'
 
-import { cn } from '@/lib/utils'
-import { BookOpen } from 'lucide-react'
+import { cn, preprocessLatex } from '@/lib/utils'
+import { BookOpen, AlertTriangle } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
@@ -24,9 +24,10 @@ interface MessageBubbleProps {
   content: string
   sources?: Source[]
   streaming?: boolean
+  error?: boolean
 }
 
-export default function MessageBubble({ role, content, sources, streaming }: MessageBubbleProps) {
+export default function MessageBubble({ role, content, sources, streaming, error }: MessageBubbleProps) {
   return (
     <div className={cn('flex gap-3', role === 'user' ? 'flex-row-reverse' : 'flex-row')}>
       {/* Avatar */}
@@ -46,7 +47,12 @@ export default function MessageBubble({ role, content, sources, streaming }: Mes
             ? 'bg-indigo-500 text-white rounded-tr-sm'
             : 'bg-zinc-800 text-zinc-200 border border-zinc-700/50 rounded-tl-sm'
         )}>
-          {streaming && !content ? (
+          {error ? (
+            <div className="flex items-center gap-2 text-red-400">
+              <AlertTriangle size={14} className="shrink-0" />
+              <span>{content}</span>
+            </div>
+          ) : streaming && !content ? (
             <div className="flex items-center gap-1 py-1">
               <div className="w-2 h-2 rounded-full bg-zinc-500 animate-bounce" style={{ animationDelay: '0ms' }} />
               <div className="w-2 h-2 rounded-full bg-zinc-500 animate-bounce" style={{ animationDelay: '150ms' }} />
@@ -63,9 +69,9 @@ export default function MessageBubble({ role, content, sources, streaming }: Mes
                   p: ({ children }) => <p className="mb-2 last:mb-0 leading-relaxed">{children}</p>,
                   strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
                   em: ({ children }) => <em className="italic text-zinc-300">{children}</em>,
-                  h1: ({ children }) => <h1 className="text-base font-bold text-white mt-3 mb-1.5 first:mt-0">{children}</h1>,
-                  h2: ({ children }) => <h2 className="text-sm font-bold text-white mt-3 mb-1.5 first:mt-0">{children}</h2>,
-                  h3: ({ children }) => <h3 className="text-sm font-semibold text-zinc-100 mt-2 mb-1 first:mt-0">{children}</h3>,
+                  h1: ({ children }) => <h2 className="text-base font-bold text-white mt-3 mb-1.5 first:mt-0">{children}</h2>,
+                  h2: ({ children }) => <h3 className="text-sm font-bold text-white mt-3 mb-1.5 first:mt-0">{children}</h3>,
+                  h3: ({ children }) => <h4 className="text-sm font-semibold text-zinc-100 mt-2 mb-1 first:mt-0">{children}</h4>,
                   ul: ({ children }) => <ul className="list-disc list-outside ml-4 mb-2 space-y-0.5">{children}</ul>,
                   ol: ({ children }) => <ol className="list-decimal list-outside ml-4 mb-2 space-y-0.5">{children}</ol>,
                   li: ({ children }) => <li className="text-zinc-200 leading-relaxed">{children}</li>,
@@ -90,7 +96,7 @@ export default function MessageBubble({ role, content, sources, streaming }: Mes
                   a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-indigo-400 underline underline-offset-2 hover:text-indigo-300">{children}</a>,
                 }}
               >
-                {content}
+                {preprocessLatex(content)}
               </ReactMarkdown>
               {streaming && content && (
                 <span className="inline-block w-1 h-3.5 bg-indigo-400 ml-0.5 animate-pulse rounded-sm" />

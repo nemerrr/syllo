@@ -3,15 +3,18 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Camera, Send, Loader2, RotateCcw, X, ImageIcon, Lightbulb, Eraser,
-  Zap, GraduationCap, Play, Pause, SkipBack, SkipForward,
+  Camera, Send, Loader2, RotateCcw, X, ImageIcon, Lightbulb, Eraser, Paperclip,
+  GraduationCap, Play, Pause, SkipBack, SkipForward,
   Volume2, VolumeX, Crown, ChevronRight,
+  Scale, Landmark, Briefcase, Calculator, Sigma, TrendingUp,
 } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkMath from 'remark-math'
 import remarkGfm from 'remark-gfm'
 import rehypeKatex from 'rehype-katex'
 import Link from 'next/link'
+import { preprocessLatex } from '@/lib/utils'
+import { getCredits, refreshCredits as refreshCreditsCache, type CreditData } from '@/lib/credits-cache'
 import 'katex/dist/katex.min.css'
 
 // ── Graph renderer ──
@@ -57,15 +60,59 @@ function GraphCanvas({ data }: { data: { equations: string[]; xRange: number[]; 
       ctx.lineWidth = 2.5
       ctx.beginPath()
       let started = false
-      const evalExpr = (expr: string, x: number): number | null => {
+      const MATH_FNS: Record<string, (v: number) => number> = {
+        sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos,
+        tan: Math.tan, log: Math.log, ln: Math.log,
+      }
+      const MATH_CONSTS: Record<string, number> = { pi: Math.PI, e: Math.E }
+
+      const evalExpr = (expr: string, xVal: number): number | null => {
         try {
-          // Reject expressions with anything beyond safe math characters
           if (!/^[0-9x+\-*/().^, a-z]+$/i.test(expr)) return null
-          const s = expr.replace(/\^/g, '**').replace(/sqrt\(/g, 'Math.sqrt(').replace(/abs\(/g, 'Math.abs(').replace(/sin\(/g, 'Math.sin(').replace(/cos\(/g, 'Math.cos(').replace(/tan\(/g, 'Math.tan(').replace(/log\(/g, 'Math.log(').replace(/ln\(/g, 'Math.log(').replace(/pi/g, 'Math.PI').replace(/e(?![a-z])/g, 'Math.E')
-          // After substitution, only allow Math.*, numbers, operators, parens, x
-          if (/[a-zA-Z_$]/.test(s.replace(/Math\.\w+/g, '').replace(/x/g, ''))) return null
-          // eslint-disable-next-line no-new-func
-          const r = new Function('x', `"use strict"; return ${s}`)(x)
+          const s = expr.replace(/\s/g, '')
+          let pos = 0
+          const peek = () => s[pos] || ''
+          const consume = (ch?: string) => { if (ch && s[pos] !== ch) throw 0; return s[pos++] }
+
+          const parseAtom = (): number => {
+            if (/[0-9.]/.test(peek())) {
+              let n = ''
+              while (/[0-9.]/.test(peek())) n += consume()
+              return parseFloat(n)
+            }
+            if (peek() === '(') { consume('('); const v = parseAdd(); consume(')'); return v }
+            let nm = ''
+            while (/[a-z]/i.test(peek())) nm += consume()
+            if (nm === 'x') return xVal
+            if (MATH_CONSTS[nm] !== undefined) return MATH_CONSTS[nm]
+            if (MATH_FNS[nm]) { consume('('); const v = parseAdd(); consume(')'); return MATH_FNS[nm](v) }
+            throw 0
+          }
+          const parseUnary = (): number => {
+            if (peek() === '-') { consume(); return -parseAtom() }
+            if (peek() === '+') { consume() }
+            return parseAtom()
+          }
+          const parsePow = (): number => {
+            let v = parseUnary()
+            if (peek() === '^') { consume(); v = Math.pow(v, parsePow()) }
+            return v
+          }
+          const parseMul = (): number => {
+            let v = parsePow()
+            while (peek() === '*' || peek() === '/') {
+              const op = consume(); v = op === '*' ? v * parsePow() : v / parsePow()
+            }
+            return v
+          }
+          const parseAdd = (): number => {
+            let v = parseMul()
+            while (peek() === '+' || peek() === '-') {
+              const op = consume(); v = op === '+' ? v + parseMul() : v - parseMul()
+            }
+            return v
+          }
+          const r = parseAdd()
           return typeof r === 'number' && isFinite(r) ? r : null
         } catch { return null }
       }
@@ -98,13 +145,13 @@ function GraphCanvas({ data }: { data: { equations: string[]; xRange: number[]; 
 }
 
 // ── Example problems ──
-const EXAMPLES = [
-  { label: 'Contract Law', problem: 'A offers to sell his car for $5,000. B says "I\'ll pay $4,500." A refuses. Can B still accept the original $5,000 offer?', icon: '\u2696\uFE0F' },
-  { label: 'Tort Law', problem: 'A store owner fails to clean a spill for 3 hours. A customer slips and breaks their arm. Analyze the negligence elements.', icon: '\uD83C\uDFDB\uFE0F' },
-  { label: 'Business Law', problem: 'Two partners start a business with no written agreement. One partner signs a $50,000 lease. Is the other partner liable?', icon: '\uD83D\uDCCB' },
-  { label: 'Accounting', problem: 'A company buys equipment for $120,000 with a 10-year useful life and $20,000 salvage value. Calculate annual straight-line depreciation.', icon: '\uD83D\uDCCA' },
-  { label: 'Math', problem: 'Solve x\u00B2 - 5x + 6 = 0', icon: '\uD83D\uDCD0' },
-  { label: 'Economics', problem: 'If price elasticity of demand is -2.5 and price increases by 10%, what happens to quantity demanded and total revenue?', icon: '\uD83D\uDCB9' },
+const EXAMPLES: { label: string; problem: string; Icon: typeof Scale }[] = [
+  { label: 'Contract Law', problem: 'A offers to sell his car for $5,000. B says "I\'ll pay $4,500." A refuses. Can B still accept the original $5,000 offer?', Icon: Scale },
+  { label: 'Tort Law', problem: 'A store owner fails to clean a spill for 3 hours. A customer slips and breaks their arm. Analyze the negligence elements.', Icon: Landmark },
+  { label: 'Business Law', problem: 'Two partners start a business with no written agreement. One partner signs a $50,000 lease. Is the other partner liable?', Icon: Briefcase },
+  { label: 'Accounting', problem: 'A company buys equipment for $120,000 with a 10-year useful life and $20,000 salvage value. Calculate annual straight-line depreciation.', Icon: Calculator },
+  { label: 'Math', problem: 'Solve x\u00B2 - 5x + 6 = 0', Icon: Sigma },
+  { label: 'Economics', problem: 'If price elasticity of demand is -2.5 and price increases by 10%, what happens to quantity demanded and total revenue?', Icon: TrendingUp },
 ]
 
 // ── Parse solution into steps for teaching mode ──
@@ -112,6 +159,7 @@ function parseSteps(text: string): string[] {
   const parts = text.split(/(?=###\s)/)
   return parts.filter(p => p.trim())
 }
+
 
 // ── Strip markdown/latex for TTS ──
 function stripForTTS(text: string): string {
@@ -139,8 +187,8 @@ export default function SolvePage() {
   const [photoMime, setPhotoMime] = useState('')
 
   // Mode + Credits
-  const [mode, setMode] = useState<'quick' | 'teaching'>('quick')
-  const [credits, setCredits] = useState<{ used: number; limit: number; plan: string; remaining: number } | null>(null)
+  const [mode] = useState<'quick' | 'teaching'>('quick')
+  const [credits, setCredits] = useState<CreditData | null>(null)
   const [showUpgrade, setShowUpgrade] = useState(false)
 
   // Teaching mode
@@ -157,29 +205,26 @@ export default function SolvePage() {
   const audioCacheRef = useRef<Map<number, string>>(new Map())
 
   const photoRef = useRef<HTMLInputElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [fileLoading, setFileLoading] = useState(false)
   const boardRef = useRef<HTMLDivElement>(null)
   const cursorRef = useRef<HTMLDivElement>(null)
   const autoAdvanceRef = useRef<NodeJS.Timeout | null>(null)
   const isPlayingRef = useRef(false)
   const stepsRef = useRef<string[]>([])
+  const submittingRef = useRef(false)
 
   // Keep refs in sync with state
   useEffect(() => { isPlayingRef.current = isPlaying }, [isPlaying])
   useEffect(() => { stepsRef.current = steps }, [steps])
 
-  // Fetch credits on mount
+  // Fetch credits on mount (uses shared cache — no redundant requests)
   useEffect(() => {
-    fetch('/api/ai/credits')
-      .then(r => r.json())
-      .then(data => setCredits(data))
-      .catch(() => {})
+    getCredits().then(d => d && setCredits(d))
   }, [])
 
   const refreshCredits = useCallback(() => {
-    fetch('/api/ai/credits')
-      .then(r => r.json())
-      .then(data => setCredits(data))
-      .catch(() => {})
+    refreshCreditsCache().then(d => d && setCredits(d))
   }, [])
 
   // Auto-scroll board
@@ -299,6 +344,8 @@ export default function SolvePage() {
   const solve = useCallback(async (inputProblem?: string) => {
     const p = inputProblem || problem
     if (!p.trim() && !photoBase64) return
+    if (submittingRef.current) return
+    submittingRef.current = true
 
     setLoading(true)
     setDisplayText('')
@@ -329,6 +376,7 @@ export default function SolvePage() {
           setShowUpgrade(true)
           setLoading(false)
           setPreparingLesson(false)
+          submittingRef.current = false
           refreshCredits()
           return
         }
@@ -345,6 +393,7 @@ export default function SolvePage() {
         setLoading(false)
         setDone(true)
         setPreparingLesson(false)
+        submittingRef.current = false
         return
       }
 
@@ -391,6 +440,7 @@ export default function SolvePage() {
     }
 
     setLoading(false)
+    submittingRef.current = false
     if (mode === 'quick') setDone(true)
   }, [problem, photoBase64, photoMime, mode, refreshCredits])
 
@@ -398,14 +448,48 @@ export default function SolvePage() {
     const file = e.target.files?.[0]
     if (!file) return
     e.target.value = ''
-    setPhotoPreview(URL.createObjectURL(file))
-    setPhotoMime(file.type)
-    const reader = new FileReader()
-    reader.onload = (ev) => {
-      const dataUrl = ev.target?.result as string
-      setPhotoBase64(dataUrl.split(',')[1])
+    if (file.type.startsWith('image/')) {
+      setPhotoPreview(URL.createObjectURL(file))
+      setPhotoMime(file.type)
+      const reader = new FileReader()
+      reader.onload = (ev) => {
+        const dataUrl = ev.target?.result as string
+        setPhotoBase64(dataUrl.split(',')[1])
+      }
+      reader.readAsDataURL(file)
+    } else {
+      // PDF or other document — extract text via API
+      handleDocUpload(file)
     }
-    reader.readAsDataURL(file)
+  }
+
+  async function handleDocUpload(file: File) {
+    setFileLoading(true)
+    setPhotoPreview('')
+    setPhotoMime('')
+    setPhotoBase64('')
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve((reader.result as string).split(',')[1])
+        reader.onerror = () => reject(new Error('Failed to read file'))
+        reader.readAsDataURL(file)
+      })
+      const res = await fetch('/api/ai/extract-text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ file: base64, fileName: file.name, mimeType: file.type }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && data.text) {
+        setProblem((prev) => prev ? `${prev}\n\n[From ${file.name}]:\n${data.text.slice(0, 4000)}` : `[From ${file.name}]:\n${data.text.slice(0, 4000)}`)
+      } else {
+        setProblem((prev) => prev ? prev : 'Could not read the uploaded file. Please try a different format.')
+      }
+    } catch {
+      setProblem('Could not read the uploaded file.')
+    }
+    setFileLoading(false)
   }
 
   function reset() {
@@ -574,53 +658,22 @@ export default function SolvePage() {
                   </p>
                 </div>
 
-                {/* ── Mode toggle ── */}
-                <div className="flex items-center justify-center gap-2 mb-8">
-                  <button
-                    onClick={() => setMode('quick')}
-                    className={`flex flex-col items-center gap-1 px-5 py-3 rounded-xl text-sm font-semibold transition-all min-h-[44px] ${
-                      mode === 'quick'
-                        ? 'bg-indigo-500/20 border border-indigo-500/40 text-indigo-300'
-                        : 'border border-white/[0.06] text-zinc-500 hover:text-zinc-400 hover:border-white/10'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Zap size={15} />
-                      <span>Quick Solve</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/5 text-zinc-500">2 cr</span>
-                    </div>
-                    <span className="text-[10px] text-zinc-500 font-normal">Get the answer fast</span>
-                  </button>
-                  <button
-                    onClick={() => setMode('teaching')}
-                    className={`flex flex-col items-center gap-1 px-5 py-3 rounded-xl text-sm font-semibold transition-all min-h-[44px] ${
-                      mode === 'teaching'
-                        ? 'bg-violet-500/20 border border-violet-500/40 text-violet-300'
-                        : 'border border-white/[0.06] text-zinc-500 hover:text-zinc-400 hover:border-white/10'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <GraduationCap size={15} />
-                      <span>Teaching Mode</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/5 text-zinc-500">5 cr</span>
-                    </div>
-                    <span className="text-[10px] text-zinc-500 font-normal">Step-by-step lesson</span>
-                  </button>
-                </div>
-
                 {/* Example pills */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 max-w-lg mx-auto">
                   {EXAMPLES.map((ex) => (
                     <button
                       key={ex.label}
                       onClick={() => { setProblem(ex.problem); solve(ex.problem) }}
-                      className="text-left p-3 rounded-xl border border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.05] hover:border-indigo-500/30 transition-all group"
+                      className="text-left p-3 rounded-xl border border-white/[0.06] hover:border-indigo-500/20 transition-all group"
+                      style={{ background: 'rgba(255,255,255,0.02)' }}
                     >
                       <div className="flex items-center gap-2 mb-1.5">
-                        <span className="text-sm">{ex.icon}</span>
-                        <span className="text-xs font-semibold text-indigo-400">{ex.label}</span>
+                        <div className="w-5 h-5 rounded-md flex items-center justify-center shrink-0" style={{ background: 'rgba(99,102,241,0.1)' }}>
+                          <ex.Icon size={11} className="text-indigo-400" />
+                        </div>
+                        <span className="text-xs font-semibold text-indigo-300">{ex.label}</span>
                       </div>
-                      <div className="text-xs text-zinc-500 leading-relaxed line-clamp-2 group-hover:text-zinc-400 transition-colors">{ex.problem}</div>
+                      <div className="text-[11px] leading-relaxed line-clamp-2 transition-colors" style={{ color: 'var(--fg-faint)' }}>{ex.problem}</div>
                     </button>
                   ))}
                 </div>
@@ -633,6 +686,7 @@ export default function SolvePage() {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-4 relative inline-block">
               <img src={photoPreview} alt="Problem" className="max-h-40 rounded-lg border border-white/10" />
               <button onClick={() => { setPhotoBase64(''); setPhotoPreview(''); setPhotoMime('') }}
+                aria-label="Remove photo"
                 className="absolute -top-2 -right-2 w-11 h-11 bg-zinc-800 border border-zinc-600 rounded-full flex items-center justify-center">
                 <X size={12} className="text-zinc-400" />
               </button>
@@ -761,7 +815,7 @@ export default function SolvePage() {
                   },
                 }}
               >
-                {displayText}
+                {preprocessLatex(displayText)}
               </ReactMarkdown>
 
               {/* Writing cursor (quick mode only) */}
@@ -933,6 +987,7 @@ export default function SolvePage() {
       <div className="shrink-0 border-t px-4 sm:px-6 py-3" style={{ borderColor: 'var(--border)', background: 'var(--bg)', paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
         <form onSubmit={handleSubmit} className="max-w-3xl mx-auto">
           <input ref={photoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhoto} />
+          <input ref={fileRef} type="file" accept="image/*,.pdf,.doc,.docx,.txt" className="hidden" onChange={handlePhoto} />
 
           <div className="flex gap-2 items-center">
             {/* Camera button */}
@@ -941,12 +996,28 @@ export default function SolvePage() {
               onClick={() => photoRef.current?.click()}
               className="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-all hover:border-indigo-500/40 hover:bg-indigo-500/5"
               style={{ borderColor: 'var(--border)', background: 'var(--bg-card)' }}
-              title="Photo of problem"
+              title="Take a photo"
+              aria-label="Take a photo"
             >
-              {photoPreview ? (
+              <Camera size={16} style={{ color: 'var(--fg-dim)' }} />
+            </button>
+
+            {/* File upload button (images, PDFs, docs) */}
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={fileLoading}
+              className="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-all hover:border-indigo-500/40 hover:bg-indigo-500/5"
+              style={{ borderColor: photoPreview ? 'rgba(99,102,241,0.4)' : 'var(--border)', background: photoPreview ? 'rgba(99,102,241,0.05)' : 'var(--bg-card)' }}
+              title="Upload image or PDF"
+              aria-label="Upload image or PDF"
+            >
+              {fileLoading ? (
+                <Loader2 size={16} className="text-indigo-400 animate-spin" />
+              ) : photoPreview ? (
                 <ImageIcon size={16} className="text-indigo-400" />
               ) : (
-                <Camera size={16} style={{ color: 'var(--fg-dim)' }} />
+                <Paperclip size={16} style={{ color: 'var(--fg-dim)' }} />
               )}
             </button>
 
@@ -956,6 +1027,7 @@ export default function SolvePage() {
                 value={problem}
                 onChange={e => setProblem(e.target.value)}
                 placeholder="Type any academic problem..."
+                aria-label="Type any academic problem"
                 className="w-full rounded-xl border px-4 py-2.5 text-base lg:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 placeholder:opacity-40 pr-12"
                 style={{ borderColor: 'var(--border)', background: 'var(--bg-card)', color: 'var(--fg)' }}
                 disabled={loading}
@@ -966,6 +1038,7 @@ export default function SolvePage() {
             {/* Send */}
             <button
               type="submit"
+              aria-label="Solve problem"
               disabled={loading || (!problem.trim() && !photoBase64)}
               className={`w-11 h-11 rounded-xl text-white flex items-center justify-center shrink-0 transition-all shadow-lg disabled:shadow-none disabled:opacity-30 ${
                 mode === 'teaching'

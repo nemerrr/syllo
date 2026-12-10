@@ -13,6 +13,7 @@ export interface StudentProfile {
   year: number
   semester: string
   study_preferences: StudyPreferences
+  onboarding_completed?: boolean
   created_at: string
   updated_at: string
 }

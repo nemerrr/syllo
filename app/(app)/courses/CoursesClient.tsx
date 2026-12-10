@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import CourseCard from '@/components/courses/CourseCard'
 import CourseForm from '@/components/courses/CourseForm'
 import { Button } from '@/components/ui/button'
 import { Plus, BookOpen } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import PullToRefresh from '@/components/PullToRefresh'
 
 interface Course {
   id: string
@@ -24,13 +25,15 @@ interface Course {
 interface Props {
   userId: string
   initialCourses: Course[]
+  docCounts?: Record<string, number>
+  assignCounts?: Record<string, number>
 }
 
-export default function CoursesClient({ userId, initialCourses }: Props) {
+export default function CoursesClient({ userId, initialCourses, docCounts = {}, assignCounts = {} }: Props) {
   const [courses, setCourses] = useState<Course[]>(initialCourses)
   const [showForm, setShowForm] = useState(false)
 
-  async function refreshCourses() {
+  const refreshCourses = useCallback(async () => {
     const supabase = createClient()
     const { data } = await supabase
       .from('courses')
@@ -39,20 +42,31 @@ export default function CoursesClient({ userId, initialCourses }: Props) {
       .eq('is_active', true)
       .order('created_at', { ascending: false })
     setCourses(data || [])
-  }
+  }, [userId])
 
   return (
+    <PullToRefresh onRefresh={refreshCourses}>
     <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-8">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold" style={{ color: 'var(--fg)' }}>Courses</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--fg-dim)' }}>{courses.length} active course{courses.length !== 1 ? 's' : ''}</p>
         </div>
-        <Button onClick={() => setShowForm(true)} className="gap-2 shrink-0">
+        <Button onClick={() => setShowForm(true)} className="gap-2 shrink-0 hidden sm:inline-flex">
           <Plus size={16} />
           Add Course
         </Button>
       </div>
+
+      {/* Mobile FAB — bottom-right for thumb reach */}
+      <button
+        onClick={() => setShowForm(true)}
+        className="sm:hidden fixed right-4 z-40 w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg active:scale-90 transition-all"
+        style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', boxShadow: '0 4px 20px rgba(99,102,241,0.4)', bottom: 'calc(5.5rem + env(safe-area-inset-bottom, 0px))' }}
+        aria-label="Add Course"
+      >
+        <Plus size={24} />
+      </button>
 
       {courses.length === 0 ? (
         <div className="text-center py-20">
@@ -69,7 +83,7 @@ export default function CoursesClient({ userId, initialCourses }: Props) {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {courses.map(course => (
-            <CourseCard key={course.id} course={course} />
+            <CourseCard key={course.id} course={course} documentCount={docCounts[course.id] || 0} assignmentCount={assignCounts[course.id] || 0} />
           ))}
         </div>
       )}
@@ -81,5 +95,6 @@ export default function CoursesClient({ userId, initialCourses }: Props) {
         userId={userId}
       />
     </div>
+    </PullToRefresh>
   )
 }

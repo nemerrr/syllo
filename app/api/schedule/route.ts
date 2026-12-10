@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server'
 
 export const runtime = 'edge'
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export async function GET() {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -14,7 +16,10 @@ export async function GET() {
     .eq('user_id', user.id)
     .order('start_time')
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    console.error('[schedule GET]', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
   return NextResponse.json(data || [])
 }
 
@@ -33,6 +38,10 @@ export async function POST(req: Request) {
 
   if (!course_id || !day_of_week || !start_time || !end_time) {
     return NextResponse.json({ error: 'course_id, day_of_week, start_time, end_time required' }, { status: 400 })
+  }
+
+  if (!UUID_RE.test(String(course_id))) {
+    return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 })
   }
 
   const validDays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
@@ -64,7 +73,10 @@ export async function POST(req: Request) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    console.error('[schedule POST]', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
   return NextResponse.json(data)
 }
 
@@ -76,6 +88,7 @@ export async function DELETE(req: Request) {
   const { searchParams } = new URL(req.url)
   const id = searchParams.get('id')
   if (!id) return NextResponse.json({ error: 'id required' }, { status: 400 })
+  if (!UUID_RE.test(id)) return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 })
 
   const { error } = await supabase
     .from('class_schedule')
@@ -83,6 +96,9 @@ export async function DELETE(req: Request) {
     .eq('id', id)
     .eq('user_id', user.id)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    console.error('[schedule DELETE]', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
   return NextResponse.json({ ok: true })
 }

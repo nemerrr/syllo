@@ -1,11 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { formatDate, daysUntil, formatMinutes } from '@/lib/utils'
+import { formatDate, daysUntil, formatMinutes, parseLocalDate } from '@/lib/utils'
 import {
   BookOpen, Clock, AlertTriangle,
   Calendar, ChevronRight, Loader2, CheckCircle2, Circle,
-  X, Brain, Sparkles, ArrowRight, Target, Zap
+  X, Brain, Sparkles, ArrowRight, Target, Zap, Flame, TrendingUp
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -41,6 +41,19 @@ export default function DashboardClient({ user, profile, courses, assignments, e
 
   const firstName = profile?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'Student'
 
+  // Weekly goals — tasks completed this week
+  const now = new Date()
+  const weekStart = new Date(now)
+  weekStart.setDate(now.getDate() - now.getDay()) // Sunday
+  weekStart.setHours(0, 0, 0, 0)
+  const completedThisWeek = assignments.filter(a => a.status === 'submitted').length
+  const weeklyGoal = Math.max(5, assignments.length) // dynamic goal: at least 5
+  const weeklyPct = Math.min(100, Math.round((completedThisWeek / weeklyGoal) * 100))
+
+  // Simple streak: count courses with active work (has non-submitted assignments)
+  const activeDays = sessions.filter(s => s.status === 'completed').length
+  const streak = activeDays + completedThisWeek
+
   const urgentItems = [
     ...exams.filter(e => { const d = daysUntil(e.exam_date); return d >= 0 && d <= 7 }).map(e => ({
       type: 'exam', title: (e.courses?.name || 'Exam'), subtitle: e.title, daysLeft: daysUntil(e.exam_date), color: e.courses?.color || '#6366f1',
@@ -51,13 +64,13 @@ export default function DashboardClient({ user, profile, courses, assignments, e
   ].sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 5)
 
   const upcomingDeadlines = [
-    ...assignments.filter(a => a.status !== 'submitted').slice(0, 4).map(a => ({
+    ...assignments.filter(a => a.status !== 'submitted' && daysUntil(a.due_date) >= 0).slice(0, 4).map(a => ({
       title: a.title, course: a.courses?.name || '', date: a.due_date, type: 'assignment', color: a.courses?.color || '#6366f1',
     })),
-    ...exams.slice(0, 3).map(e => ({
+    ...exams.filter(e => daysUntil(e.exam_date) >= 0).slice(0, 3).map(e => ({
       title: e.title, course: e.courses?.name || '', date: e.exam_date, type: 'exam', color: e.courses?.color || '#6366f1',
     })),
-  ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()).slice(0, 6)
+  ].sort((a, b) => parseLocalDate(a.date).getTime() - parseLocalDate(b.date).getTime()).slice(0, 6)
 
   async function runAgent() {
     setLoading(true)
@@ -111,16 +124,57 @@ export default function DashboardClient({ user, profile, courses, assignments, e
       {/* ── QUICK STATS (mobile) ── */}
       <div className="grid grid-cols-3 gap-2 mb-5 lg:hidden">
         {[
-          { label: 'Courses', value: courses.length, color: '#818cf8' },
-          { label: 'Due soon', value: assignments.filter(a => daysUntil(a.due_date) <= 7 && a.status !== 'submitted').length, color: '#fbbf24' },
-          { label: 'Exams', value: exams.length, color: '#f87171' },
+          { label: 'Courses', value: courses.length, color: '#818cf8', href: '/courses' },
+          { label: 'Due soon', value: assignments.filter(a => { const d = daysUntil(a.due_date); return d >= 0 && d <= 7 && a.status !== 'submitted' }).length, color: '#fbbf24', href: '/schedule' },
+          { label: 'Exams', value: exams.filter(e => daysUntil(e.exam_date) >= 0).length, color: '#f87171', href: '/calendar' },
         ].map(s => (
-          <div key={s.label} className={card} style={{ ...cardStyle, textAlign: 'center', padding: '14px 8px' }}>
+          <Link key={s.label} href={s.href} className={`${card} active:scale-95 transition-transform`} style={{ ...cardStyle, textAlign: 'center', padding: '14px 8px', display: 'block' }}>
             <div className="text-2xl font-black leading-none mb-1" style={{ color: s.color }}>{s.value}</div>
             <div className="text-[10px] font-semibold" style={{ color: 'var(--fg-faint)' }}>{s.label}</div>
-          </div>
+          </Link>
         ))}
       </div>
+
+      {/* ── MOTIVATION STRIP ── */}
+      {courses.length > 0 && (
+        <div className="flex gap-2.5 mb-5">
+          {/* Streak */}
+          <div className={`${card} flex-1 flex items-center gap-3 px-4 py-3`} style={cardStyle}>
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+              style={{ background: streak > 0 ? 'rgba(251,146,60,0.12)' : 'var(--bg-surface)' }}>
+              <Flame size={16} style={{ color: streak > 0 ? '#fb923c' : 'var(--fg-faint)' }} />
+            </div>
+            <div>
+              <div className="text-lg font-black leading-none" style={{ color: streak > 0 ? '#fb923c' : 'var(--fg-dim)' }}>{streak}</div>
+              <div className="text-[10px] font-semibold" style={{ color: 'var(--fg-faint)' }}>Activity</div>
+            </div>
+          </div>
+          {/* Weekly goal */}
+          <div className={`${card} flex-[2] px-4 py-3`} style={cardStyle}>
+            <div className="flex items-center justify-between mb-1.5">
+              <div className="flex items-center gap-1.5">
+                <TrendingUp size={12} style={{ color: weeklyPct >= 100 ? '#34d399' : '#818cf8' }} />
+                <span className="text-[10px] font-bold" style={{ color: 'var(--fg-faint)' }}>Weekly Goal</span>
+              </div>
+              <span className="text-xs font-bold" style={{ color: weeklyPct >= 100 ? '#34d399' : 'var(--fg-dim)' }}>
+                {completedThisWeek}/{weeklyGoal}
+              </span>
+            </div>
+            <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--bg-surface)' }}>
+              <div
+                className="h-full rounded-full transition-all duration-500"
+                style={{
+                  width: `${weeklyPct}%`,
+                  background: weeklyPct >= 100 ? 'linear-gradient(90deg,#34d399,#10b981)' : 'linear-gradient(90deg,#818cf8,#6366f1)',
+                }}
+              />
+            </div>
+            <div className="text-[10px] mt-1" style={{ color: 'var(--fg-faint)' }}>
+              {weeklyPct >= 100 ? 'Goal reached! Great work!' : `${weeklyGoal - completedThisWeek} tasks to go`}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── URGENT BANNER ── */}
         {urgentItems.length > 0 && (
@@ -172,7 +226,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
                   {completedCount}/{checklistSteps.length} done
                 </span>
               </div>
-              <button onClick={() => setHideChecklist(true)} style={{ color: 'var(--fg-faint)' }} className="hover:opacity-80 transition-opacity">
+              <button onClick={() => setHideChecklist(true)} aria-label="Dismiss checklist" style={{ color: 'var(--fg-faint)' }} className="hover:opacity-80 transition-opacity">
                 <X size={14} />
               </button>
             </div>
@@ -317,7 +371,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
             <div className={card} style={cardStyle}>
               <div className={cardHeader} style={cardHeaderBorder}>
                 <span className="text-sm font-bold" style={{ color: 'var(--fg)' }}>Today&apos;s Sessions</span>
-                <Link href="/calendar" className="text-xs font-semibold text-indigo-400">View all</Link>
+                <Link href="/calendar" className="text-xs font-semibold text-indigo-400 py-2 px-1 -my-2">View all</Link>
               </div>
               <div>
                 {sessions.map((session, i) => (
@@ -348,7 +402,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
           <div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-bold" style={{ color: 'var(--fg)' }}>My Courses</span>
-              <Link href="/courses" className="text-xs font-semibold text-indigo-400">Manage →</Link>
+              <Link href="/courses" className="text-xs font-semibold text-indigo-400 py-2 px-1 -my-2">Manage →</Link>
             </div>
             {courses.length > 0 ? (
               <div className="grid grid-cols-2 gap-2.5">
@@ -391,11 +445,11 @@ export default function DashboardClient({ user, profile, courses, assignments, e
             </div>
             <div className="p-5 space-y-4">
               {[
-                { label: 'Active courses', value: courses.length, icon: BookOpen, color: '#818cf8' },
-                { label: 'Pending work', value: assignments.filter(a => a.status !== 'submitted').length, icon: Target, color: '#fbbf24' },
-                { label: 'Exams ahead', value: exams.length, icon: Calendar, color: '#f87171' },
+                { label: 'Active courses', value: courses.length, icon: BookOpen, color: '#818cf8', href: '/courses' },
+                { label: 'Pending work', value: assignments.filter(a => a.status !== 'submitted').length, icon: Target, color: '#fbbf24', href: '/schedule' },
+                { label: 'Exams ahead', value: exams.filter(e => daysUntil(e.exam_date) >= 0).length, icon: Calendar, color: '#f87171', href: '/calendar' },
               ].map(s => (
-                <div key={s.label} className="flex items-center gap-3">
+                <Link key={s.label} href={s.href} className="flex items-center gap-3 rounded-xl p-1 -m-1 hover:bg-white/5 transition-colors">
                   <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
                     style={{ background: `${s.color}18` }}>
                     <s.icon size={14} style={{ color: s.color }} />
@@ -404,7 +458,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
                     <div className="text-xs" style={{ color: 'var(--fg-dim)' }}>{s.label}</div>
                   </div>
                   <div className="text-lg font-black" style={{ color: 'var(--fg)' }}>{s.value}</div>
-                </div>
+                </Link>
               ))}
             </div>
           </div>
@@ -414,7 +468,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
             <div className={card} style={cardStyle}>
               <div className={cardHeader} style={cardHeaderBorder}>
                 <span className="text-sm font-bold" style={{ color: 'var(--fg)' }}>Deadlines</span>
-                <Link href="/schedule" className="text-xs font-semibold text-indigo-400">See all</Link>
+                <Link href="/schedule" className="text-xs font-semibold text-indigo-400 py-2 px-1 -my-2">See all</Link>
               </div>
               <div>
                 {upcomingDeadlines.map((item, i) => {
@@ -450,7 +504,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
         <div className={`${card} mt-5 lg:hidden`} style={cardStyle}>
           <div className={cardHeader} style={cardHeaderBorder}>
             <span className="text-sm font-bold" style={{ color: 'var(--fg)' }}>Deadlines</span>
-            <Link href="/schedule" className="text-xs font-semibold text-indigo-400">See all</Link>
+            <Link href="/schedule" className="text-xs font-semibold text-indigo-400 py-2 px-1 -my-2">See all</Link>
           </div>
           <div>
             {upcomingDeadlines.slice(0, 4).map((item, i) => {

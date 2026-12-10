@@ -121,9 +121,11 @@ export async function DELETE(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
   const { searchParams } = new URL(req.url)
   const id = searchParams.get('id')
   if (!id) return NextResponse.json({ error: 'id required' }, { status: 400 })
+  if (!UUID_RE.test(id)) return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 })
 
   // Fetch file_path before deleting so we can clean up storage
   const { data: doc } = await supabase
@@ -147,7 +149,10 @@ export async function DELETE(req: Request) {
     .eq('id', id)
     .eq('user_id', user.id)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    console.error('[documents DELETE]', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
 
   // Delete the actual file from storage
   if (doc?.file_path) {

@@ -1,10 +1,12 @@
 'use client'
 
+import { useState } from 'react'
 import { FileText, Trash2, CheckCircle, Loader2, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { formatDate } from '@/lib/utils'
 import { toast } from 'sonner'
+import ConfirmDialog from '@/components/ui/confirm-dialog'
 
 interface Doc {
   id: string
@@ -35,6 +37,9 @@ function StatusIcon({ status }: { status: string }) {
 }
 
 export default function DocumentList({ documents, onDelete }: DocumentListProps) {
+  const [confirmDoc, setConfirmDoc] = useState<Doc | null>(null)
+  const [deleteLoading, setDeleteLoading] = useState(false)
+
   if (documents.length === 0) {
     return (
       <div className="text-center py-10">
@@ -45,6 +50,7 @@ export default function DocumentList({ documents, onDelete }: DocumentListProps)
   }
 
   async function handleDelete(doc: Doc) {
+    setDeleteLoading(true)
     try {
       const res = await fetch(`/api/documents/upload?id=${doc.id}`, { method: 'DELETE' })
       if (!res.ok) throw new Error()
@@ -53,6 +59,8 @@ export default function DocumentList({ documents, onDelete }: DocumentListProps)
     } catch {
       toast.error('Failed to delete document')
     }
+    setDeleteLoading(false)
+    setConfirmDoc(null)
   }
 
   return (
@@ -83,12 +91,22 @@ export default function DocumentList({ documents, onDelete }: DocumentListProps)
             <Badge variant={doc.status === 'ready' ? 'success' : doc.status === 'error' ? 'danger' : 'info'}>
               {doc.status}
             </Badge>
-            <Button variant="ghost" size="sm" onClick={() => handleDelete(doc)} className="text-zinc-600 hover:text-red-400">
+            <Button variant="ghost" size="sm" onClick={() => setConfirmDoc(doc)} className="text-zinc-600 hover:text-red-400">
               <Trash2 size={14} />
             </Button>
           </div>
         </div>
       ))}
+
+      <ConfirmDialog
+        open={!!confirmDoc}
+        onClose={() => { setConfirmDoc(null); setDeleteLoading(false) }}
+        onConfirm={() => { if (confirmDoc) handleDelete(confirmDoc) }}
+        title={confirmDoc ? `Delete ${confirmDoc.name}?` : ''}
+        description="This cannot be undone."
+        confirmLabel="Delete"
+        loading={deleteLoading}
+      />
     </div>
   )
 }

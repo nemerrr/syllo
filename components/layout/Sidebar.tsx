@@ -6,7 +6,8 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
   LayoutDashboard, BookOpen, Sparkles,
-  Calendar, Brain, Settings, LogOut, Lightbulb
+  Calendar, Brain, Settings, LogOut, Lightbulb,
+  ClipboardList, BarChart3, Code2
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SylloMark } from '@/components/ui/SylloLogo'
@@ -21,6 +22,9 @@ const navItems = [
   { href: '/tools', label: 'Study Tools', icon: Sparkles },
   { href: '/solve', label: 'Live Solve', icon: Lightbulb },
   { href: '/calendar', label: 'Calendar', icon: Calendar },
+  { href: '/planner', label: 'Planner', icon: ClipboardList },
+  { href: '/progress', label: 'Progress', icon: BarChart3 },
+  { href: '/developer', label: 'Developer API', icon: Code2 },
 ]
 
 export default function Sidebar() {
@@ -110,7 +114,7 @@ export default function Sidebar() {
           <SylloMark size={30} />
           <div>
             <div className="text-[15px] font-black text-white tracking-tight leading-none">Syllo</div>
-            <div className="text-[9px] font-semibold tracking-[0.2em] uppercase mt-0.5" style={{ color: 'var(--fg-faint)' }}>Academic OS</div>
+            <div className="text-[10px] font-semibold tracking-[0.2em] uppercase mt-0.5" style={{ color: 'var(--fg-faint)' }}>Academic OS</div>
           </div>
         </Link>
       </div>
@@ -146,7 +150,7 @@ export default function Sidebar() {
               )}
             </div>
           ) : (
-            <div className="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-[9px] font-black text-white"
+            <div className="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-[10px] font-black text-white"
               style={{ background: 'rgba(99,102,241,0.2)', border: '1px solid rgba(99,102,241,0.3)' }}>
               {(shortName || university.slice(0, 3)).toUpperCase()}
             </div>
@@ -156,7 +160,7 @@ export default function Sidebar() {
               {shortName || university}
             </div>
             {shortName && (
-              <div className="text-[9px] truncate mt-0.5" style={{ color: 'var(--fg-faint)' }}>
+              <div className="text-[10px] truncate mt-0.5" style={{ color: 'var(--fg-faint)' }}>
                 {university}
               </div>
             )}
@@ -172,6 +176,7 @@ export default function Sidebar() {
             <Link
               key={href}
               href={href}
+              prefetch={false}
               className={cn(
                 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-150',
                 active ? 'text-white' : 'hover:text-white'

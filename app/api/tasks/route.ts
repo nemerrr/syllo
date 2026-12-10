@@ -3,6 +3,8 @@ import { createServerSupabaseClient } from '@/lib/supabase/server'
 
 export const runtime = 'edge'
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export async function GET(request: NextRequest) {
   try {
     const supabase = createServerSupabaseClient()
@@ -44,8 +46,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
     }
 
-    // Verify course belongs to user if course_id is provided
+    // Validate & verify course belongs to user if course_id is provided
     if (body.course_id) {
+      if (!UUID_RE.test(String(body.course_id))) {
+        return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 })
+      }
       const { data: course } = await supabase
         .from('courses')
         .select('id')

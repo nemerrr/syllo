@@ -18,7 +18,7 @@ export function TabsTrigger({ className, ...props }: TabsPrimitive.TabsTriggerPr
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        'flex-1 px-3 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all text-zinc-500 hover:text-zinc-300 data-[state=active]:bg-zinc-800 data-[state=active]:text-zinc-100 whitespace-nowrap shrink-0 min-w-0',
+        'sm:flex-1 px-3 py-2.5 text-xs sm:text-sm font-medium rounded-lg transition-all text-zinc-500 hover:text-zinc-300 data-[state=active]:bg-zinc-800 data-[state=active]:text-zinc-100 whitespace-nowrap',
         className
       )}
       {...props}

@@ -3,6 +3,12 @@ import { NextResponse } from 'next/server'
 
 export const runtime = 'edge'
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function stripHtml(str: string): string {
+  return str.replace(/<[^>]*>/g, '')
+}
+
 export async function GET(req: Request) {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -10,6 +16,10 @@ export async function GET(req: Request) {
 
   const { searchParams } = new URL(req.url)
   const courseId = searchParams.get('courseId')
+
+  if (courseId && !UUID_RE.test(courseId)) {
+    return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 })
+  }
 
   let query = supabase
     .from('exams')
@@ -19,9 +29,17 @@ export async function GET(req: Request) {
 
   if (courseId) query = query.eq('course_id', courseId)
 
-  const { data, error } = await query
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json(data)
+  try {
+    const { data, error } = await query
+    if (error) {
+      console.error('[exams GET]', error)
+      return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    }
+    return NextResponse.json(data)
+  } catch (err) {
+    console.error('[exams GET]', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
 }
 
 export async function POST(req: Request) {
@@ -43,6 +61,55 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'course_id, title, and exam_date are required' }, { status: 400 })
   }
 
+  if (!UUID_RE.test(String(course_id))) {
+    return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 })
+  }
+
+  // Validate title
+  if (typeof title !== 'string' || title.trim().length === 0) {
+    return NextResponse.json({ error: 'title must be a non-empty string' }, { status: 400 })
+  }
+  const cleanTitle = stripHtml(String(title)).trim()
+  if (cleanTitle.length === 0 || cleanTitle.length > 200) {
+    return NextResponse.json({ error: 'title must be 1–200 characters after stripping HTML' }, { status: 400 })
+  }
+
+  // Validate preparation_hours
+  if (preparation_hours !== undefined && preparation_hours !== null) {
+    const ph = Number(preparation_hours)
+    if (isNaN(ph) || ph < 0 || ph > 100) {
+      return NextResponse.json({ error: 'preparation_hours must be a number between 0 and 100' }, { status: 400 })
+    }
+  }
+
+  // Validate weight
+  if (weight !== undefined && weight !== null) {
+    const w = Number(weight)
+    if (isNaN(w) || w < 1 || w > 100) {
+      return NextResponse.json({ error: 'weight must be a number between 1 and 100' }, { status: 400 })
+    }
+  }
+
+  // Validate exam_date
+  let parsedDate: Date
+  try {
+    parsedDate = new Date(exam_date as string)
+    if (isNaN(parsedDate.getTime())) {
+      return NextResponse.json({ error: 'exam_date is not a valid date' }, { status: 400 })
+    }
+  } catch {
+    return NextResponse.json({ error: 'exam_date is not a valid date' }, { status: 400 })
+  }
+  const year = parsedDate.getFullYear()
+  if (year < 1900 || year > 2100) {
+    return NextResponse.json({ error: 'exam_date must be between year 1900 and 2100' }, { status: 400 })
+  }
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  if (parsedDate < today) {
+    return NextResponse.json({ error: 'exam_date cannot be in the past' }, { status: 400 })
+  }
+
   // Verify the course belongs to this user
   const { data: course } = await supabase
     .from('courses')
@@ -53,20 +120,40 @@ export async function POST(req: Request) {
 
   if (!course) return NextResponse.json({ error: 'Course not found' }, { status: 404 })
 
+  // Check that adding this weight won't push the course total over 100%
+  if (weight !== undefined && weight !== null) {
+    const newWeight = Number(weight)
+    const { data: existingExams } = await supabase
+      .from('exams')
+      .select('weight')
+      .eq('course_id', course_id)
+      .eq('user_id', user.id)
+    const currentTotal = (existingExams ?? []).reduce((sum, e) => sum + (Number(e.weight) || 0), 0)
+    if (currentTotal + newWeight > 100) {
+      return NextResponse.json(
+        { error: `Adding this weight (${newWeight}%) would exceed 100% total for this course (current total: ${currentTotal}%)` },
+        { status: 400 }
+      )
+    }
+  }
+
   const { data, error } = await supabase
     .from('exams')
     .insert({
       user_id: user.id,
       course_id,
-      title: String(title).slice(0, 500),
-      exam_date,
-      weight: weight !== undefined ? Math.min(100, Math.max(0, Number(weight))) : null,
+      title: cleanTitle,
+      exam_date: parsedDate.toISOString(),
+      ...(weight !== undefined && weight !== null && { weight: Number(weight) }),
       status: ['upcoming', 'completed'].includes(status as string) ? status as string : 'upcoming',
-      preparation_hours: preparation_hours ? Number(preparation_hours) : null,
+      ...(preparation_hours !== undefined && preparation_hours !== null && { preparation_hours: Number(preparation_hours) }),
     })
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    console.error('[exams POST]', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
   return NextResponse.json(data)
 }

@@ -301,7 +301,7 @@ export default function VoiceTutor({ courses, onClose }: Props) {
       <div className="relative z-10 flex items-center justify-between px-4 shrink-0"
         style={{ paddingTop:'max(16px,env(safe-area-inset-top,16px))', paddingBottom:'12px' }}>
 
-        <button onClick={close}
+        <button onClick={close} aria-label="Close voice tutor"
           className="w-10 h-10 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-zinc-400 active:scale-90 transition-transform">
           <X size={18} />
         </button>
@@ -426,6 +426,7 @@ export default function VoiceTutor({ courses, onClose }: Props) {
         <button
           onClick={handleMic}
           disabled={busy}
+          aria-label={state === 'recording' ? 'Stop recording' : 'Start recording'}
           className={cn(
             'w-20 h-20 rounded-full flex items-center justify-center border-2 transition-all active:scale-90 shadow-xl',
             state==='recording'

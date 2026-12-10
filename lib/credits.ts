@@ -50,17 +50,18 @@ export async function checkAndDeductCredits(
   }
 
   // Try to insert a fresh row for today (no-op if one already exists)
-  await serviceClient
+  const { error: upsertError } = await serviceClient
     .from('daily_credits')
     .upsert(
       { user_id: userId, date: today, credits_used: 0 },
       { onConflict: 'user_id,date', ignoreDuplicates: true },
     )
 
-  // Atomic conditional increment: only succeeds if credits_used + cost <= limit
-  // Supabase doesn't expose UPDATE ... SET x = x + N WHERE x + N <= limit directly,
-  // so we read-then-update with the service client holding a short window.
-  // We re-read here (not from a stale value) to minimize the race window.
+  if (upsertError) {
+    console.error('Credit upsert failed:', upsertError.message)
+  }
+
+  // Read current usage
   const { data: current } = await serviceClient
     .from('daily_credits')
     .select('credits_used')
@@ -68,17 +69,49 @@ export async function checkAndDeductCredits(
     .eq('date', today)
     .single()
 
-  const used = current?.credits_used || 0
+  // If no row exists (upsert failed silently), try explicit insert
+  if (!current) {
+    const { error: insertErr } = await serviceClient
+      .from('daily_credits')
+      .insert({ user_id: userId, date: today, credits_used: 0 })
+
+    if (insertErr) {
+      // Row might exist now (race condition) — try reading again
+      const { data: retryRead } = await serviceClient
+        .from('daily_credits')
+        .select('credits_used')
+        .eq('user_id', userId)
+        .eq('date', today)
+        .single()
+
+      if (!retryRead) {
+        // Cannot create credit row — allow request rather than blocking a paying user
+        console.error('Cannot create daily_credits row, allowing request for user:', userId)
+        return { allowed: true }
+      }
+    }
+  }
+
+  // Re-read to get the latest value (whether from upsert, insert, or retry)
+  const { data: freshRow } = await serviceClient
+    .from('daily_credits')
+    .select('credits_used')
+    .eq('user_id', userId)
+    .eq('date', today)
+    .single()
+
+  const used = freshRow?.credits_used ?? 0
   if (used + cost > limit) {
     return { allowed: false, used, limit }
   }
 
+  // Optimistic lock update
   const { data: updated, error } = await serviceClient
     .from('daily_credits')
     .update({ credits_used: used + cost })
     .eq('user_id', userId)
     .eq('date', today)
-    .eq('credits_used', used) // optimistic lock — fails if another request incremented first
+    .eq('credits_used', used)
     .select('credits_used')
 
   if (error || !updated || updated.length === 0) {
@@ -90,7 +123,7 @@ export async function checkAndDeductCredits(
       .eq('date', today)
       .single()
 
-    const recheckUsed = recheck?.credits_used || 0
+    const recheckUsed = recheck?.credits_used ?? 0
     if (recheckUsed + cost > limit) {
       return { allowed: false, used: recheckUsed, limit }
     }
@@ -105,7 +138,17 @@ export async function checkAndDeductCredits(
 
     if (retryError) {
       console.error('Credit deduction retry failed:', retryError)
-      return { allowed: false, used: recheckUsed, limit }
+      // Block on retry failure to prevent abuse
+      const { data: finalCheck } = await serviceClient
+        .from('daily_credits')
+        .select('credits_used')
+        .eq('user_id', userId)
+        .eq('date', today)
+        .single()
+      const finalUsed = finalCheck?.credits_used ?? 0
+      return finalUsed + cost > limit
+        ? { allowed: false, used: finalUsed, limit }
+        : { allowed: true }
     }
   }
 

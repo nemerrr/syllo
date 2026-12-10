@@ -20,7 +20,8 @@ export async function GET(req: Request) {
   const authRes = await service.auth.admin.listUsers({ page, perPage: pageSize })
 
   if (authRes.error) {
-    return NextResponse.json({ error: authRes.error.message }, { status: 500 })
+    console.error('[admin users]', authRes.error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 
   const authUsers = authRes.data.users || []

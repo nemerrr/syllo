@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { generateQuizFromCourse } from '@/services/quiz/generator'
-import { rateLimit } from '@/lib/ratelimit'
+import { rateLimit, RATE_LIMITS } from '@/lib/ratelimit'
 import { checkAndDeductCredits, CREDIT_COSTS } from '@/lib/credits'
 
 export const runtime = 'edge'
@@ -16,8 +16,8 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  if (!(await rateLimit(user.id, 'quiz', 5))) {
-    return NextResponse.json({ error: 'Too many requests. Please wait a minute.' }, { status: 429 })
+  if (!rateLimit(user.id, 'quiz', RATE_LIMITS.quiz)) {
+    return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 })
   }
 
   let courseId: string, topic: string | undefined, count: number, difficulty: string, type: string

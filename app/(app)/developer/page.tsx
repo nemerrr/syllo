@@ -7,6 +7,8 @@ import {
   Zap, Code2, BookOpen, Brain, FileText, BarChart3,
   ChevronDown, ChevronUp, AlertTriangle, RefreshCw,
 } from 'lucide-react'
+import ConfirmDialog from '@/components/ui/confirm-dialog'
+import { parseLocalDate } from '@/lib/utils'
 
 interface ApiKey {
   id: string
@@ -110,6 +112,7 @@ export default function DeveloperPage() {
   const [openEndpoint, setOpenEndpoint] = useState<string | null>(null)
   const [copiedSnippet, setCopiedSnippet] = useState<string | null>(null)
   const [revoking, setRevoking] = useState<string | null>(null)
+  const [confirmRevoke, setConfirmRevoke] = useState<{ id: string; name: string } | null>(null)
 
   const loadKeys = useCallback(async () => {
     try {
@@ -150,8 +153,7 @@ export default function DeveloperPage() {
     }
   }
 
-  async function revokeKey(id: string, name: string) {
-    if (!confirm(`Revoke "${name}"? This cannot be undone.`)) return
+  async function revokeKey(id: string) {
     setRevoking(id)
     try {
       const res = await fetch('/api/v1/keys', {
@@ -169,6 +171,7 @@ export default function DeveloperPage() {
       toast.error('Failed to revoke key')
     } finally {
       setRevoking(null)
+      setConfirmRevoke(null)
     }
   }
 
@@ -330,19 +333,19 @@ export default function DeveloperPage() {
                     </div>
                     {k.last_used_at && (
                       <div className="text-[10px] mt-0.5" style={{ color: 'var(--fg-faint)' }}>
-                        Last used {new Date(k.last_used_at).toLocaleDateString()}
+                        Last used {parseLocalDate(k.last_used_at).toLocaleDateString()}
                       </div>
                     )}
                   </div>
 
                   <button
-                    onClick={() => revokeKey(k.id, k.name)}
+                    onClick={() => setConfirmRevoke({ id: k.id, name: k.name })}
                     disabled={revoking === k.id}
                     className="p-2 rounded-lg transition-all active:scale-90 hover:bg-red-500/10 group"
                   >
                     {revoking === k.id
                       ? <RefreshCw size={13} className="animate-spin text-white/20" />
-                      : <Trash2 size={13} className="text-white/20 group-hover:text-red-400 transition-colors" />
+                      : <Trash2 size={13} className="text-white/40 group-hover:text-red-400 transition-colors" />
                     }
                   </button>
                 </div>
@@ -362,7 +365,7 @@ export default function DeveloperPage() {
             {ENDPOINTS.map(ep => {
               const Icon = ep.icon
               const isOpen = openEndpoint === ep.path
-              const curlSnippet = `curl -X ${ep.method} https://syllolb.vercel.app${ep.path} \\
+              const curlSnippet = `curl -X ${ep.method} https://www.syllolb.com${ep.path} \\
   -H "Authorization: Bearer syllo_live_..." \\
   -H "Content-Type: application/json" \\
   -d '${ep.body}'`
@@ -429,6 +432,16 @@ export default function DeveloperPage() {
         </div>
 
       </div>
+
+      <ConfirmDialog
+        open={!!confirmRevoke}
+        title="Revoke API Key"
+        description={`Are you sure you want to revoke "${confirmRevoke?.name}"? This action cannot be undone.`}
+        confirmLabel="Revoke"
+        loading={!!revoking}
+        onClose={() => setConfirmRevoke(null)}
+        onConfirm={() => { if (confirmRevoke) revokeKey(confirmRevoke.id) }}
+      />
     </div>
   )
 }

@@ -15,7 +15,10 @@ export async function GET() {
     .eq('is_active', true)
     .order('created_at', { ascending: false })
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    console.error('[courses GET]', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
   return NextResponse.json(data)
 }
 
@@ -56,7 +59,7 @@ export async function POST(req: Request) {
   if (body.professor_hours !== undefined) payload.professor_hours = String(body.professor_hours).slice(0, 200)
   if (body.icon !== undefined) payload.icon = String(body.icon).slice(0, 50)
   if (body.weekly_hours !== undefined) payload.weekly_hours = Number(body.weekly_hours)
-  if (body.target_grade !== undefined) payload.target_grade = Number(body.target_grade)
+  if (body.target_grade !== undefined) payload.target_grade = String(body.target_grade).slice(0, 10)
   if (body.credits !== undefined) payload.credits = Number(body.credits)
   if (body.is_active !== undefined) payload.is_active = Boolean(body.is_active)
 
@@ -66,6 +69,9 @@ export async function POST(req: Request) {
     .select()
     .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    console.error('[courses POST]', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
   return NextResponse.json(data)
 }

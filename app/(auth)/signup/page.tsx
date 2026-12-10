@@ -1,35 +1,70 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, Suspense } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
+// removed useRouter — using window.location for faster redirect
 import { createClient } from '@/lib/supabase/client'
 import { SylloMark } from '@/components/ui/SylloLogo'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Eye, EyeOff, ArrowRight, Mail } from 'lucide-react'
+import OAuthButtons from '@/components/auth/OAuthButtons'
 
 const spring = { type: 'spring' as const, bounce: 0, duration: 0.45 }
 const springSnap = { type: 'spring' as const, bounce: 0, duration: 0.2 }
 
 export default function SignupPage() {
-  const router = useRouter()
+  return (
+    <Suspense>
+      <SignupContent />
+    </Suspense>
+  )
+}
+
+function SignupContent() {
+  const searchParams = useSearchParams()
+  const wantsPro = searchParams.get('plan') === 'pro'
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string; password?: string }>({})
   const [needsConfirm, setNeedsConfirm] = useState(false)
+
+  function validateFields(): boolean {
+    const errors: { name?: string; email?: string; password?: string } = {}
+    if (!name.trim()) {
+      errors.name = 'Full name is required'
+    }
+    if (!email.trim()) {
+      errors.email = 'Email is required'
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errors.email = 'Please enter a valid email'
+    }
+    if (!password) {
+      errors.password = 'Password is required'
+    } else if (password.length < 8) {
+      errors.password = 'Password must be at least 8 characters'
+    }
+    setFieldErrors(errors)
+    return Object.keys(errors).length === 0
+  }
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault()
+    if (!validateFields()) return
     setLoading(true)
     setError('')
     const supabase = createClient()
     const { data, error: signupError } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${window.location.origin}/api/auth/callback` }
+      options: {
+        emailRedirectTo: `${window.location.origin}/api/auth/callback`,
+        data: { full_name: name },
+      }
     })
     if (signupError) {
       setError(signupError.message)
@@ -43,15 +78,16 @@ export default function SignupPage() {
     }
     if (data.user) {
       await supabase.from('student_profiles').upsert({ user_id: data.user.id, full_name: name })
-      fetch('/api/send-welcome', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, name }),
-      }).catch(() => {})
+      try {
+        await fetch('/api/send-welcome', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, name }),
+        })
+      } catch {}
     }
-    router.push('/onboarding')
-    router.refresh()
-    setLoading(false)
+    // If user came from Pro CTA, redirect to settings to trigger checkout
+    window.location.href = wantsPro ? '/settings?upgrade=1' : '/onboarding'
   }
 
   return (
@@ -75,7 +111,7 @@ export default function SignupPage() {
           <SylloMark size={44} />
           <div>
             <div className="font-black text-white text-xl tracking-tight leading-none">Syllo</div>
-            <div className="text-[10px] font-semibold text-white/30 tracking-widest uppercase mt-0.5">Academic OS</div>
+            <div className="text-[10px] font-semibold text-white/50 tracking-widest uppercase mt-0.5">Academic OS</div>
           </div>
         </Link>
       </motion.div>
@@ -120,7 +156,7 @@ export default function SignupPage() {
                   <h2 className="text-xl font-black text-white tracking-tight mb-2">Check your inbox</h2>
                   <p className="text-white/60 text-sm leading-relaxed mb-1">Confirmation link sent to</p>
                   <p className="text-indigo-300 font-semibold text-sm mb-2">{email}</p>
-                  <p className="text-white/25 text-xs leading-relaxed mb-6">
+                  <p className="text-white/50 text-xs leading-relaxed mb-6">
                     Click the link to activate your account, then sign in.
                   </p>
                   <Link
@@ -139,12 +175,24 @@ export default function SignupPage() {
                   exit={{ opacity: 0, x: 20 }}
                   transition={spring}
                 >
-                  <h1 className="text-2xl font-black text-white tracking-tight mb-3">Create your account</h1>
+                  <h1 className="text-2xl font-black text-white tracking-tight mb-3">
+                    {wantsPro ? 'Create your Pro account' : 'Create your account'}
+                  </h1>
 
                   {/* Pricing badge */}
-                  <div className="inline-flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-3 py-1.5 mb-7">
-                    <span className="text-emerald-400 font-black text-xs">FREE</span>
-                    <span className="text-white/35 text-xs">· Pro $20/mo</span>
+                  <div className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 mb-7 ${
+                    wantsPro
+                      ? 'bg-indigo-500/10 border border-indigo-500/20'
+                      : 'bg-emerald-500/10 border border-emerald-500/20'
+                  }`}>
+                    {wantsPro ? (
+                      <span className="text-indigo-400 font-black text-xs">PRO — $20/mo</span>
+                    ) : (
+                      <>
+                        <span className="text-emerald-400 font-black text-xs">FREE</span>
+                        <span className="text-white/55 text-xs">· Pro $20/mo</span>
+                      </>
+                    )}
                   </div>
 
                   <AnimatePresence>
@@ -162,40 +210,53 @@ export default function SignupPage() {
                   </AnimatePresence>
 
                   <form onSubmit={handleSignup} className="space-y-4">
-                    <InputField label="Full Name" type="text" value={name} onChange={setName} placeholder="Your name" />
-                    <InputField label="Email" type="email" value={email} onChange={setEmail} placeholder="you@university.edu" />
+                    <InputField label="Full Name" type="text" value={name} onChange={(v) => { setName(v); if (fieldErrors.name) setFieldErrors(prev => ({ ...prev, name: undefined })) }} placeholder="Your name" error={fieldErrors.name} />
+                    <InputField label="Email" type="email" value={email} onChange={(v) => { setEmail(v); if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: undefined })) }} placeholder="you@university.edu" error={fieldErrors.email} />
 
                     {/* Password with show/hide */}
                     <div>
-                      <label className="block text-[11px] font-semibold text-white/60 uppercase tracking-wider mb-2">
+                      <label htmlFor="signup-password" className="block text-[11px] font-semibold text-white/60 uppercase tracking-wider mb-2">
                         Password
                       </label>
                       <div className="relative">
                         <input
+                          id="signup-password"
                           type={showPassword ? 'text' : 'password'}
                           value={password}
-                          onChange={e => setPassword(e.target.value)}
+                          onChange={e => { setPassword(e.target.value); if (fieldErrors.password) setFieldErrors(prev => ({ ...prev, password: undefined })) }}
                           placeholder="At least 8 characters"
-                          required
-                          minLength={8}
-                          className="w-full bg-white/[0.06] border border-white/[0.09] rounded-xl px-4 py-3 pr-11 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all"
+                          autoComplete="new-password"
+                          className={`w-full bg-white/[0.06] border rounded-xl px-4 py-3 pr-11 text-base sm:text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all ${fieldErrors.password ? 'border-red-500/50' : 'border-white/[0.09]'}`}
                         />
                         <motion.button
                           type="button"
                           whileTap={{ scale: 0.85 }}
                           transition={springSnap}
                           onClick={() => setShowPassword(v => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors p-1"
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white/70 transition-colors p-2"
                         >
                           {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                         </motion.button>
                       </div>
+                      {fieldErrors.password && (
+                        <p className="text-[11px] text-red-400 mt-1.5">{fieldErrors.password}</p>
+                      )}
                     </div>
+
+                    <p className="text-[10px] text-white/50 leading-relaxed mt-3 text-center">
+                      By creating an account, you agree to our{' '}
+                      <Link href="/terms" className="text-white/60 underline hover:text-white/80">Terms of Service</Link>
+                      {' '}and{' '}
+                      <Link href="/privacy" className="text-white/60 underline hover:text-white/80">Privacy Policy</Link>.
+                    </p>
 
                     <SubmitButton loading={loading} label="Create account" />
                   </form>
 
-                  <p className="text-center text-sm text-white/30 mt-6">
+                  <OAuthButtons />
+
+                  <p className="text-center text-sm text-white/50 mt-6">
                     Already have an account?{' '}
                     <Link href="/login" className="text-indigo-400 font-semibold hover:text-indigo-300 transition-colors">
                       Sign in
@@ -213,9 +274,9 @@ export default function SignupPage() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.4, duration: 0.4 }}
-        className="mt-8 text-xs text-white/15 relative"
+        className="mt-8 text-xs text-white/50 relative"
       >
-        Cancel anytime · No commitment
+        Free plan available · Upgrade anytime
       </motion.p>
     </div>
   )
@@ -224,13 +285,14 @@ export default function SignupPage() {
 /* ── Shared sub-components ── */
 
 function InputField({
-  label, type, value, onChange, placeholder,
+  label, type, value, onChange, placeholder, error,
 }: {
   label: string
   type: string
   value: string
   onChange: (v: string) => void
   placeholder: string
+  error?: string
 }) {
   const id = label.toLowerCase().replace(/\s+/g, '-')
   return (
@@ -244,9 +306,12 @@ function InputField({
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
-        required
-        className="w-full bg-white/[0.06] border border-white/[0.09] rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all"
+        autoComplete={type === 'email' ? 'email' : type === 'text' ? 'name' : undefined}
+        className={`w-full bg-white/[0.06] border rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all ${error ? 'border-red-500/50' : 'border-white/[0.09]'}`}
       />
+      {error && (
+        <p className="text-[11px] text-red-400 mt-1.5">{error}</p>
+      )}
     </div>
   )
 }

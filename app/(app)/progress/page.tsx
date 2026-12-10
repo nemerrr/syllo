@@ -1,6 +1,10 @@
+import type { Metadata } from 'next'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { TrendingUp, BookOpen, CheckCircle2, Target, Brain, Trophy } from 'lucide-react'
+import { parseLocalDate } from '@/lib/utils'
+
+export const metadata: Metadata = { title: 'Progress' }
 
 export default async function ProgressPage() {
   const supabase = createServerSupabaseClient()
@@ -199,7 +203,7 @@ export default async function ProgressPage() {
                       </div>
                       <div>
                         <div className="text-sm font-medium text-zinc-300">Quiz attempt</div>
-                        <div className="text-xs text-zinc-600">{new Date(a.completed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
+                        <div className="text-xs text-zinc-600">{parseLocalDate(a.completed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
                       </div>
                     </div>
                     <div className="text-sm font-black" style={{ color: barColor }}>{score}%</div>

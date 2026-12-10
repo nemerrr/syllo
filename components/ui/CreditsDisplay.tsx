@@ -2,23 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import { Zap } from 'lucide-react'
-
-interface Credits {
-  used: number
-  limit: number
-  plan: string
-  remaining: number
-}
+import { getCredits, type CreditData } from '@/lib/credits-cache'
 
 export default function CreditsDisplay() {
-  const [credits, setCredits] = useState<Credits | null>(null)
+  const [credits, setCredits] = useState<CreditData | null>(null)
   const [upgrading, setUpgrading] = useState(false)
 
   useEffect(() => {
-    fetch('/api/ai/credits')
-      .then(r => r.ok ? r.json() : null)
-      .then(d => d && setCredits(d))
-      .catch(() => {})
+    getCredits().then(d => d && setCredits(d))
   }, [])
 
   async function handleUpgrade() {

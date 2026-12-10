@@ -2,6 +2,33 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
+  const pathname = request.nextUrl.pathname
+  const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/signup')
+  const isPublicPage =
+    pathname === '/' ||
+    isAuthPage ||
+    pathname.startsWith('/reset-password') ||
+    pathname.startsWith('/onboarding') || // Note: onboarding APIs require auth via their own checks
+    pathname.startsWith('/privacy') ||
+    pathname.startsWith('/terms') ||
+    pathname.startsWith('/api/stripe/webhook') ||
+    pathname.startsWith('/api/auth') ||
+    pathname.startsWith('/api/send-welcome') ||
+    pathname.startsWith('/api/ping') ||
+    pathname.startsWith('/api/v1') ||
+    pathname === '/opengraph-image' ||
+    pathname === '/twitter-image' ||
+    pathname === '/icon-512'
+
+  // Skip auth check entirely for non-auth public pages (fast path)
+  if (isPublicPage && !isAuthPage) {
+    const response = NextResponse.next()
+    response.headers.set('X-Frame-Options', 'DENY')
+    response.headers.set('X-Content-Type-Options', 'nosniff')
+    return response
+  }
+
+  // Only create Supabase client + auth check when needed
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -27,32 +54,13 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  const pathname = request.nextUrl.pathname
-  const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/signup')
-  const isPublicPage =
-    pathname === '/' ||
-    isAuthPage ||
-    pathname.startsWith('/reset-password') ||
-    pathname.startsWith('/onboarding') ||
-    pathname.startsWith('/privacy') ||
-    pathname.startsWith('/terms') ||
-    pathname.startsWith('/api/stripe/webhook') ||
-    pathname.startsWith('/api/auth') ||
-    pathname.startsWith('/api/send-welcome') ||
-    pathname.startsWith('/api/ping') ||
-    pathname.startsWith('/api/v1')
-  const isAdminPage = pathname.startsWith('/admin')
-
-  if (!user && !isPublicPage) {
+  if (!user && !isAuthPage) {
     return NextResponse.redirect(new URL('/login', request.url))
   }
 
   if (user && isAuthPage) {
     return NextResponse.redirect(new URL('/dashboard', request.url))
   }
-
-  // Admin routes will handle their own auth check in layout.tsx
-  // (redirect to /dashboard if not admin)
 
   return supabaseResponse
 }

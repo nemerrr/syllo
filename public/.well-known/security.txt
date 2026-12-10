@@ -1,0 +1,4 @@
+Contact: mailto:habibnemer01@gmail.com
+Preferred-Languages: en, ar
+Canonical: https://www.syllolb.com/.well-known/security.txt
+Expires: 2027-12-31T23:59:59.000Z

@@ -1,6 +1,7 @@
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { checkAndDeductCredits, CREDIT_COSTS } from '@/lib/credits'
+import { rateLimit, RATE_LIMITS } from '@/lib/ratelimit'
 
 export const runtime = 'edge'
 
@@ -13,6 +14,10 @@ export async function POST(req: Request) {
     const supabase = createServerSupabaseClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+    if (!rateLimit(user.id, 'revision', RATE_LIMITS.revision)) {
+      return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 })
+    }
 
     // Validate body BEFORE deducting credits
     let courseId: string, examId: string | undefined, topic: string | undefined
@@ -61,33 +66,53 @@ Course: ${course.name} (${course.code || ''}) — Professor: ${course.professor 
 ${exam ? `Exam: ${(exam as { title: string; exam_date: string; weight?: number }).title} on ${new Date((exam as { exam_date: string }).exam_date).toLocaleDateString()} (worth ${(exam as { weight?: number }).weight || '?'}% of grade)` : ''}
 ${topic ? `Focus topic: ${topic}` : ''}${docContext}
 
-## Formatting rules
+## Formatting rules (CRITICAL — follow exactly)
 - Use proper Markdown: ## for sections, ### for subsections, **bold** for key terms
-- Use numbered lists for sequential items, bullet points for non-sequential
+- EVERY numbered item or bullet point MUST be on its own line with a blank line before it
 - Write formulas using LaTeX: $...$ for inline math, $$...$$ for display math
 - Use tables (| Col | Col |) when comparing items
 - Keep paragraphs short and scannable
 - Do not use excessive emojis — one per section header at most
+- NEVER put multiple numbered items in the same paragraph — each must be a separate line
 
 Create a revision sheet with these exact sections:
 
 ## Key Concepts
-List the 8-12 most important concepts/theories with **bold term** and a 1-2 sentence explanation each.
+
+List the 8-12 most important concepts. Each concept on its own numbered line:
+
+1. **Term** — explanation
+
+2. **Term** — explanation
+
+(one concept per line, blank line between each)
 
 ## Key Definitions
-List 10-15 essential terms as **Term** — definition format.
+
+List 10-15 essential terms. Each on its own bullet point:
+
+- **Term** — definition
+
+- **Term** — definition
 
 ## Quick Reference
-Important formulas (in LaTeX), rules, frameworks, or principles to remember (numbered list).
+
+Important formulas (in LaTeX), rules, or principles. Each on its own numbered line:
+
+1. Rule or formula
+
+2. Rule or formula
 
 ## How It All Connects
 A short paragraph explaining how the main ideas relate to each other.
 
 ## Practice Questions
-Write 5 exam-style questions with brief answer guides.
+Write 5 exam-style questions, each on its own numbered line with brief answer guides.
 
 ## Must-Know Checklist
-A checklist of 10 things the student must know before the exam.
+A checklist of 10 items, each on its own line with a checkbox:
+- [ ] Item 1
+- [ ] Item 2
 
 Keep it focused, exam-ready, and student-friendly. Use real examples where possible.`
 

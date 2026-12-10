@@ -5,6 +5,7 @@ import { ArrowLeft } from 'lucide-react'
 export const metadata = {
   title: 'Terms of Service',
   description: 'Terms and conditions for using Syllo.',
+  alternates: { canonical: '/terms' },
 }
 
 export default function TermsPage() {
@@ -25,7 +26,7 @@ export default function TermsPage() {
 
       <main className="max-w-3xl mx-auto px-5 py-12 sm:py-16">
         <h1 className="text-3xl sm:text-4xl font-black text-white mb-2 tracking-tight">Terms of Service</h1>
-        <p className="text-white/30 text-sm mb-10">Last updated: November 2026</p>
+        <p className="text-white/50 text-sm mb-10">Last updated: November 2026</p>
 
         <div className="space-y-8 text-white/60 leading-relaxed text-sm sm:text-base">
 
@@ -51,6 +52,11 @@ export default function TermsPage() {
           </section>
 
           <section>
+            <h2 className="text-lg font-bold text-white mb-3">Refund policy</h2>
+            <p>If you are not satisfied with Syllo Pro, you may request a refund within 7 days of your most recent payment by emailing <a href="mailto:support@syllolb.com" className="text-indigo-400 hover:underline">support@syllolb.com</a>. After 7 days, no refunds will be issued for the current billing period. When you cancel your subscription, you retain access to Pro features until the end of your current billing cycle.</p>
+          </section>
+
+          <section>
             <h2 className="text-lg font-bold text-white mb-3">Fair use</h2>
             <p>To keep the service fair for all users, we may apply reasonable limits on the number of AI requests, uploaded files, or storage per account. We will communicate any limits clearly and in advance.</p>
           </section>
@@ -66,8 +72,13 @@ export default function TermsPage() {
           </section>
 
           <section>
+            <h2 className="text-lg font-bold text-white mb-3">Governing law</h2>
+            <p>These terms are governed by and construed in accordance with the laws of Lebanon. Any disputes arising from or related to these terms shall be subject to the exclusive jurisdiction of the courts located in Beirut, Lebanon.</p>
+          </section>
+
+          <section>
             <h2 className="text-lg font-bold text-white mb-3">Contact</h2>
-            <p>Questions? Email <span className="text-indigo-400">support@syllolb.com</span> or reach out through the app.</p>
+            <p>Questions? Email <a href="mailto:support@syllolb.com" className="text-indigo-400 hover:underline">support@syllolb.com</a> or reach out through the app.</p>
           </section>
 
         </div>
@@ -75,10 +86,10 @@ export default function TermsPage() {
 
       <footer className="border-t border-white/[0.05] py-6 px-5 mt-8">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <p className="text-xs text-white/20">© 2026 Syllo</p>
+          <p className="text-xs text-white/50">© 2026 Syllo</p>
           <div className="flex gap-4">
-            <Link href="/privacy" className="text-xs text-white/30 hover:text-white transition-colors">Privacy</Link>
-            <Link href="/terms" className="text-xs text-white/30 hover:text-white transition-colors">Terms</Link>
+            <Link href="/privacy" className="text-xs text-white/50 hover:text-white transition-colors">Privacy</Link>
+            <Link href="/terms" className="text-xs text-white/50 hover:text-white transition-colors">Terms</Link>
           </div>
         </div>
       </footer>

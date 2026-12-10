@@ -51,7 +51,7 @@ export default function QuickAddForm({ courseId, type, onSuccess }: QuickAddForm
     return (
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 transition-colors font-medium"
+        className="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 transition-colors font-medium py-2 px-1"
       >
         <Plus size={14} />
         Add {type === 'assignment' ? 'Assignment' : 'Exam'}
@@ -60,7 +60,7 @@ export default function QuickAddForm({ courseId, type, onSuccess }: QuickAddForm
   }
 
   return (
-    <form onSubmit={handleSubmit} className="bg-zinc-800/50 border border-zinc-700 rounded-xl p-4 space-y-3">
+    <form onSubmit={handleSubmit} onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }} className="bg-zinc-800/50 border border-zinc-700 rounded-xl p-3 sm:p-4 space-y-3">
       <div className="flex items-center justify-between mb-1">
         <span className="text-xs font-semibold text-zinc-300 uppercase tracking-wide">Add {type === 'assignment' ? 'Assignment' : 'Exam'}</span>
         <button type="button" onClick={() => setOpen(false)} className="text-zinc-500 hover:text-zinc-300">
@@ -68,10 +68,10 @@ export default function QuickAddForm({ courseId, type, onSuccess }: QuickAddForm
         </button>
       </div>
       <Input value={title} onChange={e => setTitle(e.target.value)} placeholder={type === 'assignment' ? 'Assignment title' : 'Exam title'} required />
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div>
           <label className="block text-xs text-zinc-500 mb-1">{type === 'assignment' ? 'Due date' : 'Exam date'}</label>
-          <Input type="date" value={date} onChange={e => setDate(e.target.value)} required />
+          <Input type="date" value={date} onChange={e => setDate(e.target.value)} required min={new Date().toLocaleDateString('en-CA')} />
         </div>
         <div>
           <label className="block text-xs text-zinc-500 mb-1">Estimated hours</label>

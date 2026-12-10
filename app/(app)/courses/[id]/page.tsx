@@ -19,7 +19,7 @@ export default async function CourseDetailPage({ params }: { params: { id: strin
     notFound()
   }
 
-  if (!courseRes?.data) notFound()
+  if (courseRes?.error || !courseRes?.data) notFound()
 
   return (
     <CourseDetailClient

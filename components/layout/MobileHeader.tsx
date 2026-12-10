@@ -66,7 +66,15 @@ export default function MobileHeader() {
         {/* Back button + Logo */}
         {showBack ? (
           <button
-            onClick={() => router.back()}
+            aria-label="Go back"
+            onClick={() => {
+              // If there's browser history, go back; otherwise go to dashboard
+              if (window.history.length > 1) {
+                router.back()
+              } else {
+                router.push('/dashboard')
+              }
+            }}
             className="shrink-0 w-11 h-11 flex items-center justify-center -ml-2 rounded-xl active:bg-white/10 transition-colors"
           >
             <ChevronLeft size={22} style={{ color: 'var(--fg-dim)' }} />
@@ -86,7 +94,7 @@ export default function MobileHeader() {
         <div className="ml-auto flex items-center gap-1">
           <ThemeToggle />
           <Link href="/settings"
-            className="w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-black text-white shrink-0"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-[11px] font-black text-white shrink-0"
             style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', boxShadow: '0 2px 12px rgba(99,102,241,0.35)' }}>
             {initials}
           </Link>

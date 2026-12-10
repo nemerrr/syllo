@@ -22,6 +22,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
   if (!documentId) return NextResponse.json({ error: 'Missing documentId' }, { status: 400 })
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  if (!UUID_RE.test(documentId)) return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 })
 
   // Verify document exists and belongs to user BEFORE deducting credits
   const { data: doc, error } = await supabase
@@ -54,10 +56,24 @@ export async function POST(req: Request) {
   const buffer = Buffer.from(await fileData.arrayBuffer())
   const text = await extractTextFromBuffer(buffer, doc.file_type, doc.name)
 
-  if (!text || text.length < 10) {
+  if (!text || text.trim().length < 10) {
     // Still mark as ready so the user can see the file — just no searchable content
-    await supabase.from('documents').update({ status: 'ready', page_count: 0, summary: 'Text could not be extracted from this file.' }).eq('id', documentId)
-    return NextResponse.json({ ok: true, chunks: 0, summary: null, warning: 'Text extraction returned empty — file stored without content.' })
+    const { data: updatedDoc } = await supabase.from('documents').update({ status: 'ready', page_count: 0, summary: 'Text could not be extracted from this file.' }).eq('id', documentId).select().single()
+    return NextResponse.json(updatedDoc || { id: documentId, name: doc.name, file_type: doc.file_type, file_size: doc.file_size, status: 'ready', page_count: 0, summary: 'Text could not be extracted from this file.', created_at: doc.created_at })
+  }
+
+  // Minimum content threshold: if the extracted text is too short to be meaningful,
+  // skip AI summarization to avoid hallucinated summaries based on the filename.
+  const MIN_CONTENT_LENGTH = 50
+  const hasMinimalContent = text.trim().length < MIN_CONTENT_LENGTH
+
+  if (hasMinimalContent) {
+    const { data: updatedDoc } = await supabase.from('documents').update({
+      status: 'ready',
+      page_count: 0,
+      summary: 'Document has insufficient content for summarization.',
+    }).eq('id', documentId).select().single()
+    return NextResponse.json(updatedDoc || { id: documentId, name: doc.name, file_type: doc.file_type, file_size: doc.file_size, status: 'ready', page_count: 0, summary: 'Document has insufficient content for summarization.', created_at: doc.created_at })
   }
 
   const chunks = chunkText(text, 800, 100)

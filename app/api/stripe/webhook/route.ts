@@ -103,15 +103,18 @@ export async function POST(req: Request) {
         if (customerId) updatePayload.stripe_customer_id = customerId
         if (subscriptionId) updatePayload.stripe_subscription_id = subscriptionId
 
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('student_profiles')
           .update(updatePayload)
           .eq('user_id', userId)
+          .select('user_id')
 
         if (error) {
           console.error('Failed to update plan on checkout:', error)
+        } else if (!data || data.length === 0) {
+          console.error('checkout.session.completed: update matched 0 rows for user_id:', userId)
         } else {
-          console.log(`User ${userId} upgraded to pro`)
+          console.log('checkout.session.completed: upgraded user to pro:', userId)
         }
         break
       }
@@ -132,8 +135,6 @@ export async function POST(req: Request) {
 
         if (error) {
           console.error('Failed to update plan on subscription.updated:', error)
-        } else {
-          console.log(`Customer ${customerId} plan set to ${plan} (status: ${status})`)
         }
         break
       }
@@ -150,14 +151,12 @@ export async function POST(req: Request) {
 
         if (error) {
           console.error('Failed to downgrade plan on subscription.deleted:', error)
-        } else {
-          console.log(`Customer ${customerId} downgraded to free`)
         }
         break
       }
 
       default:
-        console.log(`Unhandled event type: ${event.type}`)
+        // Unhandled event type — no action needed
     }
   } catch (err) {
     console.error('Webhook handler error:', err)

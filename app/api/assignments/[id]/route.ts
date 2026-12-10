@@ -3,7 +3,13 @@ import { NextResponse } from 'next/server'
 
 export const runtime = 'edge'
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+  if (!UUID_RE.test(params.id)) {
+    return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 })
+  }
+
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -38,24 +44,44 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     payload.importance = body.importance
   }
 
-  const { data, error } = await supabase
-    .from('assignments')
-    .update(payload)
-    .eq('id', params.id)
-    .eq('user_id', user.id)
-    .select()
-    .single()
+  try {
+    const { data, error } = await supabase
+      .from('assignments')
+      .update(payload)
+      .eq('id', params.id)
+      .eq('user_id', user.id)
+      .select()
+      .single()
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json(data)
+    if (error) {
+      console.error('[assignments PATCH]', error)
+      return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    }
+    return NextResponse.json(data)
+  } catch (err) {
+    console.error('[assignments PATCH]', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
 }
 
 export async function DELETE(_: Request, { params }: { params: { id: string } }) {
+  if (!UUID_RE.test(params.id)) {
+    return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 })
+  }
+
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { error } = await supabase.from('assignments').delete().eq('id', params.id).eq('user_id', user.id)
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json({ ok: true })
+  try {
+    const { error } = await supabase.from('assignments').delete().eq('id', params.id).eq('user_id', user.id)
+    if (error) {
+      console.error('[assignments DELETE]', error)
+      return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    }
+    return NextResponse.json({ ok: true })
+  } catch (err) {
+    console.error('[assignments DELETE]', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
 }

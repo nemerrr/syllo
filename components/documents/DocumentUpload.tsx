@@ -99,8 +99,13 @@ export default function DocumentUpload({ courseId, onUploadComplete }: DocumentU
     }
   }, [courseId]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const onDropRejected = useCallback(() => {
+    toast.error('Only PDF, DOCX, and TXT files are supported.')
+  }, [])
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected,
     accept: {
       'application/pdf': ['.pdf'],
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],

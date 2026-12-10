@@ -1,6 +1,7 @@
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { checkAndDeductCredits, CREDIT_COSTS } from '@/lib/credits'
+import { rateLimit, RATE_LIMITS } from '@/lib/ratelimit'
 
 // Node runtime required for FormData binary handling
 export const runtime = 'nodejs'
@@ -14,6 +15,10 @@ export async function POST(req: Request) {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  if (!rateLimit(user.id, 'transcribe', RATE_LIMITS.transcribe)) {
+    return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 })
+  }
 
   // Validate body BEFORE deducting credits
   let formData: FormData

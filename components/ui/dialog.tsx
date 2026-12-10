@@ -23,17 +23,23 @@ export function DialogContent({ className, children, ...props }: DialogPrimitive
       {/* Backdrop — z-[9999] beats any stacking context from transformed nav/header */}
       <DialogPrimitive.Overlay className="fixed inset-0 z-[9999] bg-black/80" />
 
-      {/* Plain div (not a Radix component) — safe to flex-center */}
-      <div className="fixed inset-0 z-[9999] flex items-start sm:items-center justify-center p-4 pt-[calc(1rem+env(safe-area-inset-top,0px))] overflow-y-auto pointer-events-none">
+      {/* Mobile: bottom sheet. Desktop: centered dialog */}
+      <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center sm:p-4 overflow-y-auto pointer-events-none">
         <DialogPrimitive.Content
           className={cn(
-            'pointer-events-auto bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[85dvh] overflow-y-auto p-6 my-auto sm:my-0',
+            'pointer-events-auto bg-zinc-900 border border-zinc-800 shadow-2xl w-full max-w-lg max-h-[85dvh] overflow-y-auto p-6',
+            'rounded-t-2xl sm:rounded-2xl',
+            'sm:my-0',
             className
           )}
           // Override Radix's own fixed+translate positioning with inline styles (beats CSS specificity)
-          style={{ position: 'relative', top: 'auto', left: 'auto', transform: 'none', margin: 0 }}
+          style={{ position: 'relative', top: 'auto', left: 'auto', transform: 'none', margin: 0, paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
           {...props}
         >
+          {/* Drag handle for mobile bottom sheet */}
+          <div className="sm:hidden flex justify-center mb-3 -mt-1">
+            <div className="w-10 h-1 rounded-full" style={{ background: 'var(--fg-faint)' }} />
+          </div>
           {children}
           <DialogPrimitive.Close className="absolute right-4 top-4 text-zinc-500 hover:text-zinc-300 transition-colors">
             <X size={18} />

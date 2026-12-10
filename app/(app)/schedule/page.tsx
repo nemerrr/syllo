@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Plus, X, Loader2, GraduationCap, Image as ImageIcon, AlertCircle } from 'lucide-react'
 import { getUniversityShortName } from '@/lib/universities'
 import { toast } from 'sonner'
+import SwipeableRow from '@/components/ui/SwipeableRow'
 
 interface Course { id: string; name: string; code?: string; color?: string; icon?: string; professor?: string }
 interface ScheduleEntry {
@@ -24,6 +25,8 @@ const DAYS = [
   { key: 'wed', label: 'Wednesday', short: 'WED' },
   { key: 'thu', label: 'Thursday', short: 'THU' },
   { key: 'fri', label: 'Friday', short: 'FRI' },
+  { key: 'sat', label: 'Saturday', short: 'SAT' },
+  { key: 'sun', label: 'Sunday', short: 'SUN' },
   { key: 'sat', label: 'Saturday', short: 'SAT' },
 ]
 
@@ -251,7 +254,7 @@ export default function SchedulePage() {
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl"
             style={{ background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.2)' }}>
             <div className="w-5 h-5 rounded-md bg-indigo-500/20 flex items-center justify-center">
-              <span className="text-[9px] font-black text-indigo-400 tracking-tight">
+              <span className="text-[10px] font-black text-indigo-400 tracking-tight">
                 {(getUniversityShortName(profile.university) || profile.university.slice(0, 3)).toUpperCase()}
               </span>
             </div>
@@ -314,23 +317,25 @@ export default function SchedulePage() {
             .map(entry => {
               const color = entry.courses?.color || '#6366f1'
               return (
-                <div key={entry.id} className="relative bg-zinc-900 border rounded-2xl p-4 group" style={{ borderColor: color + '40', borderLeftWidth: 4, borderLeftColor: color }}>
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="font-bold text-sm" style={{ color }}>{entry.courses?.name || entry.courses?.code}</div>
-                      {entry.section && <div className="text-xs text-zinc-400 mt-0.5">Section {entry.section}</div>}
-                      <div className="text-xs text-zinc-500 mt-1">{formatTime(entry.start_time)} – {formatTime(entry.end_time)}</div>
-                      {entry.room && <div className="text-xs text-zinc-400 mt-0.5">{entry.room}</div>}
-                      {entry.courses?.professor && <div className="text-xs text-zinc-500 mt-0.5">{entry.courses.professor}</div>}
+                <SwipeableRow key={entry.id} onDelete={() => deleteEntry(entry.id)}>
+                  <div className="relative bg-zinc-900 border rounded-2xl p-4 group" style={{ borderColor: color + '40', borderLeftWidth: 4, borderLeftColor: color }}>
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="font-bold text-sm" style={{ color }}>{entry.courses?.name || entry.courses?.code}</div>
+                        {entry.section && <div className="text-xs text-zinc-400 mt-0.5">Section {entry.section}</div>}
+                        <div className="text-xs text-zinc-500 mt-1">{formatTime(entry.start_time)} – {formatTime(entry.end_time)}</div>
+                        {entry.room && <div className="text-xs text-zinc-400 mt-0.5">{entry.room}</div>}
+                        {entry.courses?.professor && <div className="text-xs text-zinc-500 mt-0.5">{entry.courses.professor}</div>}
+                      </div>
+                      <button
+                        onClick={() => deleteEntry(entry.id)}
+                        className="w-9 h-9 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 flex items-center justify-center shrink-0"
+                      >
+                        <X size={14} />
+                      </button>
                     </div>
-                    <button
-                      onClick={() => deleteEntry(entry.id)}
-                      className="w-9 h-9 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 flex items-center justify-center shrink-0"
-                    >
-                      <X size={14} />
-                    </button>
                   </div>
-                </div>
+                </SwipeableRow>
               )
             })}
         </div>
@@ -467,7 +472,7 @@ export default function SchedulePage() {
 
       {/* Add class modal */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onKeyDown={e => { if (e.key === 'Escape') setShowForm(false) }}>
           <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 w-full max-w-md shadow-2xl">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-black text-zinc-900 dark:text-zinc-100">Add Class to Schedule</h2>
@@ -479,7 +484,7 @@ export default function SchedulePage() {
             <div className="space-y-4">
               {/* Course picker */}
               <div>
-                <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">Course</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-400 uppercase tracking-wide mb-1.5">Course</label>
                 <select
                   value={form.course_id}
                   onChange={e => setForm(f => ({ ...f, course_id: e.target.value }))}
@@ -493,7 +498,7 @@ export default function SchedulePage() {
 
               {/* Day picker */}
               <div>
-                <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">Days</label>
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-400 uppercase tracking-wide mb-1.5">Days</label>
                 <div className="flex gap-1.5 flex-wrap">
                   {DAYS.map(day => (
                     <button
@@ -503,7 +508,7 @@ export default function SchedulePage() {
                       className={`px-3 py-2.5 rounded-lg text-xs font-bold transition-all ${
                         form.days.includes(day.key)
                           ? 'bg-indigo-500 text-white'
-                          : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                          : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
                       }`}
                     >
                       {day.short}
@@ -515,7 +520,7 @@ export default function SchedulePage() {
               {/* Time */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">Start Time</label>
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-400 uppercase tracking-wide mb-1.5">Start Time</label>
                   <input
                     type="time"
                     value={form.start_time}
@@ -524,7 +529,7 @@ export default function SchedulePage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">End Time</label>
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-400 uppercase tracking-wide mb-1.5">End Time</label>
                   <input
                     type="time"
                     value={form.end_time}
@@ -537,7 +542,7 @@ export default function SchedulePage() {
               {/* Room & Section */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">Room</label>
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-400 uppercase tracking-wide mb-1.5">Room</label>
                   <input
                     value={form.room}
                     onChange={e => setForm(f => ({ ...f, room: e.target.value }))}
@@ -546,7 +551,7 @@ export default function SchedulePage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wide mb-1.5">Section</label>
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-400 uppercase tracking-wide mb-1.5">Section</label>
                   <input
                     value={form.section}
                     onChange={e => setForm(f => ({ ...f, section: e.target.value }))}

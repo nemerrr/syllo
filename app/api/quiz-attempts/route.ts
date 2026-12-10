@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server'
 
 export const runtime = 'edge'
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export async function GET() {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -15,7 +17,10 @@ export async function GET() {
     .order('completed_at', { ascending: false })
     .limit(20)
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) {
+    console.error('[quiz-attempts]', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
   return NextResponse.json(data)
 }
 
@@ -34,8 +39,8 @@ export async function POST(req: Request) {
   // Validate required fields
   const { course_id, score, correct_count, total_count, topic_scores, quiz_id } = body
 
-  if (!course_id || typeof course_id !== 'string') {
-    return NextResponse.json({ error: 'course_id is required' }, { status: 400 })
+  if (!course_id || typeof course_id !== 'string' || !UUID_RE.test(course_id)) {
+    return NextResponse.json({ error: 'course_id is required and must be a valid UUID' }, { status: 400 })
   }
   if (typeof score !== 'number' || typeof correct_count !== 'number' || typeof total_count !== 'number') {
     return NextResponse.json({ error: 'score, correct_count, and total_count are required numbers' }, { status: 400 })

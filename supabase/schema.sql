@@ -184,6 +184,10 @@ create table quiz_questions (
   topic text default ''
 );
 
+alter table quiz_questions enable row level security;
+create policy "Users access their quiz questions" on quiz_questions
+  using (quiz_id in (select id from quizzes where user_id = auth.uid()));
+
 -- Quiz attempts
 create table quiz_attempts (
   id uuid primary key default gen_random_uuid(),
@@ -266,6 +270,38 @@ as $$
   where
     dc.course_id = match_course_id
     and dc.user_id = match_user_id
+    and 1 - (dc.embedding <=> query_embedding) > match_threshold
+  order by dc.embedding <=> query_embedding
+  limit match_count;
+$$;
+
+-- Cross-course document search (no course filter)
+create or replace function search_all_documents(
+  query_embedding vector(1536),
+  match_user_id uuid,
+  match_threshold float default 0.4,
+  match_count int default 8
+)
+returns table (
+  id uuid,
+  document_id uuid,
+  content text,
+  page_number int,
+  similarity float,
+  metadata jsonb
+)
+language sql stable
+as $$
+  select
+    dc.id,
+    dc.document_id,
+    dc.content,
+    dc.page_number,
+    1 - (dc.embedding <=> query_embedding) as similarity,
+    dc.metadata
+  from document_chunks dc
+  where
+    dc.user_id = match_user_id
     and 1 - (dc.embedding <=> query_embedding) > match_threshold
   order by dc.embedding <=> query_embedding
   limit match_count;

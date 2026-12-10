@@ -1,5 +1,6 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { FileText, CheckCircle2, Clock, AlertCircle } from 'lucide-react'
+import { formatDate } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -69,7 +70,7 @@ export default async function AdminDocumentsPage() {
                     <span className="text-xs text-zinc-400 capitalize">{doc.status}</span>
                   </div>
                 </td>
-                <td className="px-4 sm:px-6 py-4 text-sm text-zinc-500 hidden sm:table-cell">{new Date(doc.created_at).toLocaleDateString()}</td>
+                <td className="px-4 sm:px-6 py-4 text-sm text-zinc-500 hidden sm:table-cell">{formatDate(doc.created_at)}</td>
               </tr>
             ))}
             {(documents?.length || 0) === 0 && (

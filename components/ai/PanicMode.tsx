@@ -109,7 +109,8 @@ export default function PanicMode({ compact }: PanicModeProps) {
       {compact ? (
         <button
           onClick={() => setOpen(true)}
-          className="flex items-center justify-center gap-2 px-2.5 py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 hover:border-red-500/50 rounded-lg text-red-400 text-xs font-medium transition-all duration-200 group min-h-[44px] min-w-[44px]"
+          aria-label="Panic Mode"
+          className="flex items-center justify-center w-10 h-10 lg:w-auto lg:h-auto lg:gap-2 lg:px-2.5 lg:py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 hover:border-red-500/50 rounded-lg text-red-400 text-xs font-medium transition-all duration-200 group"
         >
           <AlertTriangle size={14} className="group-hover:animate-pulse shrink-0" />
           <span className="hidden lg:inline">PANIC MODE</span>

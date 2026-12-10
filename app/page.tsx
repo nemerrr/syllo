@@ -1,7 +1,14 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight, Check, AlertTriangle, Clock, FileText } from 'lucide-react'
 import { SylloMark } from '@/components/ui/SylloLogo'
 import ThemeToggle from '@/components/ui/ThemeToggle'
+import LandingMobileMenu from '@/components/layout/LandingMobileMenu'
+import LandingAuthNav from '@/components/layout/LandingAuthNav'
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+}
 
 export default function LandingPage() {
   const jsonLd = {
@@ -32,7 +39,7 @@ export default function LandingPage() {
 
 
   return (
-    <div className="relative min-h-screen text-[var(--fg)]" style={{ overflowX: 'hidden', background: 'var(--bg)' }}>
+    <main className="relative min-h-screen text-[var(--fg)]" style={{ overflowX: 'hidden', background: 'var(--bg)' }}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -51,12 +58,8 @@ export default function LandingPage() {
           </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Link href="/login" className="text-sm hidden sm:block px-3 py-2 transition-colors" style={{ color: 'var(--fg-dim)' }}>
-              Sign in
-            </Link>
-            <Link href="/signup" className="bg-indigo-500 hover:bg-indigo-400 text-white px-4 py-2 rounded-xl text-sm font-bold transition-all">
-              Get started
-            </Link>
+            <LandingAuthNav />
+            <LandingMobileMenu />
           </div>
         </div>
       </header>
@@ -142,9 +145,41 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── AI TUTOR DEMO ── */}
+      {/* ── HOW IT WORKS ── */}
       <section id="how-it-works" className="py-14 sm:py-20 px-5" style={{ borderTop: '1px solid var(--border-sub)' }}>
         <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-10 sm:mb-14">
+            <div className="text-xs font-bold text-indigo-400/60 uppercase tracking-widest mb-3">How it works</div>
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight mb-3" style={{ color: 'var(--fg)' }}>
+              Three steps to studying smarter.
+            </h2>
+            <p className="text-sm max-w-md mx-auto" style={{ color: 'var(--fg-dim)' }}>
+              Upload your material, ask questions grounded in your notes, and let Syllo plan what to study next.
+            </p>
+          </div>
+
+          {/* Steps */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-14 sm:mb-16">
+            {[
+              { num: '1', title: 'Upload your lectures', desc: 'Drop in PDFs, slides, or notes. Syllo reads and indexes them so the AI understands your actual course material.', color: 'indigo' },
+              { num: '2', title: 'Ask grounded questions', desc: 'Chat with the AI Tutor. Answers come from your uploaded notes — not generic internet content — with source citations.', color: 'violet' },
+              { num: '3', title: 'Plan and practice', desc: 'Generate quizzes, revision sheets, and study plans. Use Panic Mode when exams are close for an emergency schedule.', color: 'rose' },
+            ].map(s => (
+              <div key={s.num} className="rounded-2xl p-5 sm:p-6 relative" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm font-black mb-4 ${
+                  s.color === 'indigo' ? 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/25' :
+                  s.color === 'violet' ? 'bg-violet-500/15 text-violet-400 border border-violet-500/25' :
+                  'bg-rose-500/15 text-rose-400 border border-rose-500/25'
+                }`}>
+                  {s.num}
+                </div>
+                <h3 className="text-base font-bold mb-2" style={{ color: 'var(--fg)' }}>{s.title}</h3>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--fg-dim)' }}>{s.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* AI Tutor Demo */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
             <div>
               <div className="text-xs font-bold text-indigo-400/60 uppercase tracking-widest mb-3">AI Tutor</div>
@@ -168,7 +203,7 @@ export default function LandingPage() {
             <div className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
               <div className="px-4 py-3 flex items-center gap-2" style={{ borderBottom: '1px solid var(--border-sub)' }}>
                 <div className="w-2 h-2 rounded-full bg-indigo-500" />
-                <span className="text-xs font-medium" style={{ color: 'var(--fg-faint)' }}>Syllo AI Tutor</span>
+                <span className="text-xs font-medium" style={{ color: 'var(--fg-dim)' }}>Syllo AI Tutor</span>
               </div>
               <div className="p-4 space-y-3">
                 <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl w-fit"
@@ -282,7 +317,7 @@ export default function LandingPage() {
                 ))}
               </div>
               <Link
-                href="/signup"
+                href="/signup?plan=pro"
                 className="w-full flex items-center justify-center gap-2 text-white py-3.5 rounded-xl font-bold text-sm transition-all group"
                 style={{ background: 'linear-gradient(135deg, #6366f1 0%, #7c3aed 100%)', boxShadow: '0 8px 20px -4px rgba(99,102,241,0.3)' }}
               >
@@ -327,12 +362,12 @@ export default function LandingPage() {
               </div>
               <span className="text-[11px]" style={{ color: 'var(--fg-faint)' }}>© 2026 Syllo. All rights reserved.</span>
             </div>
-            <div className="flex items-center gap-4 text-xs" style={{ color: 'var(--fg-faint)' }}>
-              <a href="mailto:support@syllolb.com" className="transition-colors hover:opacity-80">Support</a>
-              <a href="https://wa.me/96171813883" target="_blank" rel="noopener noreferrer" className="text-green-400/40 hover:text-green-400/80 transition-colors">WhatsApp</a>
-              <Link href="/privacy" className="transition-colors hover:opacity-80">Privacy</Link>
-              <Link href="/terms" className="transition-colors hover:opacity-80">Terms</Link>
-              <Link href="/login" className="transition-colors hover:opacity-80">Sign in</Link>
+            <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--fg-faint)' }}>
+              <a href="mailto:support@syllolb.com" className="transition-colors hover:opacity-80 px-2 py-2">Support</a>
+              <a href="https://wa.me/96171813883" target="_blank" rel="noopener noreferrer" className="text-green-400/40 hover:text-green-400/80 transition-colors px-2 py-2">WhatsApp</a>
+              <Link href="/privacy" className="transition-colors hover:opacity-80 px-2 py-2">Privacy</Link>
+              <Link href="/terms" className="transition-colors hover:opacity-80 px-2 py-2">Terms</Link>
+              <Link href="/login" className="transition-colors hover:opacity-80 px-2 py-2">Sign in</Link>
             </div>
           </div>
           <div className="text-center sm:text-left mt-3">
@@ -340,6 +375,6 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
-    </div>
+    </main>
   )
 }

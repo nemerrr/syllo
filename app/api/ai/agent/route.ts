@@ -4,6 +4,7 @@ import { prioritizeItems } from '@/services/planner/priority'
 import { daysUntil } from '@/lib/utils'
 import { openaiProvider as claudeProvider } from '@/services/ai/openai'
 import { CREDIT_COSTS, checkAndDeductCredits } from '@/lib/credits'
+import { rateLimit, RATE_LIMITS } from '@/lib/ratelimit'
 
 export const runtime = 'edge'
 
@@ -16,6 +17,10 @@ export async function POST() {
   const supabase = createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  if (!rateLimit(user.id, 'agent', RATE_LIMITS.agent)) {
+    return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 })
+  }
 
   const [profileRes, coursesRes, assignmentsRes, examsRes, sessionsRes] = await Promise.all([
     supabase.from('student_profiles').select('*').eq('user_id', user.id).single(),
@@ -32,8 +37,9 @@ export async function POST() {
   }
 
   const courses = coursesRes.data || []
-  const assignments = assignmentsRes.data || []
-  const exams = examsRes.data || []
+  // Filter out past-dated items so the agent only considers current/future deadlines
+  const assignments = (assignmentsRes.data || []).filter((a: { due_date: string }) => daysUntil(a.due_date) >= 0)
+  const exams = (examsRes.data || []).filter((e: { exam_date: string }) => daysUntil(e.exam_date) >= 0)
 
   if (courses.length === 0) {
     return NextResponse.json({

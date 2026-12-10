@@ -1,32 +1,68 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
 import { COURSE_COLORS, COURSE_ICONS } from '@/lib/constants'
 
+interface EditableCourse {
+  id: string
+  name: string
+  code?: string
+  professor?: string
+  color: string
+  icon: string
+  difficulty: string
+  weekly_hours: number
+  credits?: number
+  target_grade?: string
+}
+
 interface CourseFormProps {
   open: boolean
   onClose: () => void
   onSuccess: () => void
   userId: string
+  editCourse?: EditableCourse
 }
 
-export default function CourseForm({ open, onClose, onSuccess, userId }: CourseFormProps) {
+const DEFAULT_FORM = {
+  name: '',
+  code: '',
+  professor: '',
+  credits: 3,
+  color: COURSE_COLORS[0],
+  icon: COURSE_ICONS[0],
+  difficulty: 'medium',
+  weekly_hours: 6,
+  target_grade: 'A',
+}
+
+export default function CourseForm({ open, onClose, onSuccess, userId, editCourse }: CourseFormProps) {
   const [loading, setLoading] = useState(false)
-  const [form, setForm] = useState({
-    name: '',
-    code: '',
-    professor: '',
-    credits: 3,
-    color: COURSE_COLORS[0],
-    icon: COURSE_ICONS[0],
-    difficulty: 'medium',
-    weekly_hours: 6,
-    target_grade: 'A',
-  })
+  const [form, setForm] = useState(DEFAULT_FORM)
+  const isEdit = !!editCourse
+
+  // Populate form when editing
+  useEffect(() => {
+    if (editCourse && open) {
+      setForm({
+        name: editCourse.name || '',
+        code: editCourse.code || '',
+        professor: editCourse.professor || '',
+        credits: editCourse.credits || 3,
+        color: editCourse.color || COURSE_COLORS[0],
+        icon: editCourse.icon || COURSE_ICONS[0],
+        difficulty: editCourse.difficulty || 'medium',
+        weekly_hours: editCourse.weekly_hours || 6,
+        target_grade: editCourse.target_grade || 'A',
+      })
+    } else if (!editCourse && open) {
+      setForm(DEFAULT_FORM)
+    }
+  }, [editCourse, open])
 
   function update(field: string, value: string | number) {
     setForm(prev => ({ ...prev, [field]: value }))
@@ -36,18 +72,20 @@ export default function CourseForm({ open, onClose, onSuccess, userId }: CourseF
     e.preventDefault()
     setLoading(true)
     try {
-      const res = await fetch('/api/courses', {
-        method: 'POST',
+      const url = isEdit ? `/api/courses/${editCourse!.id}` : '/api/courses'
+      const method = isEdit ? 'PUT' : 'POST'
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, user_id: userId }),
+        body: JSON.stringify(isEdit ? form : { ...form, user_id: userId }),
       })
-      if (!res.ok) throw new Error('Failed to create course')
-      toast.success('Course created!')
+      if (!res.ok) throw new Error(isEdit ? 'Failed to update course' : 'Failed to create course')
+      toast.success(isEdit ? 'Course updated!' : 'Course created!')
       onSuccess()
       onClose()
-      setForm({ name: '', code: '', professor: '', credits: 3, color: COURSE_COLORS[0], icon: COURSE_ICONS[0], difficulty: 'medium', weekly_hours: 6, target_grade: 'A' })
+      if (!isEdit) setForm(DEFAULT_FORM)
     } catch {
-      toast.error('Failed to create course')
+      toast.error(isEdit ? 'Failed to update course' : 'Failed to create course')
     } finally {
       setLoading(false)
     }
@@ -57,8 +95,8 @@ export default function CourseForm({ open, onClose, onSuccess, userId }: CourseF
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Add New Course</DialogTitle>
-          <DialogDescription>Fill in your course details</DialogDescription>
+          <DialogTitle>{isEdit ? 'Edit Course' : 'Add New Course'}</DialogTitle>
+          <DialogDescription>{isEdit ? 'Update your course details' : 'Fill in your course details'}</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -146,7 +184,7 @@ export default function CourseForm({ open, onClose, onSuccess, userId }: CourseF
           <div className="flex gap-3 pt-2">
             <Button type="button" variant="outline" onClick={onClose} className="flex-1">Cancel</Button>
             <Button type="submit" className="flex-1" disabled={loading}>
-              {loading ? 'Creating...' : 'Create Course'}
+              {loading ? (isEdit ? 'Saving...' : 'Creating...') : (isEdit ? 'Save Changes' : 'Create Course')}
             </Button>
           </div>
         </form>

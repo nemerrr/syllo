@@ -36,7 +36,7 @@ html.dark {
   --fg:            #f0f0ff;
   --fg-med:        rgba(255,255,255,0.7);
   --fg-dim:        rgba(255,255,255,0.55);
-  --fg-faint:      rgba(255,255,255,0.35);
+  --fg-faint:      rgba(255,255,255,0.4);
   --accent:        #6366f1;
   --accent-bg:     rgba(99,102,241,0.12);
   --accent-border: rgba(99,102,241,0.2);
@@ -47,14 +47,14 @@ html.dark {
 html.light {
   --bg:            #f4f4f8;
   --bg-card:       #ffffff;
-  --bg-surface:    rgba(0,0,0,0.03);
-  --bg-input:      rgba(0,0,0,0.04);
-  --border:        rgba(0,0,0,0.08);
-  --border-sub:    rgba(0,0,0,0.05);
+  --bg-surface:    rgba(0,0,0,0.04);
+  --bg-input:      rgba(0,0,0,0.06);
+  --border:        rgba(0,0,0,0.15);
+  --border-sub:    rgba(0,0,0,0.08);
   --fg:            #09090b;
-  --fg-med:        rgba(0,0,0,0.75);
-  --fg-dim:        rgba(0,0,0,0.55);
-  --fg-faint:      rgba(0,0,0,0.35);
+  --fg-med:        rgba(0,0,0,0.78);
+  --fg-dim:        rgba(0,0,0,0.65);
+  --fg-faint:      rgba(0,0,0,0.50);
   --accent:        #6366f1;
   --accent-bg:     rgba(99,102,241,0.08);
   --accent-border: rgba(99,102,241,0.2);
@@ -83,14 +83,14 @@ html.purple-dark {
 html.purple-light {
   --bg:            #faf7ff;
   --bg-card:       #ffffff;
-  --bg-surface:    rgba(124,58,237,0.04);
-  --bg-input:      rgba(124,58,237,0.05);
-  --border:        rgba(124,58,237,0.12);
-  --border-sub:    rgba(124,58,237,0.07);
+  --bg-surface:    rgba(124,58,237,0.05);
+  --bg-input:      rgba(124,58,237,0.07);
+  --border:        rgba(124,58,237,0.18);
+  --border-sub:    rgba(124,58,237,0.10);
   --fg:            #2e1065;
-  --fg-med:        rgba(46,16,101,0.75);
-  --fg-dim:        rgba(46,16,101,0.55);
-  --fg-faint:      rgba(46,16,101,0.35);
+  --fg-med:        rgba(46,16,101,0.78);
+  --fg-dim:        rgba(46,16,101,0.65);
+  --fg-faint:      rgba(46,16,101,0.50);
   --accent:        #7c3aed;
   --accent-bg:     rgba(124,58,237,0.08);
   --accent-border: rgba(124,58,237,0.2);
@@ -366,7 +366,7 @@ html.purple-dark .text-zinc-700 { color: rgba(245,243,255,0.15) !important; }
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -408,6 +408,7 @@ body {
 }
 
 @keyframes blink { 50% { opacity: 0; } }
+@keyframes slideInLeft { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 
 /* ── Foundation: eliminate tap delay + tap highlight on mobile ── */
 * {
@@ -442,10 +443,14 @@ html {
 /* App pages: top padding = nav bar (56px) + status bar */
 .mobile-safe-top {
   padding-top: calc(3.5rem + env(safe-area-inset-top, 0px));
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 @media (min-width: 1024px) {
   .mobile-safe-top {
     padding-top: 0;
+    padding-left: 0;
+    padding-right: 0;
   }
 }
 
@@ -497,6 +502,29 @@ h3, .text-2xl, .text-xl {
 button, a, [role="button"] {
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* Bigger native controls on mobile for date/number inputs */
+@media (max-width: 640px) {
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  input[type="number"] {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    height: 32px;
+    width: 32px;
+  }
+  select {
+    min-height: 44px;
+    font-size: 16px;
+  }
 }
 
 /* Fix browser autofill yellow background */

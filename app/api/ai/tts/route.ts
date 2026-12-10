@@ -1,6 +1,7 @@
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { checkAndDeductCredits, CREDIT_COSTS } from '@/lib/credits'
+import { rateLimit, RATE_LIMITS } from '@/lib/ratelimit'
 
 export const runtime = 'edge'
 
@@ -17,6 +18,10 @@ export async function POST(req: Request) {
     ])
 
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+    if (!rateLimit(user.id, 'tts', RATE_LIMITS.tts)) {
+      return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 })
+    }
 
     // Validate body BEFORE deducting credits
     const { text } = (body || {}) as { text?: string }

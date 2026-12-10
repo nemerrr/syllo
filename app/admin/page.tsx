@@ -1,5 +1,6 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { Users, BookOpen, FileText, Brain } from 'lucide-react'
+import { formatDate } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -59,7 +60,7 @@ export default async function AdminPage() {
                   <td className="px-4 sm:px-6 py-4 text-sm text-zinc-200">{u.full_name || '—'}</td>
                   <td className="px-4 sm:px-6 py-4 text-sm text-zinc-400">{u.university || '—'}</td>
                   <td className="px-4 sm:px-6 py-4 text-sm text-zinc-400 hidden sm:table-cell">{u.major || '—'}</td>
-                  <td className="px-4 sm:px-6 py-4 text-sm text-zinc-500">{new Date(u.created_at).toLocaleDateString()}</td>
+                  <td className="px-4 sm:px-6 py-4 text-sm text-zinc-500">{formatDate(u.created_at)}</td>
                 </tr>
               ))}
               {(usersRes.data?.length || 0) === 0 && (

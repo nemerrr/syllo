@@ -31,7 +31,10 @@ export async function POST(req: Request) {
       .from('daily_credits')
       .upsert({ user_id: userId, date: today, credits_used: 0 }, { onConflict: 'user_id,date' })
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    if (error) {
+      console.error('[admin credits]', error)
+      return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    }
     return NextResponse.json({ ok: true })
   }
 
@@ -42,7 +45,10 @@ export async function POST(req: Request) {
       .update({ plan })
       .eq('user_id', userId)
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    if (error) {
+      console.error('[admin credits]', error)
+      return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    }
     return NextResponse.json({ ok: true, plan })
   }
 

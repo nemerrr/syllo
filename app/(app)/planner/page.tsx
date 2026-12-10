@@ -1,9 +1,12 @@
 'use client'
 
+export const dynamic = 'force-dynamic'
+
 import { useState, useEffect } from 'react'
 import { Zap, Clock, Calendar, Loader2, CheckCircle, Circle, BookOpen, AlertTriangle, ChevronRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
+import { parseLocalDate } from '@/lib/utils'
 import Link from 'next/link'
 
 interface Session {
@@ -280,7 +283,7 @@ export default function PlannerPage() {
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium truncate" style={{ color: 'var(--fg-med)' }}>{s.title}</div>
                       <div className="text-xs" style={{ color: 'var(--fg-faint)' }}>
-                        {new Date(s.scheduled_start).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                        {parseLocalDate(s.scheduled_start).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
                       </div>
                     </div>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${s.status === 'completed' ? 'bg-emerald-500/10 text-emerald-400' : ''}`}

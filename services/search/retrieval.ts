@@ -29,14 +29,16 @@ export async function searchCourseDocuments(
     })
 
     if (error) throw error
-    return (data || []).map((r: { id: string; document_id: string; content: string; page_number: number; similarity: number; metadata: Record<string, unknown> }) => ({
-      id: r.id,
-      documentId: r.document_id,
-      content: r.content,
-      pageNumber: r.page_number,
-      similarity: r.similarity,
-      metadata: r.metadata,
-    }))
+    return (data || [])
+      .filter((r: { content: string }) => r.content && r.content.trim().length > 50)
+      .map((r: { id: string; document_id: string; content: string; page_number: number; similarity: number; metadata: Record<string, unknown> }) => ({
+        id: r.id,
+        documentId: r.document_id,
+        content: r.content,
+        pageNumber: r.page_number,
+        similarity: r.similarity,
+        metadata: r.metadata,
+      }))
   } catch (e) {
     console.error('Search error:', e)
     return []
@@ -58,14 +60,16 @@ export async function searchAllDocuments(
       .limit(limit)
 
     if (error) throw error
-    return (data || []).map((d: { id: string; document_id: string; content: string; page_number: number; metadata: Record<string, unknown> }) => ({
-      id: d.id,
-      documentId: d.document_id,
-      content: d.content,
-      pageNumber: d.page_number,
-      similarity: 0.8,
-      metadata: d.metadata
-    }))
+    return (data || [])
+      .filter((d: { content: string }) => d.content && d.content.trim().length > 50)
+      .map((d: { id: string; document_id: string; content: string; page_number: number; metadata: Record<string, unknown> }) => ({
+        id: d.id,
+        documentId: d.document_id,
+        content: d.content,
+        pageNumber: d.page_number,
+        similarity: 0.8,
+        metadata: d.metadata
+      }))
   } catch (e) {
     console.error('Search error:', e)
     return []

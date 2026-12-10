@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { BookOpen, Brain, PenLine, ChevronRight, ChevronLeft, ChevronDown, Loader2, CheckCircle2, XCircle, RotateCcw, Download, Sparkles, Paperclip, X as XIcon, ImageIcon, FileText } from 'lucide-react'
+import { parseLocalDate, formatDate } from '@/lib/utils'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -69,6 +70,8 @@ export default function ToolsPage() {
   const [attachmentText, setAttachmentText] = useState('')
   const [attachmentName, setAttachmentName] = useState('')
   const [attachmentLoading, setAttachmentLoading] = useState(false)
+  const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
+  const [attachmentError, setAttachmentError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
 
@@ -338,18 +341,16 @@ export default function ToolsPage() {
     }).catch(() => {}) // silent fail — don't break UI
   }
 
-  async function handleFileAttach(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    e.target.value = ''
+  async function processImageAttachment(file: File) {
     setAttachmentLoading(true)
+    setAttachmentError('')
     setAttachmentName(file.name)
+    setAttachmentFile(file)
 
     try {
-      if (file.type.startsWith('image/')) {
-        // Read as base64 and send to vision API
-        const reader = new FileReader()
-        reader.onload = async (ev) => {
+      const reader = new FileReader()
+      reader.onload = async (ev) => {
+        try {
           const dataUrl = ev.target?.result as string
           const base64 = dataUrl.split(',')[1]
           const res = await fetch('/api/ai/read-image', {
@@ -359,41 +360,77 @@ export default function ToolsPage() {
           })
           const data = await res.json().catch(() => ({}))
           if (!res.ok && data.error === 'daily_limit') {
+            setAttachmentFile(null)
             setAttachmentName('')
             toast.error(`Daily credit limit reached (${data.used}/${data.limit}).`)
           } else if (data.text) {
             setAttachmentText(data.text)
+            setAttachmentError('')
           } else {
-            setAttachmentName('')
-            toast.error('Could not read the image. Please try a clearer photo.')
+            // Keep the file in state so the user can retry
+            setAttachmentError('Image upload failed. Please try again.')
+            toast.error('Image upload failed. Please try again.')
           }
-          setAttachmentLoading(false)
+        } catch {
+          setAttachmentError('Image upload failed. Please try again.')
+          toast.error('Image upload failed. Please try again.')
         }
-        reader.readAsDataURL(file)
-      } else {
-        // Plain text / markdown / other text files
-        const reader = new FileReader()
-        reader.onload = (ev) => {
-          setAttachmentText(ev.target?.result as string || '')
-          setAttachmentLoading(false)
-        }
-        reader.readAsText(file)
+        setAttachmentLoading(false)
       }
+      reader.onerror = () => {
+        setAttachmentError('Image upload failed. Please try again.')
+        toast.error('Could not read the file.')
+        setAttachmentLoading(false)
+      }
+      reader.readAsDataURL(file)
     } catch {
-      setAttachmentName('')
+      setAttachmentError('Image upload failed. Please try again.')
       setAttachmentLoading(false)
     }
+  }
+
+  async function handleFileAttach(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    e.target.value = ''
+
+    if (file.type.startsWith('image/')) {
+      await processImageAttachment(file)
+    } else {
+      // Plain text / markdown / other text files
+      setAttachmentLoading(true)
+      setAttachmentName(file.name)
+      setAttachmentFile(null)
+      setAttachmentError('')
+      const reader = new FileReader()
+      reader.onload = (ev) => {
+        setAttachmentText(ev.target?.result as string || '')
+        setAttachmentLoading(false)
+      }
+      reader.readAsText(file)
+    }
+  }
+
+  async function retryAttachment() {
+    if (!attachmentFile) return
+    await processImageAttachment(attachmentFile)
   }
 
   async function sendAssignmentMessage(e: React.FormEvent) {
     e.preventDefault()
     if ((!assignmentInput.trim() && !attachmentText) || loading) return
+    if (attachmentError) {
+      toast.error('Your image failed to upload. Please retry or remove it before sending.')
+      return
+    }
     const assignment = assignments.find(a => a.id === selectedAssignment)
     const course = courses.find(c => c.id === selectedCourse)
     const userMsg = assignmentInput.trim() || (attachmentName ? `I've uploaded "${attachmentName}" — please help me with this assignment.` : '')
     setAssignmentInput('')
     // Clear attachment chip after send
     setAttachmentName('')
+    setAttachmentFile(null)
+    setAttachmentError('')
     const capturedAttachmentText = attachmentText
     setAttachmentText('')
     const newMessages = [...assignmentMessages, { role: 'user', content: userMsg }]
@@ -405,7 +442,7 @@ export default function ToolsPage() {
 Course: ${course?.name || 'Unknown'}
 Assignment: ${assignment?.title || 'General help'}
 ${assignment?.description ? `Description: ${assignment.description}` : ''}
-${assignment?.due_date ? `Due: ${new Date(assignment.due_date).toLocaleDateString()}` : ''}
+${assignment?.due_date ? `Due: ${parseLocalDate(assignment.due_date).toLocaleDateString()}` : ''}
 ${capturedAttachmentText ? `\n--- ASSIGNMENT DOCUMENT (uploaded by student) ---\n${capturedAttachmentText.slice(0, 4000)}\n---` : ''}
 
 Help the student understand the topic, develop their ideas, and improve their work.
@@ -521,7 +558,7 @@ IMPORTANT: Format every response with proper markdown — use ## for section hea
 <body>
 <div class="header">
   <div class="logo-wrap">
-    <img src="https://syllolb.vercel.app/syllo-logo.png" alt="Syllo"/>
+    <img src="https://www.syllolb.com/syllo-logo.png" alt="Syllo"/>
     <div>
       <div class="brand-name">Syllo</div>
       <div class="brand-sub">Academic OS</div>
@@ -546,7 +583,7 @@ ${questionsHtml}
   <div>${answerKey}</div>
 </div>
 
-<div class="footer">Generated by Syllo Academic OS &nbsp;·&nbsp; syllolb.vercel.app</div>
+<div class="footer">Generated by Syllo Academic OS &nbsp;·&nbsp; www.syllolb.com</div>
 <script>window.onload = () => window.print()</script>
 </body>
 </html>`
@@ -621,7 +658,7 @@ ${questionsHtml}
 </div>
 <div class="header">
   <div class="logo-wrap">
-    <img src="https://syllolb.vercel.app/syllo-logo.png" alt="Syllo" />
+    <img src="https://www.syllolb.com/syllo-logo.png" alt="Syllo" />
     <div class="brand">
       <span class="brand-name">Syllo</span>
       <span class="brand-sub">Academic OS</span>
@@ -635,7 +672,7 @@ ${questionsHtml}
 <div class="content">
   <p>${htmlContent}</p>
 </div>
-<div class="footer">Generated by Syllo Academic OS &nbsp;·&nbsp; syllolb.vercel.app</div>
+<div class="footer">Generated by Syllo Academic OS &nbsp;·&nbsp; www.syllolb.com</div>
 <script>window.onload = () => window.print()</script>
 </body>
 </html>`
@@ -741,7 +778,7 @@ ${questionsHtml}
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className={`text-sm font-semibold leading-tight ${activeTool === t.id ? 'text-zinc-100' : 'text-zinc-300'}`}>{t.label}</span>
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700 shrink-0">{t.credits} {t.credits === 1 ? 'credit' : 'credits'}</span>
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700 shrink-0">{t.credits} {t.credits === 1 ? 'credit' : 'credits'}</span>
                 </div>
                 <div className="text-xs text-zinc-500 leading-relaxed mt-0.5 sm:mt-1">{t.desc}</div>
               </div>
@@ -816,7 +853,7 @@ ${questionsHtml}
                   >
                     <option value="">No specific exam</option>
                     {exams.map(ex => (
-                      <option key={ex.id} value={ex.id}>{ex.title} — {new Date(ex.exam_date).toLocaleDateString()}</option>
+                      <option key={ex.id} value={ex.id}>{ex.title} — {parseLocalDate(ex.exam_date).toLocaleDateString()}</option>
                     ))}
                   </select>
                 )}
@@ -824,6 +861,7 @@ ${questionsHtml}
                   value={topic}
                   onChange={e => setTopic(e.target.value)}
                   placeholder="Focus topic (optional, e.g. Contract Law)"
+                  aria-label="Focus topic"
                   className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2.5 text-base lg:text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
@@ -949,6 +987,7 @@ ${questionsHtml}
                       value={topic}
                       onChange={e => setTopic(e.target.value)}
                       placeholder="Topic to quiz on (optional)"
+                      aria-label="Quiz topic"
                       className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2.5 text-base lg:text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                     <select
@@ -1131,7 +1170,7 @@ ${questionsHtml}
             </div>
             {selectedAssignment && assignments.find(a => a.id === selectedAssignment) && (
               <div className="mt-2 text-xs text-zinc-500">
-                Due: {new Date(assignments.find(a => a.id === selectedAssignment)!.due_date).toLocaleDateString()}
+                Due: {formatDate(assignments.find(a => a.id === selectedAssignment)!.due_date)}
               </div>
             )}
           </div>
@@ -1207,19 +1246,34 @@ ${questionsHtml}
             {/* Attachment chip */}
             {(attachmentName || attachmentLoading) && (
               <div className="flex items-center gap-2 mb-2 px-1">
-                <div className="flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-1.5 text-xs text-emerald-400 max-w-full">
-                  {attachmentLoading ? (
-                    <><Loader2 size={11} className="animate-spin shrink-0" /><span>Reading file…</span></>
-                  ) : (
-                    <>
-                      {attachmentName.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? <ImageIcon size={11} className="shrink-0" /> : <FileText size={11} className="shrink-0" />}
-                      <span className="truncate max-w-[200px]">{attachmentName}</span>
-                      <button type="button" onClick={() => { setAttachmentText(''); setAttachmentName('') }} className="ml-1 hover:text-red-400 shrink-0">
-                        <XIcon size={11} />
-                      </button>
-                    </>
-                  )}
-                </div>
+                {attachmentError ? (
+                  <div className="flex items-center gap-1.5 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-1.5 text-xs text-red-400 max-w-full">
+                    <XCircle size={11} className="shrink-0" />
+                    <span className="truncate max-w-[200px]">{attachmentName}</span>
+                    <span className="text-red-400/70 mx-1">— failed</span>
+                    <button type="button" onClick={retryAttachment} className="ml-1 hover:text-red-300 shrink-0 flex items-center gap-1" title="Retry upload">
+                      <RotateCcw size={11} />
+                      <span>Retry</span>
+                    </button>
+                    <button type="button" onClick={() => { setAttachmentText(''); setAttachmentName(''); setAttachmentFile(null); setAttachmentError('') }} className="ml-1 hover:text-red-300 shrink-0" title="Remove">
+                      <XIcon size={11} />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-1.5 text-xs text-emerald-400 max-w-full">
+                    {attachmentLoading ? (
+                      <><Loader2 size={11} className="animate-spin shrink-0" /><span>Reading file…</span></>
+                    ) : (
+                      <>
+                        {attachmentName.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? <ImageIcon size={11} className="shrink-0" /> : <FileText size={11} className="shrink-0" />}
+                        <span className="truncate max-w-[200px]">{attachmentName}</span>
+                        <button type="button" onClick={() => { setAttachmentText(''); setAttachmentName(''); setAttachmentFile(null); setAttachmentError('') }} className="ml-1 hover:text-red-400 shrink-0">
+                          <XIcon size={11} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             )}
             <div className="flex gap-2">
@@ -1234,6 +1288,7 @@ ${questionsHtml}
               <input
                 value={assignmentInput}
                 onChange={e => setAssignmentInput(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAssignmentMessage(e as unknown as React.FormEvent) } }}
                 placeholder={attachmentText ? 'Ask about your uploaded assignment…' : 'Ask about your assignment...'}
                 className="flex-1 min-w-0 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2.5 text-base lg:text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />

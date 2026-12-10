@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Send, X, Mail, Users, Search, BookOpen, FileText, MessageSquare, GraduationCap, Clock, ChevronDown, ChevronUp, Zap, RotateCcw, Crown } from 'lucide-react'
+import { parseLocalDate, formatDate } from '@/lib/utils'
 
 interface Student {
   id: string
@@ -33,7 +34,7 @@ function timeAgo(date: string | null) {
   if (hours < 24) return `${hours}h ago`
   const days = Math.floor(hours / 24)
   if (days < 7) return `${days}d ago`
-  return new Date(date).toLocaleDateString()
+  return parseLocalDate(date).toLocaleDateString()
 }
 
 export default function AdminUsersPage() {
@@ -336,7 +337,7 @@ export default function AdminUsersPage() {
                       </div>
                       <div>
                         <div className="text-[10px] text-zinc-600 uppercase tracking-wider mb-1">Signed up</div>
-                        <div className="text-sm text-zinc-300">{new Date(u.created_at).toLocaleDateString()}</div>
+                        <div className="text-sm text-zinc-300">{formatDate(u.created_at)}</div>
                       </div>
                       <div>
                         <div className="text-[10px] text-zinc-600 uppercase tracking-wider mb-1">Last sign in</div>

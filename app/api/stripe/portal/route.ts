@@ -24,9 +24,8 @@ export async function POST() {
     return NextResponse.json({ error: 'No subscription found' }, { status: 404 })
   }
 
-  // Determine return URL
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL
-    || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
+  // Hardcoded base URL
+  const appUrl = 'https://www.syllolb.com'
 
   try {
     const res = await fetch('https://api.stripe.com/v1/billing_portal/sessions', {

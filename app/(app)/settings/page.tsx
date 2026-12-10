@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTheme } from 'next-themes'
 import { Input } from '@/components/ui/input'
@@ -9,7 +9,8 @@ import { toast } from 'sonner'
 import {
   User, Brain, Clock, LogOut, CheckCircle2,
   GraduationCap, ChevronRight, Save, Moon, Sun, Sunrise, Sunset,
-  Zap, Check, Palette
+  Zap, Check, Palette, AlertTriangle, Trash2, Lock, Eye, EyeOff,
+  Download, FileDown
 } from 'lucide-react'
 
 const THEMES = [
@@ -55,6 +56,14 @@ function getInitials(name: string, email: string) {
 }
 
 export default function SettingsPage() {
+  return (
+    <Suspense>
+      <SettingsContent />
+    </Suspense>
+  )
+}
+
+function SettingsContent() {
   const searchParams = useSearchParams()
   const upgradeRef = useRef<HTMLDivElement>(null)
   const { theme, setTheme } = useTheme()
@@ -71,13 +80,24 @@ export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState<string | null>(null)
   const [checkingOut, setCheckingOut] = useState(false)
   const [managingBilling, setManagingBilling] = useState(false)
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [changingPassword, setChangingPassword] = useState(false)
+  const [showCurrentPw, setShowCurrentPw] = useState(false)
+  const [showNewPw, setShowNewPw] = useState(false)
+  const [showConfirmPw, setShowConfirmPw] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const supabaseRef = useRef(createClient())
+  const userIdRef = useRef<string | null>(null)
 
   useEffect(() => {
     async function load() {
       try {
-        const supabase = createClient()
+        const supabase = supabaseRef.current
         const { data: { user } } = await supabase.auth.getUser()
         if (!user) { window.location.href = '/login'; return }
+        userIdRef.current = user.id
         setEmail(user.email || '')
         const { data } = await supabase.from('student_profiles').select('*').eq('user_id', user.id).single()
         if (data) {
@@ -111,14 +131,21 @@ export default function SettingsPage() {
     }
     if (upgradeParam === 'success') {
       toast.success('Welcome to Syllo Pro! Your account has been upgraded.')
-      // Refresh profile to pick up new plan
+      // Poll for plan update — webhook may take a few seconds after redirect
       const refreshPlan = async () => {
         const supabase = createClient()
         const { data: { user } } = await supabase.auth.getUser()
         if (!user) return
-        const { data } = await supabase.from('student_profiles').select('plan, stripe_customer_id').eq('user_id', user.id).single()
-        if (data?.plan) setPlan(data.plan)
-        if (data?.stripe_customer_id) setHasStripeSubscription(true)
+        // Try up to 10 times (20 seconds total) waiting for webhook to process
+        for (let i = 0; i < 10; i++) {
+          const { data } = await supabase.from('student_profiles').select('plan, stripe_customer_id').eq('user_id', user.id).single()
+          if (data?.plan === 'pro') {
+            setPlan('pro')
+            if (data.stripe_customer_id) setHasStripeSubscription(true)
+            return
+          }
+          await new Promise(r => setTimeout(r, 2000))
+        }
       }
       refreshPlan()
     }
@@ -136,13 +163,11 @@ export default function SettingsPage() {
   }
 
   async function saveProfile() {
+    if (!userIdRef.current) return
     setSaving(true)
     try {
-      const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-      const { error } = await supabase.from('student_profiles').upsert({
-        user_id: user.id, ...profile, updated_at: new Date().toISOString(),
+      const { error } = await supabaseRef.current.from('student_profiles').upsert({
+        user_id: userIdRef.current, ...profile, updated_at: new Date().toISOString(),
       }, { onConflict: 'user_id' })
       if (error) throw error
       toast.success('Profile saved successfully')
@@ -155,8 +180,7 @@ export default function SettingsPage() {
 
   async function handleLogout() {
     setLoggingOut(true)
-    const supabase = createClient()
-    await supabase.auth.signOut()
+    await supabaseRef.current.auth.signOut()
     window.location.href = '/login'
   }
 
@@ -195,6 +219,84 @@ export default function SettingsPage() {
       toast.error('Could not open billing portal')
     } finally {
       setManagingBilling(false)
+    }
+  }
+
+  async function handleChangePassword() {
+    if (!currentPassword) {
+      toast.error('Please enter your current password')
+      return
+    }
+    if (newPassword.length < 8) {
+      toast.error('New password must be at least 8 characters')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error('New passwords do not match')
+      return
+    }
+    setChangingPassword(true)
+    try {
+      const supabase = supabaseRef.current
+      // Verify current password by re-authenticating
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password: currentPassword,
+      })
+      if (signInError) {
+        toast.error('Current password is incorrect')
+        return
+      }
+      // Update to new password
+      const { error } = await supabase.auth.updateUser({ password: newPassword })
+      if (error) throw error
+      toast.success('Password changed successfully')
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+      setActiveSection(null)
+    } catch {
+      toast.error('Failed to change password')
+    } finally {
+      setChangingPassword(false)
+    }
+  }
+
+  async function handleExportData() {
+    if (exporting || !userIdRef.current) return
+    setExporting(true)
+    try {
+      const supabase = supabaseRef.current
+      const uid = userIdRef.current
+      const [profileRes, coursesRes, assignmentsRes, examsRes, sessionsRes, documentsRes] = await Promise.all([
+        supabase.from('student_profiles').select('*').eq('user_id', uid).single(),
+        supabase.from('courses').select('*').eq('user_id', uid),
+        supabase.from('assignments').select('*').eq('user_id', uid),
+        supabase.from('exams').select('*').eq('user_id', uid),
+        supabase.from('study_sessions').select('*').eq('user_id', uid),
+        supabase.from('documents').select('id, name, file_type, file_size, status, page_count, summary, created_at').eq('user_id', uid),
+      ])
+      const exportData = {
+        exported_at: new Date().toISOString(),
+        profile: profileRes.data,
+        courses: coursesRes.data || [],
+        assignments: assignmentsRes.data || [],
+        exams: examsRes.data || [],
+        study_sessions: sessionsRes.data || [],
+        documents: documentsRes.data || [],
+      }
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `syllo-data-export-${new Date().toISOString().slice(0, 10)}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+      toast.success('Data exported successfully')
+    } catch {
+      toast.error('Failed to export data')
+    } finally {
+      setExporting(false)
     }
   }
 
@@ -479,6 +581,115 @@ export default function SettingsPage() {
           </div>
         </Section>
 
+        {/* ── Change Password ── */}
+        <Section
+          icon={Lock}
+          title="Change Password"
+          open={activeSection === 'password'}
+          onToggle={() => setActiveSection(s => s === 'password' ? null : 'password')}
+        >
+          <div className="space-y-3">
+            <div>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Current Password</label>
+              <div className="relative">
+                <Input
+                  type={showCurrentPw ? 'text' : 'password'}
+                  value={currentPassword}
+                  onChange={e => setCurrentPassword(e.target.value)}
+                  placeholder="Enter current password"
+                  style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--fg)' }}
+                  className="placeholder:opacity-40 focus:border-indigo-500/50 focus:ring-indigo-500/20 pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPw(v => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-80 transition-opacity"
+                  style={{ color: 'var(--fg-faint)' }}
+                >
+                  {showCurrentPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>New Password</label>
+              <div className="relative">
+                <Input
+                  type={showNewPw ? 'text' : 'password'}
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  placeholder="At least 8 characters"
+                  style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--fg)' }}
+                  className="placeholder:opacity-40 focus:border-indigo-500/50 focus:ring-indigo-500/20 pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPw(v => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-80 transition-opacity"
+                  style={{ color: 'var(--fg-faint)' }}
+                >
+                  {showNewPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
+              {newPassword.length > 0 && newPassword.length < 8 && (
+                <p className="text-[10px] mt-1 text-red-400">Password must be at least 8 characters</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Confirm New Password</label>
+              <div className="relative">
+                <Input
+                  type={showConfirmPw ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={e => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter new password"
+                  style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--fg)' }}
+                  className="placeholder:opacity-40 focus:border-indigo-500/50 focus:ring-indigo-500/20 pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPw(v => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-80 transition-opacity"
+                  style={{ color: 'var(--fg-faint)' }}
+                >
+                  {showConfirmPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
+              {confirmPassword.length > 0 && newPassword !== confirmPassword && (
+                <p className="text-[10px] mt-1 text-red-400">Passwords do not match</p>
+              )}
+            </div>
+          </div>
+
+          <button
+            onClick={handleChangePassword}
+            disabled={changingPassword}
+            className="mt-4 w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold active:scale-[0.98] transition-all disabled:opacity-60"
+          >
+            <Lock size={15} />
+            {changingPassword ? 'Changing Password...' : 'Change Password'}
+          </button>
+        </Section>
+
+        {/* ── Data & Privacy ── */}
+        <Section
+          icon={FileDown}
+          title="Data & Privacy"
+          open={activeSection === 'data'}
+          onToggle={() => setActiveSection(s => s === 'data' ? null : 'data')}
+        >
+          <p className="text-xs mb-4" style={{ color: 'var(--fg-dim)' }}>
+            Download a copy of all your data including profile, courses, assignments, exams, and study sessions.
+          </p>
+          <button
+            onClick={handleExportData}
+            disabled={exporting}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold active:scale-[0.98] transition-all disabled:opacity-60"
+          >
+            <Download size={15} />
+            {exporting ? 'Exporting...' : 'Export My Data'}
+          </button>
+        </Section>
+
         {/* ── Plan & Upgrade ── */}
         <div ref={upgradeRef} className="rounded-2xl overflow-hidden border border-indigo-500/20"
           style={{ background: 'var(--bg-card)' }}>
@@ -556,6 +767,53 @@ export default function SettingsPage() {
                 {checkingOut ? 'Redirecting to checkout...' : 'Get Pro — $20/month'}
               </button>
               <p className="text-center text-[10px]" style={{ color: 'var(--fg-faint)' }}>Introductory price · Secure payment via Stripe · Cancel anytime</p>
+            </div>
+          )}
+        </div>
+
+        {/* ── Danger Zone ── */}
+        <div className="rounded-2xl overflow-hidden border border-red-500/15" style={{ background: 'var(--bg-card)' }}>
+          <button
+            type="button"
+            onClick={() => setActiveSection(s => s === 'danger' ? null : 'danger')}
+            className="w-full flex items-center gap-3 px-5 py-4 text-left transition-colors hover:opacity-80 active:opacity-70"
+          >
+            <div className="w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0">
+              <AlertTriangle size={15} className="text-red-400" />
+            </div>
+            <span className="font-semibold flex-1 text-red-400">Danger Zone</span>
+            <ChevronRight
+              size={16}
+              className={`transition-transform duration-200 text-red-400/50 ${activeSection === 'danger' ? 'rotate-90' : ''}`}
+            />
+          </button>
+          {activeSection === 'danger' && (
+            <div className="px-5 pb-5 pt-4" style={{ borderTop: '1px solid rgba(239,68,68,0.1)' }}>
+              <p className="text-xs mb-4" style={{ color: 'var(--fg-dim)' }}>
+                Permanently delete your account and all associated data. This action cannot be undone.
+              </p>
+              <button
+                onClick={async () => {
+                  const confirmed = prompt('Type DELETE to confirm account deletion')
+                  if (confirmed !== 'DELETE') return
+                  try {
+                    const res = await fetch('/api/auth/delete-account', { method: 'POST' })
+                    if (!res.ok) {
+                      const data = await res.json().catch(() => ({}))
+                      toast.error(data.error || 'Failed to delete account')
+                      return
+                    }
+                    toast.success('Account deleted')
+                    window.location.href = '/'
+                  } catch {
+                    toast.error('Failed to delete account')
+                  }
+                }}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm font-semibold active:scale-[0.98] transition-all hover:bg-red-500/15"
+              >
+                <Trash2 size={15} />
+                Delete My Account
+              </button>
             </div>
           )}
         </div>

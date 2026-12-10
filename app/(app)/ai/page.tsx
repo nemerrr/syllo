@@ -1,6 +1,9 @@
+import type { Metadata } from 'next'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import ChatInterface from '@/components/ai/ChatInterface'
+
+export const metadata: Metadata = { title: 'AI Tutor' }
 import PanicMode from '@/components/ai/PanicMode'
 import { Brain, AlertCircle } from 'lucide-react'
 
@@ -55,20 +58,6 @@ export default async function AIPage() {
         </div>
 
         <div className="flex-1 p-3 overflow-y-auto">
-          {/* Recent chats */}
-          {(conversations || []).length > 0 && (
-            <>
-              <div className="text-xs font-medium text-zinc-600 uppercase tracking-wider mb-2 px-2">Recent Chats</div>
-              <div className="space-y-0.5 mb-4">
-                {(conversations || []).slice(0, 15).map(conv => (
-                  <div key={conv.id} className="px-3 py-2 rounded-lg text-xs text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200 cursor-pointer transition-colors truncate" title={conv.title}>
-                    {conv.title}
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
           <div className="text-xs font-medium text-zinc-600 uppercase tracking-wider mb-2 px-2">Courses</div>
           <div className="space-y-0.5">
             {(courses || []).map(course => (

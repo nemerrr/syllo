@@ -103,6 +103,12 @@ export default function OnboardingPage() {
       setError('Title and date are required')
       return
     }
+    // Prevent past dates (belt-and-suspenders for the HTML min attribute)
+    const today = new Date().toISOString().split('T')[0]
+    if (deadlineDate < today) {
+      setError('Date must be today or in the future')
+      return
+    }
     setLoading(true)
     setError('')
     try {
@@ -138,7 +144,7 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#04040a] flex flex-col items-center justify-center px-4 py-8 overflow-hidden">
+    <main className="relative min-h-screen bg-[#04040a] flex flex-col items-center justify-center px-4 py-8 overflow-hidden">
 
       {/* Background blobs */}
       <div className="absolute inset-0 pointer-events-none">
@@ -183,7 +189,7 @@ export default function OnboardingPage() {
                     />
                   ))}
                 </div>
-                <p className="text-[11px] font-semibold text-white/30 uppercase tracking-wider">
+                <p className="text-[11px] font-semibold text-white/50 uppercase tracking-wider">
                   Step {step} of 3
                 </p>
               </div>
@@ -272,7 +278,7 @@ export default function OnboardingPage() {
                   </div>
 
                   <GradientButton onClick={handleProfileNext} label="Continue" icon={<ArrowRight size={15} />} loading={loading} />
-                  <button onClick={() => goTo(0)} className="mt-3 text-sm text-white/30 hover:text-white/50 transition-colors w-full text-center py-2">← Back</button>
+                  <button onClick={() => goTo(0)} className="mt-3 text-sm text-white/50 hover:text-white/70 transition-colors w-full text-center py-2">← Back</button>
                 </motion.div>
               )}
 
@@ -295,7 +301,7 @@ export default function OnboardingPage() {
                       <h2 className="text-xl font-black text-white tracking-tight">Add your first course</h2>
                     </div>
                   </div>
-                  <p className="text-white/30 text-xs mb-6 ml-12">You can add more later</p>
+                  <p className="text-white/50 text-xs mb-6 ml-12">You can add more later</p>
 
                   <AnimatePresence>
                     {error && (
@@ -318,7 +324,7 @@ export default function OnboardingPage() {
 
                   {/* Color picker */}
                   <div className="mb-6">
-                    <label className="block text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-3">
+                    <label className="block text-[11px] font-semibold text-white/60 uppercase tracking-wider mb-3">
                       Color
                     </label>
                     <div className="flex gap-2 flex-wrap">
@@ -339,7 +345,7 @@ export default function OnboardingPage() {
                   </div>
 
                   <GradientButton onClick={handleCourseNext} label="Continue" icon={<ArrowRight size={15} />} loading={loading} />
-                  <button onClick={() => goTo(1)} className="mt-3 text-sm text-white/30 hover:text-white/50 transition-colors w-full text-center py-2">← Back</button>
+                  <button onClick={() => goTo(1)} className="mt-3 text-sm text-white/50 hover:text-white/70 transition-colors w-full text-center py-2">← Back</button>
                 </motion.div>
               )}
 
@@ -362,7 +368,7 @@ export default function OnboardingPage() {
                       <h2 className="text-xl font-black text-white tracking-tight">Add your first deadline</h2>
                     </div>
                   </div>
-                  <p className="text-white/30 text-xs mb-6 ml-12">When&apos;s your next assignment or exam?</p>
+                  <p className="text-white/50 text-xs mb-6 ml-12">When&apos;s your next assignment or exam?</p>
 
                   <AnimatePresence>
                     {error && (
@@ -411,6 +417,7 @@ export default function OnboardingPage() {
                         type="date"
                         value={deadlineDate}
                         onChange={e => setDeadlineDate(e.target.value)}
+                        min={new Date().toISOString().split('T')[0]}
                         className="w-full bg-white/[0.06] border border-white/[0.09] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all [color-scheme:dark]"
                       />
                     </div>
@@ -428,10 +435,10 @@ export default function OnboardingPage() {
                   <GradientButton onClick={handleDeadlineNext} label="Continue" icon={<ArrowRight size={15} />} loading={loading} />
 
                   <div className="flex items-center justify-between mt-3">
-                    <button onClick={() => goTo(2)} className="text-sm text-white/30 hover:text-white/50 transition-colors py-2 px-2">← Back</button>
+                    <button onClick={() => goTo(2)} className="text-sm text-white/50 hover:text-white/70 transition-colors py-2 px-2">← Back</button>
                     <button
                       onClick={() => goTo(4)}
-                      className="text-sm text-white/25 hover:text-white/50 transition-colors py-2 px-2"
+                      className="text-sm text-white/50 hover:text-white/70 transition-colors py-2 px-2"
                     >
                       Skip for now
                     </button>
@@ -468,12 +475,14 @@ export default function OnboardingPage() {
                   </p>
 
                   <GradientButton
-                    onClick={() => {
-                      fetch('/api/profile', {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ onboarding_completed: true }),
-                      }).catch(() => {})
+                    onClick={async () => {
+                      try {
+                        await fetch('/api/profile', {
+                          method: 'PUT',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ onboarding_completed: true }),
+                        })
+                      } catch {}
                       router.push('/dashboard')
                     }}
                     label="Go to Dashboard"
@@ -486,7 +495,7 @@ export default function OnboardingPage() {
           </div>
         </div>
       </motion.div>
-    </div>
+    </main>
   )
 }
 
@@ -510,7 +519,7 @@ function OnboardInput({
   const id = label.toLowerCase().replace(/\s+/g, '-')
   return (
     <div>
-      <label htmlFor={id} className="block text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-2">
+      <label htmlFor={id} className="block text-[11px] font-semibold text-white/60 uppercase tracking-wider mb-2">
         {label}
       </label>
       <input
@@ -520,7 +529,7 @@ function OnboardInput({
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
         required={required}
-        className="w-full bg-white/[0.06] border border-white/[0.09] rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all"
+        className="w-full bg-white/[0.06] border border-white/[0.09] rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all"
       />
     </div>
   )

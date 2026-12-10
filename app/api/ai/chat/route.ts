@@ -1,6 +1,7 @@
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { CREDIT_COSTS, checkAndDeductCredits } from '@/lib/credits'
+import { rateLimit, RATE_LIMITS } from '@/lib/ratelimit'
 
 export const runtime = 'edge'
 
@@ -28,24 +29,83 @@ async function searchDocs(query: string, courseId: string | null, userId: string
     if (!embedding) return ''
 
     const svc = createServiceClient()
-    const { data } = courseId
-      ? await svc.rpc('search_documents', {
-          query_embedding: embedding,
-          match_course_id: courseId,
-          match_user_id: userId,
-          match_threshold: 0.45,
-          match_count: 6,
-        })
-      : await svc
+
+    let data: Array<{ content: string; page_number?: number; document_id?: string; similarity?: number; course_id?: string }> | null = null
+
+    if (courseId) {
+      // ── Course-scoped search: ONLY return chunks from this course ──
+      const res = await svc.rpc('search_documents', {
+        query_embedding: embedding,
+        match_course_id: courseId,
+        match_user_id: userId,
+        match_threshold: 0.35,
+        match_count: 12,
+      })
+
+      if (res.error || !res.data?.length) {
+        // RPC failed or returned nothing — fall back to direct query WITH course_id filter
+        const { data: fallbackChunks } = await svc
           .from('document_chunks')
-          .select('content, page_number')
+          .select('content, page_number, document_id, course_id')
+          .eq('course_id', courseId)
           .eq('user_id', userId)
-          .limit(4)
+          .order('created_at', { ascending: false })
+          .limit(12)
+        data = fallbackChunks
+      } else {
+        data = res.data
+      }
+
+      // Safety net: strip any chunks that don't belong to the requested course
+      if (data?.length) {
+        data = data.filter(r => !r.course_id || r.course_id === courseId)
+      }
+    } else {
+      // ── No course selected: search across ALL user documents ──
+      const res = await svc.rpc('search_all_documents', {
+        query_embedding: embedding,
+        match_user_id: userId,
+        match_threshold: 0.35,
+        match_count: 10,
+      })
+      if (res.data?.length) {
+        data = res.data
+      } else {
+        // Fallback: grab most recent chunks if RPC doesn't exist yet
+        const { data: fallbackChunks } = await svc
+          .from('document_chunks')
+          .select('content, page_number, document_id')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(10)
+        data = fallbackChunks
+      }
+    }
 
     if (!data?.length) return ''
-    return data.map((r: { content: string; page_number?: number }, i: number) =>
-      `[Source ${i + 1}${r.page_number ? ` · p.${r.page_number}` : ''}]\n${r.content}`
-    ).join('\n\n')
+
+    // Filter out chunks with minimal content — prevents near-empty docs from polluting answers
+    data = data.filter(r => r.content && r.content.trim().length > 50)
+    if (!data.length) return ''
+
+    // Get document names for citation
+    const docIds = Array.from(new Set(data.map(r => r.document_id).filter(Boolean)))
+    let docNames: Record<string, string> = {}
+    if (docIds.length > 0) {
+      const { data: docs } = await svc
+        .from('documents')
+        .select('id, name')
+        .in('id', docIds)
+      if (docs) {
+        docNames = Object.fromEntries(docs.map(d => [d.id, d.name]))
+      }
+    }
+
+    return data.map((r, i) => {
+      const docName = r.document_id ? docNames[r.document_id] : undefined
+      const citation = [docName, r.page_number ? `p.${r.page_number}` : ''].filter(Boolean).join(' · ')
+      return `[Source ${i + 1}${citation ? ` — ${citation}` : ''}]\n${r.content}`
+    }).join('\n\n')
   } catch { return '' }
 }
 
@@ -65,8 +125,23 @@ export async function POST(req: Request) {
 
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+  if (!rateLimit(user.id, 'chat', RATE_LIMITS.chat)) {
+    return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 })
+  }
+
   const { messages, courseId, lang } = body
   if (!Array.isArray(messages)) return NextResponse.json({ error: 'Invalid messages' }, { status: 400 })
+
+  // Reject empty last user message (prevents billing for no-op requests)
+  const lastUserMsg = messages.filter((m: { role: string; content: string }) => m.role === 'user').at(-1)
+  if (!lastUserMsg?.content || String(lastUserMsg.content).trim().length === 0) {
+    return NextResponse.json({ error: 'Message cannot be empty' }, { status: 400 })
+  }
+
+  // Cap message length to prevent abuse (50,000 chars ~= ~37,000 tokens)
+  if (String(lastUserMsg.content).length > 50000) {
+    return NextResponse.json({ error: 'Message too long (max 50,000 characters)' }, { status: 400 })
+  }
 
   const cost = CREDIT_COSTS.chat
 
@@ -85,8 +160,8 @@ export async function POST(req: Request) {
   const [profileRes, courseContextResult, docContext] = await Promise.all([
     supabase.from('student_profiles').select('full_name, major, university, plan').eq('user_id', user.id).single(),
     courseContextPromise,
-    // Only search docs if the query looks academic (not just a greeting)
-    userQuery.length > 10 ? searchDocs(userQuery, courseId || null, user.id) : Promise.resolve(''),
+    // Search docs unless it's just a greeting — lower threshold to catch short queries
+    userQuery.length > 5 ? searchDocs(userQuery, courseId || null, user.id) : Promise.resolve(''),
   ])
 
   const plan = profileRes.data?.plan || 'free'
@@ -123,17 +198,19 @@ export async function POST(req: Request) {
   }
 
   const docSection = docContext
-    ? `\n\n## Relevant Course Material (from uploaded documents)\n${docContext}\n\nUse the above material to answer accurately. Cite sources when relevant.`
+    ? `\n\n## Relevant Course Material (from uploaded documents)\n${docContext}\n\n**IMPORTANT GROUNDING RULES:**\n- Base your answer on the above course material whenever it's relevant to the question.\n- Cite sources using [Source N] when referencing specific material.\n- If the material doesn't cover the topic, say so explicitly and supplement with your knowledge — clearly marking which parts come from the material vs. general knowledge.\n- Never fabricate information and claim it's from the student's materials.`
     : ''
 
   const systemPrompt = `You are Syllo, an expert AI academic tutor for ${name}${major ? ` studying ${major}` : ''}${university ? ` at ${university}` : ''}.${courseSection}${docSection}
 
-## Your capabilities
-- Answer any academic question with depth, clarity, and examples
-- Solve math, science, coding, law, business, and humanities problems
-- Explain complex concepts using simple analogies
+## Your role — TUTOR, not summarizer
+- You are a **tutor**, not a copy-paste machine. NEVER just list definitions from materials.
+- When given course material or a document, **teach** it: explain WHY concepts matter, give real-world examples, draw connections between ideas, and test understanding.
+- If a student says "help me with this" or sends a document without a specific question, ask "What do you need help with? Understanding the concepts? Preparing for an exam? Working through practice problems?" — don't just dump the content back at them.
+- Explain complex concepts using analogies and real-world scenarios the student can relate to
+- Solve math, science, coding, law, business, and humanities problems step-by-step
 - Help with essays, research, assignments, and exam prep
-- When uploaded materials are provided, prioritize them in your answers
+- When uploaded materials are provided, use them as the basis for your teaching — but add depth, examples, and explanations beyond what's in the material
 
 ## Formatting rules (CRITICAL — follow strictly)
 - Use ## for main sections and ### for subsections
@@ -147,6 +224,7 @@ export async function POST(req: Request) {
 - Do not use excessive emojis — limit to section headers only if needed
 
 ## Math formatting (CRITICAL)
+- For CURRENCY, NEVER use the $ symbol — write "USD 45" or "45 dollars" or just "45" instead. The $ character is reserved for LaTeX math and will break currency display.
 - Use $...$ for inline math: "The solution is $x = 5$"
 - Use $$...$$ on its own line for display equations:
 
@@ -168,7 +246,8 @@ $$E = mc^2$$
 - **Essays / writing:** Give structure, thesis suggestions, and examples
 - Always be encouraging — students come to you when they're stuck
 - Never refuse an academic question
-- End detailed answers with a single key takeaway line${lang === 'ar' ? '\n- IMPORTANT: Always respond in Arabic (العربية). All explanations, headings, and content must be in Arabic.' : lang === 'en' ? '\n- IMPORTANT: Always respond in English regardless of the language the student uses.' : ''}`
+- End detailed answers with a single key takeaway line
+- If a message contains internal processing labels like "[The student uploaded an image. Extracted content:...]", NEVER reference or repeat these labels. Treat the extracted content as if the student typed or showed it to you directly.${lang === 'ar' ? '\n- IMPORTANT: Always respond in Arabic (العربية). All explanations, headings, and content must be in Arabic.' : lang === 'en' ? '\n- IMPORTANT: Always respond in English regardless of the language the student uses.' : ''}`
 
   const safeMessages = messages
     .slice(-16)

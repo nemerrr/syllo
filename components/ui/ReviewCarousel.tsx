@@ -137,6 +137,7 @@ export default function ReviewCarousel({ testimonials }: { testimonials: Testimo
       {/* Arrows — desktop */}
       <button
         onClick={prev}
+        aria-label="Previous review"
         className="hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1 w-9 h-9 rounded-full items-center justify-center border transition-all hover:scale-110 z-10"
         style={{ background: 'var(--bg-card)', borderColor: 'var(--border)', color: 'var(--fg-dim)' }}
       >
@@ -144,6 +145,7 @@ export default function ReviewCarousel({ testimonials }: { testimonials: Testimo
       </button>
       <button
         onClick={next}
+        aria-label="Next review"
         className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-1 w-9 h-9 rounded-full items-center justify-center border transition-all hover:scale-110 z-10"
         style={{ background: 'var(--bg-card)', borderColor: 'var(--border)', color: 'var(--fg-dim)' }}
       >

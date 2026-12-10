@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { createClient } from '@/lib/supabase/client'
-import { daysUntil } from '@/lib/utils'
-import { CalendarDays, Plus, BookOpen } from 'lucide-react'
+import { daysUntil, parseLocalDate } from '@/lib/utils'
+import { CalendarDays, Plus, BookOpen, Download } from 'lucide-react'
 import Link from 'next/link'
 
 interface CalendarEvent {
@@ -30,8 +30,8 @@ export default function CalendarPage() {
         if (!user) { window.location.href = '/login'; return }
 
         const [assignRes, examRes, sessionsRes] = await Promise.all([
-          supabase.from('assignments').select('id, title, due_date, importance, courses(name, color)').eq('user_id', user.id).neq('status', 'submitted'),
-          supabase.from('exams').select('id, title, exam_date, courses(name, color)').eq('user_id', user.id).eq('status', 'upcoming'),
+          supabase.from('assignments').select('id, title, due_date, importance, courses(name, color)').eq('user_id', user.id).neq('status', 'submitted').gte('due_date', new Date().toISOString().split('T')[0]),
+          supabase.from('exams').select('id, title, exam_date, courses(name, color)').eq('user_id', user.id).eq('status', 'upcoming').gte('exam_date', new Date().toISOString().split('T')[0]),
           supabase.from('study_sessions').select('id, title, scheduled_start, courses(name, color)').eq('user_id', user.id).gte('scheduled_start', new Date().toISOString()),
         ])
 
@@ -64,7 +64,7 @@ export default function CalendarPage() {
             course: getCourse(s.courses)?.name || 'Unknown',
             color: getCourse(s.courses)?.color || '#6366f1',
           })),
-        ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+        ].sort((a, b) => parseLocalDate(a.date).getTime() - parseLocalDate(b.date).getTime())
 
         setEvents(allEvents)
       } catch {
@@ -80,7 +80,7 @@ export default function CalendarPage() {
   const groupByDate = (evts: CalendarEvent[]) => {
     const groups: Record<string, CalendarEvent[]> = {}
     evts.forEach(e => {
-      const date = new Date(e.date).toDateString()
+      const date = parseLocalDate(e.date).toDateString()
       if (!groups[date]) groups[date] = []
       groups[date].push(e)
     })
@@ -92,9 +92,22 @@ export default function CalendarPage() {
 
   return (
     <div className="p-4 sm:p-6 max-w-4xl mx-auto">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-zinc-100">Calendar</h1>
-        <p className="text-zinc-500 text-sm mt-1">All your upcoming events in one place</p>
+      <div className="mb-8 flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-zinc-100">Calendar</h1>
+          <p className="text-zinc-500 text-sm mt-1">All your upcoming events in one place</p>
+        </div>
+        {events.length > 0 && (
+          <a
+            href="/api/calendar/export"
+            download="syllo-calendar.ics"
+            className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-xl border transition-colors"
+            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border)', color: 'var(--fg-secondary)' }}
+          >
+            <Download size={15} />
+            <span className="hidden sm:inline">Export</span>
+          </a>
+        )}
       </div>
 
       {loading ? (
