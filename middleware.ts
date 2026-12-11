@@ -8,7 +8,7 @@ export async function middleware(request: NextRequest) {
     pathname === '/' ||
     isAuthPage ||
     pathname.startsWith('/reset-password') ||
-    pathname.startsWith('/onboarding') || // Note: onboarding APIs require auth via their own checks
+    // /onboarding removed from public — requires auth like other app pages
     pathname.startsWith('/privacy') ||
     pathname.startsWith('/terms') ||
     pathname.startsWith('/api/stripe/webhook') ||

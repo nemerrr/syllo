@@ -91,7 +91,7 @@ export default function DocumentList({ documents, onDelete }: DocumentListProps)
             <Badge variant={doc.status === 'ready' ? 'success' : doc.status === 'error' ? 'danger' : 'info'}>
               {doc.status}
             </Badge>
-            <Button variant="ghost" size="sm" onClick={() => setConfirmDoc(doc)} className="text-zinc-600 hover:text-red-400">
+            <Button variant="ghost" size="sm" onClick={() => setConfirmDoc(doc)} className="text-zinc-600 hover:text-red-400" aria-label={`Delete ${doc.name}`}>
               <Trash2 size={14} />
             </Button>
           </div>

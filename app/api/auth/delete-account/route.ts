@@ -19,10 +19,21 @@ export async function POST() {
     const { error } = await serviceClient.auth.admin.deleteUser(user.id)
     if (error) throw error
 
-    // Deactivate courses (soft-delete for any data that survived cascade)
-    await serviceClient.from('courses').update({ is_active: false }).eq('user_id', user.id)
-
-    // Clean up profile if cascade didn't handle it
+    // Hard-delete all user data that may have survived cascade
+    await Promise.all([
+      serviceClient.from('ai_messages').delete().eq('user_id', user.id),
+      serviceClient.from('quiz_attempts').delete().eq('user_id', user.id),
+      serviceClient.from('topic_progress').delete().eq('user_id', user.id),
+      serviceClient.from('study_sessions').delete().eq('user_id', user.id),
+      serviceClient.from('document_chunks').delete().eq('user_id', user.id),
+    ])
+    await serviceClient.from('documents').delete().eq('user_id', user.id)
+    await Promise.all([
+      serviceClient.from('assignments').delete().eq('user_id', user.id),
+      serviceClient.from('exams').delete().eq('user_id', user.id),
+    ])
+    await serviceClient.from('ai_conversations').delete().eq('user_id', user.id)
+    await serviceClient.from('courses').delete().eq('user_id', user.id)
     await serviceClient.from('student_profiles').delete().eq('user_id', user.id)
 
     return NextResponse.json({ ok: true })

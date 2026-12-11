@@ -268,14 +268,33 @@ function SettingsContent() {
     try {
       const supabase = supabaseRef.current
       const uid = userIdRef.current
-      const [profileRes, coursesRes, assignmentsRes, examsRes, sessionsRes, documentsRes] = await Promise.all([
+      const [profileRes, coursesRes, assignmentsRes, examsRes, sessionsRes, documentsRes, conversationsRes, quizAttemptsRes] = await Promise.all([
         supabase.from('student_profiles').select('*').eq('user_id', uid).single(),
-        supabase.from('courses').select('*').eq('user_id', uid),
+        supabase.from('courses').select('*').eq('user_id', uid).eq('is_active', true),
         supabase.from('assignments').select('*').eq('user_id', uid),
         supabase.from('exams').select('*').eq('user_id', uid),
         supabase.from('study_sessions').select('*').eq('user_id', uid),
         supabase.from('documents').select('id, name, file_type, file_size, status, page_count, summary, created_at').eq('user_id', uid),
+        supabase.from('ai_conversations').select('id, title, course_id, created_at').eq('user_id', uid).order('created_at', { ascending: false }),
+        supabase.from('quiz_attempts').select('*').eq('user_id', uid).order('completed_at', { ascending: false }),
       ])
+      // Fetch AI messages for each conversation
+      const convIds = (conversationsRes.data || []).map((c: { id: string }) => c.id)
+      const aiMessages: Record<string, unknown[]> = {}
+      if (convIds.length > 0) {
+        const { data: msgs } = await supabase
+          .from('ai_messages')
+          .select('conversation_id, role, content, created_at')
+          .in('conversation_id', convIds.slice(0, 50))
+          .order('created_at', { ascending: true })
+        if (msgs) {
+          for (const m of msgs) {
+            const cid = (m as { conversation_id: string }).conversation_id
+            if (!aiMessages[cid]) aiMessages[cid] = []
+            aiMessages[cid].push(m)
+          }
+        }
+      }
       const exportData = {
         exported_at: new Date().toISOString(),
         profile: profileRes.data,
@@ -284,6 +303,11 @@ function SettingsContent() {
         exams: examsRes.data || [],
         study_sessions: sessionsRes.data || [],
         documents: documentsRes.data || [],
+        ai_conversations: (conversationsRes.data || []).map((c: { id: string }) => ({
+          ...c,
+          messages: aiMessages[c.id] || [],
+        })),
+        quiz_attempts: quizAttemptsRes.data || [],
       }
       const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' })
       const url = URL.createObjectURL(blob)
