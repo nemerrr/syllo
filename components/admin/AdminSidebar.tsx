@@ -30,7 +30,7 @@ export default function AdminSidebar() {
 
       {/* Overlay */}
       {open && (
-        <div className="fixed inset-0 z-[55] bg-black/60 md:hidden" onClick={() => setOpen(false)} />
+        <div className="fixed inset-0 z-[55] bg-black/60 md:hidden" onClick={() => setOpen(false)} onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }} tabIndex={-1} ref={(el: HTMLDivElement | null) => el?.focus()} />
       )}
 
       {/* Sidebar */}

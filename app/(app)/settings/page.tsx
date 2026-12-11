@@ -289,7 +289,7 @@ function SettingsContent() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `syllo-data-export-${new Date().toISOString().slice(0, 10)}.json`
+      a.download = `syllo-data-export-${new Date().toLocaleDateString('en-CA')}.json`
       a.click()
       URL.revokeObjectURL(url)
       toast.success('Data exported successfully')
@@ -365,8 +365,9 @@ function SettingsContent() {
         >
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
-              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Full Name</label>
+              <label htmlFor="settings-fullname" className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Full Name</label>
               <Input
+                id="settings-fullname"
                 value={profile.full_name}
                 onChange={e => update('full_name', e.target.value)}
                 placeholder="Your full name"
@@ -375,8 +376,9 @@ function SettingsContent() {
               />
             </div>
             <div className="col-span-2">
-              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Email</label>
+              <label htmlFor="settings-email" className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Email</label>
               <Input
+                id="settings-email"
                 value={email}
                 disabled
                 style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-sub)', color: 'var(--fg-faint)' }}
@@ -385,8 +387,9 @@ function SettingsContent() {
               <p className="text-[10px] mt-1" style={{ color: 'var(--fg-faint)' }}>Email is linked to your account and cannot be changed</p>
             </div>
             <div className="col-span-2">
-              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>University</label>
+              <label htmlFor="settings-university" className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>University</label>
               <Input
+                id="settings-university"
                 value={profile.university}
                 onChange={e => update('university', e.target.value)}
                 placeholder="Your university"
@@ -395,8 +398,9 @@ function SettingsContent() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Major</label>
+              <label htmlFor="settings-major" className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Major</label>
               <Input
+                id="settings-major"
                 value={profile.major}
                 onChange={e => update('major', e.target.value)}
                 placeholder="Computer Science"
@@ -405,8 +409,9 @@ function SettingsContent() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Year</label>
+              <label htmlFor="settings-year" className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Year</label>
               <select
+                id="settings-year"
                 value={profile.year}
                 onChange={e => update('year', parseInt(e.target.value))}
                 className="w-full rounded-lg px-3 py-2 text-base lg:text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500/50"
@@ -416,8 +421,9 @@ function SettingsContent() {
               </select>
             </div>
             <div className="col-span-2">
-              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Semester</label>
+              <label htmlFor="settings-semester" className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Semester</label>
               <Input
+                id="settings-semester"
                 value={profile.semester}
                 onChange={e => update('semester', e.target.value)}
                 placeholder="Fall 2026"
@@ -453,8 +459,9 @@ function SettingsContent() {
             ].map(({ label, field, value, min, max, step, unit }) => (
               <div key={field} className="rounded-xl p-3 text-center" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-sub)' }}>
                 <div className="text-xl font-bold" style={{ color: 'var(--fg)' }}>{value}<span className="text-xs ml-0.5" style={{ color: 'var(--fg-faint)' }}>{unit}</span></div>
-                <label className="block text-[10px] mt-1 mb-2" style={{ color: 'var(--fg-faint)' }}>{label}</label>
+                <label htmlFor={`settings-${field}`} className="block text-[10px] mt-1 mb-2" style={{ color: 'var(--fg-faint)' }}>{label}</label>
                 <input
+                  id={`settings-${field}`}
                   type="range"
                   min={min}
                   max={max}
@@ -590,9 +597,10 @@ function SettingsContent() {
         >
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Current Password</label>
+              <label htmlFor="settings-current-pw" className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Current Password</label>
               <div className="relative">
                 <Input
+                  id="settings-current-pw"
                   type={showCurrentPw ? 'text' : 'password'}
                   value={currentPassword}
                   onChange={e => setCurrentPassword(e.target.value)}
@@ -611,9 +619,10 @@ function SettingsContent() {
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>New Password</label>
+              <label htmlFor="settings-new-pw" className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>New Password</label>
               <div className="relative">
                 <Input
+                  id="settings-new-pw"
                   type={showNewPw ? 'text' : 'password'}
                   value={newPassword}
                   onChange={e => setNewPassword(e.target.value)}
@@ -635,9 +644,10 @@ function SettingsContent() {
               )}
             </div>
             <div>
-              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Confirm New Password</label>
+              <label htmlFor="settings-confirm-pw" className="block text-xs font-medium mb-1.5" style={{ color: 'var(--fg-faint)' }}>Confirm New Password</label>
               <div className="relative">
                 <Input
+                  id="settings-confirm-pw"
                   type={showConfirmPw ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={e => setConfirmPassword(e.target.value)}

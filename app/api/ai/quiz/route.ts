@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 })
   }
 
-  let courseId: string, topic: string | undefined, count: number, difficulty: string, type: string
+  let courseId: string, topic: string | undefined, count: number, difficulty: string, type: string, uploadedContent: string | undefined
   try {
     const body = await request.json()
     courseId = body.courseId
@@ -28,6 +28,7 @@ export async function POST(request: NextRequest) {
     count = body.count ?? 10
     difficulty = body.difficulty ?? 'medium'
     type = body.type ?? 'multiple_choice'
+    uploadedContent = body.uploadedContent
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const questions = await generateQuizFromCourse(
-      courseId, user.id, topic || '', count, difficulty, type, course.name
+      courseId, user.id, topic || '', count, difficulty, type, course.name, uploadedContent
     )
 
     if (!questions || questions.length === 0) {

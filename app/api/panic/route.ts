@@ -21,11 +21,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 })
   }
 
-  let situation: string, availableHours: number
+  let situation: string, availableHours: number, localTime: string | undefined
   try {
     const body = await req.json()
     situation = body.situation
     availableHours = body.availableHours
+    localTime = body.localTime
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
@@ -56,11 +57,13 @@ export async function POST(req: Request) {
 
   const studentState = `
 Student: ${profileRes.data?.full_name || 'Student'}
+Current local time: ${localTime || new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}
 Available hours tonight: ${availableHours || 4}
 Total estimated work hours: ${totalWorkHours}
 Courses: ${coursesRes.data?.map((c: { name: string }) => c.name).join(', ')}
 Exams: ${exams.map((e: { courses: unknown; exam_date: string }) => `${(e.courses as { name: string } | null)?.name} in ${daysUntil(e.exam_date)} days`).join(', ') || 'none'}
 Assignments: ${assignments.map((a: { title: string; due_date: string; estimated_hours?: number }) => `${a.title} due in ${daysUntil(a.due_date)} days (${a.estimated_hours}h estimated)`).join(', ') || 'none'}
+IMPORTANT: Schedule must start from the current local time or later. Never schedule anything before ${localTime || 'now'}.
 `
 
   try {

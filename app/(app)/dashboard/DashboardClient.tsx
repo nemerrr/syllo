@@ -130,7 +130,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
         ].map(s => (
           <Link key={s.label} href={s.href} className={`${card} active:scale-95 transition-transform`} style={{ ...cardStyle, textAlign: 'center', padding: '14px 8px', display: 'block' }}>
             <div className="text-2xl font-black leading-none mb-1" style={{ color: s.color }}>{s.value}</div>
-            <div className="text-[10px] font-semibold" style={{ color: 'var(--fg-faint)' }}>{s.label}</div>
+            <div className="text-[11px] font-semibold" style={{ color: 'var(--fg-faint)' }}>{s.label}</div>
           </Link>
         ))}
       </div>
@@ -146,7 +146,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
             </div>
             <div>
               <div className="text-lg font-black leading-none" style={{ color: streak > 0 ? '#fb923c' : 'var(--fg-dim)' }}>{streak}</div>
-              <div className="text-[10px] font-semibold" style={{ color: 'var(--fg-faint)' }}>Activity</div>
+              <div className="text-[11px] font-semibold" style={{ color: 'var(--fg-faint)' }}>Activity</div>
             </div>
           </div>
           {/* Weekly goal */}
@@ -154,7 +154,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
             <div className="flex items-center justify-between mb-1.5">
               <div className="flex items-center gap-1.5">
                 <TrendingUp size={12} style={{ color: weeklyPct >= 100 ? '#34d399' : '#818cf8' }} />
-                <span className="text-[10px] font-bold" style={{ color: 'var(--fg-faint)' }}>Weekly Goal</span>
+                <span className="text-[11px] font-bold" style={{ color: 'var(--fg-faint)' }}>Weekly Goal</span>
               </div>
               <span className="text-xs font-bold" style={{ color: weeklyPct >= 100 ? '#34d399' : 'var(--fg-dim)' }}>
                 {completedThisWeek}/{weeklyGoal}
@@ -169,7 +169,7 @@ export default function DashboardClient({ user, profile, courses, assignments, e
                 }}
               />
             </div>
-            <div className="text-[10px] mt-1" style={{ color: 'var(--fg-faint)' }}>
+            <div className="text-[11px] mt-1" style={{ color: 'var(--fg-faint)' }}>
               {weeklyPct >= 100 ? 'Goal reached! Great work!' : `${weeklyGoal - completedThisWeek} tasks to go`}
             </div>
           </div>

@@ -97,7 +97,6 @@ export default function ToolsPage() {
   function fixMarkdown(text: string): string {
     return text
       .replace(/([^\n])(#{1,6} )/g, '$1\n\n$2')   // newline before headings
-      .replace(/([^\n])(\*\*[A-Z0-9])/g, '$1\n\n$2') // newline before bold answers
       .replace(/\n{3,}/g, '\n\n')                    // collapse triple newlines
       .trim()
   }
@@ -298,13 +297,10 @@ export default function ToolsPage() {
 
   function nextQuestion() {
     if (quizIndex + 1 >= quizQuestions.length) {
-      // Use functional read to get the latest score (avoids stale state)
-      setQuizScore(currentScore => {
-        const finalTotal = quizQuestions.length
-        saveQuizAttemptFn(currentScore, finalTotal, quizTopicResults)
-        return currentScore
-      })
       setQuizDone(true)
+      // Save outside the state updater to avoid side-effect anti-pattern
+      const finalTotal = quizQuestions.length
+      saveQuizAttemptFn(quizScore, finalTotal, quizTopicResults)
     } else {
       setQuizIndex(i => i + 1)
       setQuizAnswer('')
@@ -516,7 +512,7 @@ IMPORTANT: Format every response with proper markdown — use ## for section hea
       const opts = (q.options || []).map((o, j) => `
         <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;">
           <div style="width:22px;height:22px;border-radius:50%;border:1.5px solid #6366f1;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#6366f1;flex-shrink:0;">${String.fromCharCode(65+j)}</div>
-          <span style="font-size:13px;color:#374151;line-height:1.5;">${o}</span>
+          <span style="font-size:13px;color:#374151;line-height:1.5;">${o.replace(/^[A-Da-d][.):\s]+\s*/, '')}</span>
         </div>`).join('')
       return `
         <div style="margin-bottom:28px;padding:18px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;">
@@ -820,7 +816,7 @@ ${questionsHtml}
       )}
 
       {/* Hidden upload input shared across tools */}
-      <input ref={uploadInputRef} type="file" accept="image/*,.txt,.md,.csv,.pdf" className="hidden" onChange={handleUploadMedia} />
+      <input ref={uploadInputRef} type="file" accept="image/*,.txt,.md,.csv,.pdf" className="hidden" onChange={handleUploadMedia} aria-label="Upload study material" />
 
       {/* ─── REVISION SHEET ─── */}
       {activeTool === 'revision' && (
@@ -850,6 +846,7 @@ ${questionsHtml}
                     value={selectedExam}
                     onChange={e => setSelectedExam(e.target.value)}
                     className="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2.5 text-base lg:text-sm text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    aria-label="Select exam"
                   >
                     <option value="">No specific exam</option>
                     {exams.map(ex => (
@@ -1090,7 +1087,7 @@ ${questionsHtml}
                       <span className="shrink-0 w-6 h-6 rounded-full border border-current flex items-center justify-center text-xs font-bold">
                         {String.fromCharCode(65 + i)}
                       </span>
-                      {opt}
+                      {opt.replace(/^[A-Da-d][.):\s]+\s*/, '')}
                       {quizAnswered && isCorrect && <CheckCircle2 size={16} className="ml-auto text-emerald-400 shrink-0" />}
                       {quizAnswered && isSelected && !isCorrect && <XCircle size={16} className="ml-auto text-red-400 shrink-0" />}
                     </button>
@@ -1242,6 +1239,7 @@ ${questionsHtml}
               accept="image/*,.txt,.md,.csv"
               className="hidden"
               onChange={handleFileAttach}
+              aria-label="Attach file"
             />
             {/* Attachment chip */}
             {(attachmentName || attachmentLoading) && (
@@ -1325,6 +1323,7 @@ ${questionsHtml}
             accept="image/*"
             className="hidden"
             onChange={handlePhotoSelect}
+            aria-label="Scan notes photo"
           />
 
           {!photoPreview && !photoResult && (

@@ -1,7 +1,5 @@
 'use client'
 
-export const dynamic = 'force-dynamic'
-
 import { useState, useEffect } from 'react'
 import { Zap, Clock, Calendar, Loader2, CheckCircle, Circle, BookOpen, AlertTriangle, ChevronRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -48,8 +46,10 @@ export default function PlannerPage() {
   const [generating, setGenerating] = useState(false)
   const [loading, setLoading] = useState(true)
   const [hasCourses, setHasCourses] = useState(true)
+  const [today, setToday] = useState<Date | null>(null)
 
   useEffect(() => {
+    setToday(new Date())
     async function load() {
       try {
         const supabase = createClient()
@@ -88,8 +88,68 @@ export default function PlannerPage() {
         }
         return
       }
-      setPrioritized(data.prioritizedItems || [])
+      // Recalculate daysLeft client-side to avoid UTC timezone mismatch
+      const items = (data.prioritizedItems || []).map((item: PrioritizedItem & { dueDate?: string }) => {
+        if (item.dueDate) {
+          const now = new Date()
+          now.setHours(0, 0, 0, 0)
+          const target = parseLocalDate(item.dueDate)
+          target.setHours(0, 0, 0, 0)
+          item.daysLeft = Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+        }
+        return item
+      })
+      setPrioritized(items)
       setAiPlan(data.aiPlan || null)
+
+      // Save generated sessions to database so they appear in "Today"
+      if (data.aiPlan?.sessions?.length) {
+        try {
+          const supabase = createClient()
+          const { data: { user } } = await supabase.auth.getUser()
+          if (user) {
+            const now = new Date()
+            let startTime = new Date(now)
+            // Start from next full hour
+            startTime.setMinutes(0, 0, 0)
+            startTime.setHours(startTime.getHours() + 1)
+
+            const sessionRows = data.aiPlan.sessions.map((s: { title: string; duration: number; focus: string }) => {
+              const start = new Date(startTime)
+              const end = new Date(start.getTime() + s.duration * 60 * 1000)
+              startTime = new Date(end.getTime() + 15 * 60 * 1000) // 15min break
+              return {
+                user_id: user.id,
+                title: s.title,
+                scheduled_start: start.toISOString(),
+                scheduled_end: end.toISOString(),
+                status: 'scheduled',
+              }
+            })
+
+            // Clear today's existing generated sessions before adding new ones
+            const todayStr = now.toISOString().split('T')[0]
+            await supabase.from('study_sessions').delete()
+              .eq('user_id', user.id)
+              .gte('scheduled_start', todayStr)
+              .lt('scheduled_start', todayStr + 'T23:59:59')
+
+            await supabase.from('study_sessions').insert(sessionRows)
+            // Refresh sessions list
+            const { data: freshSessions } = await supabase
+              .from('study_sessions')
+              .select('*, courses(name, color)')
+              .eq('user_id', user.id)
+              .gte('scheduled_start', todayStr)
+              .order('scheduled_start')
+              .limit(20)
+            setSessions(freshSessions || [])
+          }
+        } catch {
+          // Non-critical — plan is still shown in the AI plan section
+        }
+      }
+
       toast.success('Study plan generated!')
     } catch {
       toast.error('Failed to generate plan. Make sure you have courses and assignments added.')
@@ -110,12 +170,11 @@ export default function PlannerPage() {
     }
   }
 
-  const today = new Date()
-  const todaySessions = sessions.filter(s => new Date(s.scheduled_start).toDateString() === today.toDateString())
-  const upcoming = sessions.filter(s => {
+  const todaySessions = today ? sessions.filter(s => new Date(s.scheduled_start).toDateString() === today.toDateString()) : []
+  const upcoming = today ? sessions.filter(s => {
     const d = new Date(s.scheduled_start)
     return d > today && d.toDateString() !== today.toDateString()
-  })
+  }) : []
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto">
@@ -214,7 +273,7 @@ export default function PlannerPage() {
               <div className="flex items-center gap-2">
                 <Calendar size={15} className="text-indigo-400" />
                 <span className="text-sm font-semibold" style={{ color: 'var(--fg)' }}>
-                  Today — {today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+                  Today — {today?.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) ?? ''}
                 </span>
               </div>
               {todaySessions.length > 0 && (
@@ -231,7 +290,7 @@ export default function PlannerPage() {
                   <Clock size={28} className="mx-auto mb-2" style={{ color: 'var(--fg-faint)' }} />
                   <p className="text-sm" style={{ color: 'var(--fg-faint)' }}>No study sessions scheduled for today.</p>
                   {hasCourses && (
-                    <button onClick={generatePlan} disabled={generating} className="mt-3 text-sm text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
+                    <button onClick={generatePlan} disabled={generating} className="mt-3 text-sm text-indigo-400 hover:text-indigo-300 font-medium transition-colors px-3 py-2 -mx-3">
                       Generate a plan →
                     </button>
                   )}

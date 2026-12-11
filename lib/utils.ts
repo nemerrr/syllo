@@ -29,6 +29,17 @@ export function formatDate(date: string | Date) {
   })
 }
 
+/**
+ * Format a UTC timestamp (like created_at from Supabase) in the user's local timezone.
+ * Unlike formatDate/parseLocalDate which are for pure date strings (YYYY-MM-DD),
+ * this correctly converts UTC timestamps to the user's local date.
+ */
+export function formatTimestamp(timestamp: string | Date) {
+  return new Date(timestamp).toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric'
+  })
+}
+
 export function daysUntil(date: string | Date) {
   const now = new Date()
   now.setHours(0, 0, 0, 0)
@@ -51,17 +62,27 @@ export function daysUntil(date: string | Date) {
  * and then split the result to handle bare LaTeX commands.
  */
 export function preprocessLatex(text: string): string {
-  // Step 1: Escape currency dollar signs BEFORE delimiter splitting.
-  // We protect $$...$$, \[...\], \(...\), ```...```, `...` from currency escaping,
-  // but crucially NOT $...$ — that's the whole point: we need to escape currency $
-  // so that $45...$30 is never parsed as inline math.
+  // Step 0: Convert all standalone --- to *** (prevents setext heading parsing)
+  // --- can become <h2> if preceded by text without a blank line; *** is always <hr>
+  text = text.replace(/([^\n])\n[ \t]*---[ \t]*(\n|$)/g, '$1\n\n***\n')
+  text = text.replace(/^[ \t]*---[ \t]*$/gm, '***')
+
+  // Step 0b: Protect Python exponentiation ** from being parsed as bold
+  // e.g. b**2 → b\*\*2 (outside of code blocks and math)
+  text = protectExponentiation(text)
+
+  // Step 1: Convert \(...\) → $...$ and \[...\] → $$...$$ (remark-math v6 doesn't support them)
+  text = text.replace(/\\\(([\s\S]*?)\\\)/g, (_, inner) => `$${inner}$`)
+  text = text.replace(/\\\[([\s\S]*?)\\\]/g, (_, inner) => `\n$$${inner}$$\n`)
+
+  // Step 2: Escape currency dollar signs BEFORE delimiter splitting.
   const currencyEscaped = escapeCurrencyOutsideProtected(text)
 
-  // Step 2: Now split by math delimiters and fix bare LaTeX in the gaps
+  // Step 3: Now split by math delimiters and fix bare LaTeX in the gaps
   const parts: string[] = []
   // Match regions that must stay untouched:
-  //   $$...$$  |  $...$  |  \[...\]  |  \(...\)  |  ```...```  |  `...`
-  const delimRegex = /(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|```[\s\S]*?```|`[^`]+?`)/g
+  //   $$...$$  |  $...$  |  ```...```  |  `...`
+  const delimRegex = /(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$|```[\s\S]*?```|`[^`]+?`)/g
   let lastIndex = 0
   let match
   while ((match = delimRegex.exec(currencyEscaped)) !== null) {
@@ -73,6 +94,40 @@ export function preprocessLatex(text: string): string {
   }
   if (lastIndex < currencyEscaped.length) {
     parts.push(fixBareLatex(currencyEscaped.slice(lastIndex)))
+  }
+  let result = parts.join('')
+
+  // Step 4: Promote complex inline math to display mode
+  // If $...$ contains \frac, \int, \sum, \begin, etc., it should be display math
+  result = result.replace(/(?<!\$)\$([^$\n]+?)\$(?!\$)/g, (match, inner) => {
+    if (/\\(frac|int|iint|iiint|oint|sum|prod|begin|lim\b)/.test(inner)) {
+      return `\n\n$$${inner}$$\n\n`
+    }
+    return match
+  })
+
+  return result
+}
+
+/**
+ * Protect ** used as Python exponentiation (e.g. b**2, x**3) from markdown bold parsing.
+ * Only escapes ** that is between a word char and a digit (exponentiation pattern),
+ * and only outside of code blocks.
+ */
+function protectExponentiation(text: string): string {
+  const parts: string[] = []
+  const codeRegex = /(```[\s\S]*?```|`[^`]+?`)/g
+  let lastIndex = 0
+  let match
+  while ((match = codeRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index).replace(/(\w)\*\*(\d)/g, '$1\\*\\*$2'))
+    }
+    parts.push(match[0])
+    lastIndex = match.index + match[0].length
+  }
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex).replace(/(\w)\*\*(\d)/g, '$1\\*\\*$2'))
   }
   return parts.join('')
 }
@@ -86,8 +141,9 @@ export function preprocessLatex(text: string): string {
  */
 function escapeCurrencyOutsideProtected(text: string): string {
   const parts: string[] = []
-  // Protect display math, bracket math, and code blocks — but NOT $...$
-  const protectedRegex = /(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|```[\s\S]*?```|`[^`]+?`)/g
+  // Protect display math and code blocks — but NOT $...$
+  // Note: \(...\) and \[...\] already converted to $...$ / $$...$$ in earlier step
+  const protectedRegex = /(\$\$[\s\S]*?\$\$|```[\s\S]*?```|`[^`]+?`)/g
   let lastIndex = 0
   let match
   while ((match = protectedRegex.exec(text)) !== null) {

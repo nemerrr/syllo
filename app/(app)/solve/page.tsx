@@ -556,12 +556,19 @@ export default function SolvePage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-6"
+            onClick={() => setShowUpgrade(false)}
+            onKeyDown={e => { if (e.key === 'Escape') setShowUpgrade(false) }}
+            tabIndex={-1}
+            ref={(el: HTMLDivElement | null) => el?.focus()}
+            role="dialog"
+            aria-modal="true"
           >
             <motion.div
               initial={{ scale: 0.9, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.9, y: 20 }}
               className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#13132b] p-6 text-center"
+              onClick={e => e.stopPropagation()}
             >
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center mx-auto mb-4">
                 <Crown size={24} className="text-white" />
@@ -986,8 +993,8 @@ export default function SolvePage() {
       {/* ── Input bar ── */}
       <div className="shrink-0 border-t px-4 sm:px-6 py-3" style={{ borderColor: 'var(--border)', background: 'var(--bg)', paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
         <form onSubmit={handleSubmit} className="max-w-3xl mx-auto">
-          <input ref={photoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhoto} />
-          <input ref={fileRef} type="file" accept="image/*,.pdf,.doc,.docx,.txt" className="hidden" onChange={handlePhoto} />
+          <input ref={photoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhoto} aria-label="Take photo" />
+          <input ref={fileRef} type="file" accept="image/*,.pdf,.doc,.docx,.txt" className="hidden" onChange={handlePhoto} aria-label="Upload file" />
 
           <div className="flex gap-2 items-center">
             {/* Camera button */}

@@ -424,8 +424,8 @@ export default function AdminUsersPage() {
 
       {/* Email Modal */}
       {showEmail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setShowEmail(false)} onKeyDown={e => { if (e.key === 'Escape') setShowEmail(false) }} tabIndex={-1} ref={(el: HTMLDivElement | null) => el?.focus()} role="dialog" aria-modal="true">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-lg shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between p-5 border-b border-zinc-800">
               <div>
                 <h2 className="text-lg font-bold text-zinc-100">Send Email</h2>

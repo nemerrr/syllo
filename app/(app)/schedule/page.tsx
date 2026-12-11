@@ -472,11 +472,24 @@ export default function SchedulePage() {
 
       {/* Add class modal */}
       {showForm && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onKeyDown={e => { if (e.key === 'Escape') setShowForm(false) }}>
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 w-full max-w-md shadow-2xl">
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={() => setShowForm(false)}
+          onKeyDown={e => { if (e.key === 'Escape') setShowForm(false) }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add Class to Schedule"
+          tabIndex={-1}
+          ref={el => el?.focus()}
+        >
+          <div
+            className="rounded-2xl p-6 w-full max-w-md shadow-2xl"
+            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+            onClick={e => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-black text-zinc-900 dark:text-zinc-100">Add Class to Schedule</h2>
-              <button onClick={() => setShowForm(false)} className="text-zinc-400 hover:text-zinc-200 transition-colors">
+              <h2 className="text-lg font-black" style={{ color: 'var(--fg)' }}>Add Class to Schedule</h2>
+              <button onClick={() => setShowForm(false)} aria-label="Close" className="transition-colors p-1 rounded-lg hover:bg-white/10" style={{ color: 'var(--fg-dim)' }}>
                 <X size={20} />
               </button>
             </div>
@@ -484,11 +497,13 @@ export default function SchedulePage() {
             <div className="space-y-4">
               {/* Course picker */}
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-400 uppercase tracking-wide mb-1.5">Course</label>
+                <label htmlFor="add-class-course" className="block text-xs font-semibold uppercase tracking-wide mb-1.5" style={{ color: 'var(--fg-dim)' }}>Course</label>
                 <select
+                  id="add-class-course"
                   value={form.course_id}
                   onChange={e => setForm(f => ({ ...f, course_id: e.target.value }))}
-                  className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-4 py-2.5 text-base lg:text-sm text-zinc-900 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full rounded-xl px-4 py-2.5 text-base lg:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  style={{ background: 'var(--bg-input)', border: '1px solid var(--border)', color: 'var(--fg)' }}
                 >
                   {courses.map(c => (
                     <option key={c.id} value={c.id}>{c.icon} {c.code ? `${c.code} — ` : ''}{c.name}</option>
@@ -498,7 +513,7 @@ export default function SchedulePage() {
 
               {/* Day picker */}
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-400 uppercase tracking-wide mb-1.5">Days</label>
+                <span className="block text-xs font-semibold uppercase tracking-wide mb-1.5" style={{ color: 'var(--fg-dim)' }}>Days</span>
                 <div className="flex gap-1.5 flex-wrap">
                   {DAYS.map(day => (
                     <button
@@ -508,8 +523,9 @@ export default function SchedulePage() {
                       className={`px-3 py-2.5 rounded-lg text-xs font-bold transition-all ${
                         form.days.includes(day.key)
                           ? 'bg-indigo-500 text-white'
-                          : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                          : ''
                       }`}
+                      style={form.days.includes(day.key) ? {} : { background: 'var(--bg-input)', border: '1px solid var(--border)', color: 'var(--fg-med)' }}
                     >
                       {day.short}
                     </button>
@@ -520,21 +536,25 @@ export default function SchedulePage() {
               {/* Time */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-400 uppercase tracking-wide mb-1.5">Start Time</label>
+                  <label htmlFor="add-class-start" className="block text-xs font-semibold uppercase tracking-wide mb-1.5" style={{ color: 'var(--fg-dim)' }}>Start Time</label>
                   <input
+                    id="add-class-start"
                     type="time"
                     value={form.start_time}
                     onChange={e => setForm(f => ({ ...f, start_time: e.target.value }))}
-                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-base lg:text-sm text-zinc-900 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full rounded-xl px-3 py-2.5 text-base lg:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    style={{ background: 'var(--bg-input)', border: '1px solid var(--border)', color: 'var(--fg)' }}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-400 uppercase tracking-wide mb-1.5">End Time</label>
+                  <label htmlFor="add-class-end" className="block text-xs font-semibold uppercase tracking-wide mb-1.5" style={{ color: 'var(--fg-dim)' }}>End Time</label>
                   <input
+                    id="add-class-end"
                     type="time"
                     value={form.end_time}
                     onChange={e => setForm(f => ({ ...f, end_time: e.target.value }))}
-                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-base lg:text-sm text-zinc-900 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full rounded-xl px-3 py-2.5 text-base lg:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    style={{ background: 'var(--bg-input)', border: '1px solid var(--border)', color: 'var(--fg)' }}
                   />
                 </div>
               </div>
@@ -542,21 +562,25 @@ export default function SchedulePage() {
               {/* Room & Section */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-400 uppercase tracking-wide mb-1.5">Room</label>
+                  <label htmlFor="add-class-room" className="block text-xs font-semibold uppercase tracking-wide mb-1.5" style={{ color: 'var(--fg-dim)' }}>Room</label>
                   <input
+                    id="add-class-room"
                     value={form.room}
                     onChange={e => setForm(f => ({ ...f, room: e.target.value }))}
                     placeholder="e.g. 208-C"
-                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-base lg:text-sm text-zinc-900 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full rounded-xl px-3 py-2.5 text-base lg:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    style={{ background: 'var(--bg-input)', border: '1px solid var(--border)', color: 'var(--fg)' }}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-400 uppercase tracking-wide mb-1.5">Section</label>
+                  <label htmlFor="add-class-section" className="block text-xs font-semibold uppercase tracking-wide mb-1.5" style={{ color: 'var(--fg-dim)' }}>Section</label>
                   <input
+                    id="add-class-section"
                     value={form.section}
                     onChange={e => setForm(f => ({ ...f, section: e.target.value }))}
                     placeholder="e.g. Sec A"
-                    className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-xl px-3 py-2.5 text-base lg:text-sm text-zinc-900 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full rounded-xl px-3 py-2.5 text-base lg:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    style={{ background: 'var(--bg-input)', border: '1px solid var(--border)', color: 'var(--fg)' }}
                   />
                 </div>
               </div>

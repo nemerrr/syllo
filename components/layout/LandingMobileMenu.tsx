@@ -29,7 +29,7 @@ export default function LandingMobileMenu() {
 
       {open && (
         <>
-          <div className="fixed inset-0 z-40 bg-black/50" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 z-40 bg-black/50" onClick={() => setOpen(false)} onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }} tabIndex={-1} ref={(el: HTMLDivElement | null) => el?.focus()} />
           <div
             className="absolute top-full right-0 mt-2 w-56 rounded-2xl border p-2 z-50 shadow-2xl"
             style={{ background: 'var(--bg-card)', borderColor: 'var(--border)' }}

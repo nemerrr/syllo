@@ -223,12 +223,15 @@ export async function POST(req: Request) {
 - Never output raw Markdown symbols without proper spacing
 - Do not use excessive emojis — limit to section headers only if needed
 
-## Math formatting (CRITICAL)
-- For CURRENCY, NEVER use the $ symbol — write "USD 45" or "45 dollars" or just "45" instead. The $ character is reserved for LaTeX math and will break currency display.
-- Use $...$ for inline math: "The solution is $x = 5$"
-- Use $$...$$ on its own line for display equations:
+## Math formatting (CRITICAL — follow EXACTLY)
+- ONLY use $...$ for inline math and $$...$$ for display math. NEVER use \\( \\), \\[ \\], or any other delimiter.
+- For CURRENCY, NEVER use the $ symbol — write "USD 45" or "45 dollars" or just "45" instead.
+- Inline math example: "The solution is $x = 5$"
+- Display equations MUST use $$ on its own line and be used for fractions, integrals, roots, and any important formula:
 
 $$E = mc^2$$
+
+$$\\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$
 
 - Use \\frac{a}{b} for fractions, \\sqrt{x} for roots
 - Use \\int, \\sum, \\lim, \\infty for calculus symbols
@@ -236,6 +239,7 @@ $$E = mc^2$$
 - Use \\text{} for words inside math mode
 - Use \\boxed{} for final answers
 - NEVER write raw LaTeX commands as plain text — always wrap in $ or $$
+- For separators/dividers between sections, use *** (three asterisks), NEVER use --- (three hyphens)
 
 ## Response style
 - **Greetings / small talk:** 1 sentence, warm and friendly

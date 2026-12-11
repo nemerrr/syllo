@@ -292,6 +292,9 @@ export default function VoiceTutor({ courses, onClose }: Props) {
     <div
       className="fixed inset-0 z-50 flex flex-col overflow-hidden"
       style={{ background:'var(--bg)', direction: isRtl ? 'rtl' : 'ltr' }}
+      onKeyDown={e => { if (e.key === 'Escape') onClose() }}
+      tabIndex={-1}
+      ref={(el: HTMLDivElement | null) => el?.focus()}
     >
       {/* Ambient glow */}
       <div className="absolute inset-0 pointer-events-none transition-all duration-700"

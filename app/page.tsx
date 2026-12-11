@@ -52,9 +52,9 @@ export default function LandingPage() {
             <SylloMark size={24} />
             <span className="font-black text-sm tracking-tight" style={{ color: 'var(--fg)' }}>Syllo</span>
           </Link>
-          <nav className="hidden sm:flex items-center gap-6 text-sm" style={{ color: 'var(--fg-dim)' }}>
-            <a href="#how-it-works" className="hover:opacity-100 transition-colors">How it works</a>
-            <a href="#pricing" className="hover:opacity-100 transition-colors">Pricing</a>
+          <nav className="hidden sm:flex items-center gap-4 text-sm" style={{ color: 'var(--fg-dim)' }}>
+            <a href="#how-it-works" className="hover:opacity-100 transition-colors px-2 py-2">How it works</a>
+            <a href="#pricing" className="hover:opacity-100 transition-colors px-2 py-2">Pricing</a>
           </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -141,6 +141,20 @@ export default function LandingPage() {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── TRUST BAR ── */}
+      <section className="py-10 px-5" style={{ borderTop: '1px solid var(--border-sub)' }}>
+        <div className="max-w-4xl mx-auto text-center">
+          <p className="text-xs font-semibold uppercase tracking-widest mb-6" style={{ color: 'var(--fg-faint)' }}>
+            Trusted by students at
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
+            {['Lebanese International University', 'Lebanese University', 'American University of Beirut', 'Beirut Arab University', 'Notre Dame University'].map(uni => (
+              <span key={uni} className="text-sm font-semibold opacity-50" style={{ color: 'var(--fg-dim)' }}>{uni}</span>
+            ))}
           </div>
         </div>
       </section>
@@ -288,9 +302,9 @@ export default function LandingPage() {
               <div className="absolute top-0 left-0 w-40 h-40 bg-indigo-500/5 rounded-full -translate-y-1/2 -translate-x-1/2 blur-2xl pointer-events-none" />
               <div className="mb-5 relative">
                 <div className="text-xs font-bold text-indigo-400/70 uppercase tracking-widest mb-1">Syllo Pro</div>
-                <div className="flex items-baseline gap-2">
+                <div className="flex items-baseline gap-0.5">
                   <span className="text-4xl font-black" style={{ color: 'var(--fg)' }}>$20</span>
-                  <span className="text-sm" style={{ color: 'var(--fg-faint)' }}>/ month</span>
+                  <span className="text-sm" style={{ color: 'var(--fg-faint)' }}>/month</span>
                 </div>
                 <div className="text-xs mt-1" style={{ color: 'var(--fg-faint)' }}>Introductory price · Cancel anytime</div>
               </div>

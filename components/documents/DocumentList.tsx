@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { FileText, Trash2, CheckCircle, Loader2, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { formatDate } from '@/lib/utils'
+import { formatTimestamp } from '@/lib/utils'
 import { toast } from 'sonner'
 import ConfirmDialog from '@/components/ui/confirm-dialog'
 
@@ -81,7 +81,7 @@ export default function DocumentList({ documents, onDelete }: DocumentListProps)
               <span>{formatFileSize(doc.file_size)}</span>
               {doc.page_count > 0 && <><span>·</span><span>{doc.page_count}p</span></>}
               <span>·</span>
-              <span>{formatDate(doc.created_at)}</span>
+              <span>{formatTimestamp(doc.created_at)}</span>
             </div>
             {doc.summary && (
               <p className="text-xs text-zinc-500 mt-1.5 line-clamp-2">{doc.summary}</p>

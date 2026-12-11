@@ -185,7 +185,7 @@ export default function CourseDetailClient({ course: initialCourse, userId, init
     setEditingExam(exam)
     setEditExamForm({
       title: exam.title,
-      exam_date: exam.exam_date,
+      exam_date: exam.exam_date ? exam.exam_date.split('T')[0] : '',
       weight: exam.weight?.toString() || '',
       preparation_hours: exam.preparation_hours?.toString() || '',
     })
@@ -243,12 +243,13 @@ export default function CourseDetailClient({ course: initialCourse, userId, init
                 onClick={() => setShowCourseMenu(v => !v)}
                 className="w-9 h-9 rounded-lg flex items-center justify-center transition-colors hover:bg-white/5"
                 style={{ color: 'var(--fg-dim)' }}
+                aria-label="Course options"
               >
                 <MoreVertical size={16} />
               </button>
               {showCourseMenu && (
                 <>
-                  <div className="fixed inset-0 z-40" onClick={() => setShowCourseMenu(false)} />
+                  <div className="fixed inset-0 z-40" onClick={() => setShowCourseMenu(false)} onKeyDown={e => { if (e.key === 'Escape') setShowCourseMenu(false) }} tabIndex={-1} ref={(el: HTMLDivElement | null) => el?.focus()} />
                   <div className="absolute right-0 top-full mt-1 w-40 rounded-xl border p-1 z-50 shadow-xl" style={{ background: 'var(--bg-card)', borderColor: 'var(--border)' }}>
                     <button
                       onClick={() => { setShowCourseMenu(false); setShowEditCourse(true) }}
@@ -285,7 +286,7 @@ export default function CourseDetailClient({ course: initialCourse, userId, init
       </div>
 
       <Tabs defaultValue="overview">
-        <TabsList className="mb-5 overflow-x-auto scrollbar-hide flex-nowrap">
+        <TabsList className="mb-5 overflow-x-auto scrollbar-hide flex-nowrap whitespace-nowrap">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="materials">Materials ({docCount})</TabsTrigger>
           <TabsTrigger value="assignments">Assignments ({assignments.length})</TabsTrigger>
@@ -297,7 +298,7 @@ export default function CourseDetailClient({ course: initialCourse, userId, init
           <div className="grid md:grid-cols-2 gap-4">
             {/* Exams */}
             <div className="rounded-xl p-5" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <h3 className="font-semibold" style={{ color: 'var(--fg)' }}>Exams</h3>
                 <QuickAddForm courseId={course.id} type="exam" onSuccess={refreshExams} />
               </div>
@@ -436,7 +437,7 @@ export default function CourseDetailClient({ course: initialCourse, userId, init
 
             {/* Assignments summary */}
             <div className="rounded-xl p-5" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <h3 className="font-semibold" style={{ color: 'var(--fg)' }}>Assignments</h3>
                 <QuickAddForm courseId={course.id} type="assignment" onSuccess={refreshAssignments} />
               </div>
@@ -503,7 +504,7 @@ export default function CourseDetailClient({ course: initialCourse, userId, init
         {/* ASSIGNMENTS TAB */}
         <TabsContent value="assignments">
           <div className="space-y-3">
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <h3 className="font-semibold" style={{ color: 'var(--fg)' }}>All Assignments</h3>
               <QuickAddForm courseId={course.id} type="assignment" onSuccess={refreshAssignments} />
             </div>

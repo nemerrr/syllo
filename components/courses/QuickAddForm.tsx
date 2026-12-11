@@ -51,7 +51,8 @@ export default function QuickAddForm({ courseId, type, onSuccess }: QuickAddForm
     return (
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 transition-colors font-medium py-2 px-1"
+        className="flex items-center gap-1.5 text-xs font-medium py-2 px-1 transition-colors"
+        style={{ color: 'var(--accent)' }}
       >
         <Plus size={14} />
         Add {type === 'assignment' ? 'Assignment' : 'Exam'}
@@ -60,29 +61,37 @@ export default function QuickAddForm({ courseId, type, onSuccess }: QuickAddForm
   }
 
   return (
-    <form onSubmit={handleSubmit} onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }} className="bg-zinc-800/50 border border-zinc-700 rounded-xl p-3 sm:p-4 space-y-3">
+    <form
+      onSubmit={handleSubmit}
+      onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }}
+      className="rounded-xl p-4 space-y-3 w-full"
+      style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+    >
       <div className="flex items-center justify-between mb-1">
-        <span className="text-xs font-semibold text-zinc-300 uppercase tracking-wide">Add {type === 'assignment' ? 'Assignment' : 'Exam'}</span>
-        <button type="button" onClick={() => setOpen(false)} className="text-zinc-500 hover:text-zinc-300">
+        <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--fg-dim)' }}>
+          Add {type === 'assignment' ? 'Assignment' : 'Exam'}
+        </span>
+        <button type="button" onClick={() => setOpen(false)} style={{ color: 'var(--fg-faint)' }} className="hover:opacity-80">
           <X size={14} />
         </button>
       </div>
-      <Input value={title} onChange={e => setTitle(e.target.value)} placeholder={type === 'assignment' ? 'Assignment title' : 'Exam title'} required />
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <Input value={title} onChange={e => setTitle(e.target.value)} placeholder={type === 'assignment' ? 'Assignment title' : 'Exam title'} required aria-label={type === 'assignment' ? 'Assignment title' : 'Exam title'} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label className="block text-xs text-zinc-500 mb-1">{type === 'assignment' ? 'Due date' : 'Exam date'}</label>
-          <Input type="date" value={date} onChange={e => setDate(e.target.value)} required min={new Date().toLocaleDateString('en-CA')} />
+          <label htmlFor={`qa-${type}-date`} className="block text-xs mb-1" style={{ color: 'var(--fg-faint)' }}>{type === 'assignment' ? 'Due date' : 'Exam date'}</label>
+          <Input id={`qa-${type}-date`} type="date" value={date} onChange={e => setDate(e.target.value)} required min={new Date().toLocaleDateString('en-CA')} />
         </div>
         <div>
-          <label className="block text-xs text-zinc-500 mb-1">Estimated hours</label>
-          <Input type="number" value={hours} onChange={e => setHours(e.target.value)} min="0.5" max="50" step="0.5" />
+          <label htmlFor={`qa-${type}-hours`} className="block text-xs mb-1" style={{ color: 'var(--fg-faint)' }}>Estimated hours</label>
+          <Input id={`qa-${type}-hours`} type="number" value={hours} onChange={e => setHours(e.target.value)} min="0.5" max="50" step="0.5" />
         </div>
       </div>
       {type === 'assignment' ? (
         <div>
-          <label className="block text-xs text-zinc-500 mb-1">Importance</label>
-          <select value={importance} onChange={e => setImportance(e.target.value)}
-            className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-base lg:text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+          <label htmlFor="qa-importance" className="block text-xs mb-1" style={{ color: 'var(--fg-faint)' }}>Importance</label>
+          <select id="qa-importance" value={importance} onChange={e => setImportance(e.target.value)}
+            className="w-full rounded-lg px-3 py-2 text-base lg:text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            style={{ background: 'var(--bg-input)', border: '1px solid var(--border)', color: 'var(--fg)' }}>
             <option value="low">Low</option>
             <option value="medium">Medium</option>
             <option value="high">High</option>
@@ -91,8 +100,8 @@ export default function QuickAddForm({ courseId, type, onSuccess }: QuickAddForm
         </div>
       ) : (
         <div>
-          <label className="block text-xs text-zinc-500 mb-1">Weight (% of grade)</label>
-          <Input type="number" value={weight} onChange={e => setWeight(e.target.value)} min="1" max="100" />
+          <label htmlFor="qa-weight" className="block text-xs mb-1" style={{ color: 'var(--fg-faint)' }}>Weight (% of grade)</label>
+          <Input id="qa-weight" type="number" value={weight} onChange={e => setWeight(e.target.value)} min="1" max="100" />
         </div>
       )}
       <div className="flex gap-2 pt-1">

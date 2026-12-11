@@ -72,7 +72,7 @@ export async function POST(req: Request) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: 'Syllo <onboarding@resend.dev>',
+        from: process.env.EMAIL_FROM || 'Syllo <onboarding@resend.dev>',
         to: [email],
         subject: `Welcome to Syllo 🎓 — You're all set!`,
         html,

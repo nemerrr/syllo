@@ -54,7 +54,7 @@ export default function PanicMode({ compact }: PanicModeProps) {
       const res = await fetch('/api/panic', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ situation: selectedSituation }),
+        body: JSON.stringify({ situation: selectedSituation, localTime: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }) }),
       })
       const data = await res.json()
       if (!res.ok || data.error) {

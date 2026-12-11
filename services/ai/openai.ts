@@ -68,7 +68,9 @@ QUESTION: ${question}
 
 Formatting rules:
 - Use ## for sections, **bold** for key terms
-- Use $...$ for inline math, $$...$$ for display equations
+- Use $...$ for inline math, $$...$$ on its own line for display equations. NEVER use \\( \\) or \\[ \\]
+- For large formulas (fractions, integrals), always use $$ on its own line
+- Use *** for separators, never ---
 - Use numbered lists for steps, bullet points for concepts
 - Keep paragraphs short (2-4 sentences)
 
@@ -126,7 +128,7 @@ Return a JSON object with a "questions" array:
 CONTEXT FROM THEIR MATERIALS:
 ${context}
 
-Formatting: Use **bold** for key terms, $...$ for inline math, $$...$$ for display equations, numbered lists for steps. Keep paragraphs short.
+Formatting: Use **bold** for key terms, $...$ for inline math, $$...$$ on its own line for display equations. NEVER use \\( \\) or \\[ \\]. Use *** for separators, never ---. Use numbered lists for steps. Keep paragraphs short.
 
 Give a clear, structured explanation with examples if helpful.`, 1000)
   },
@@ -169,9 +171,13 @@ Be realistic and brief.`, 800)
 SITUATION: ${situation}
 STUDENT STATE: ${studentState}
 
+IMPORTANT RULES:
+- The "assessment" and "recoveryMessage" must be written directly TO the student using "you/your" (e.g. "You have 3 exams coming up..."), NOT about them in third person.
+- The "emergencySchedule" times MUST start from the current time or later — never schedule anything in the past. Use the student's available hours starting NOW.
+
 Return:
 {
-  "assessment": "honest 1-2 sentence assessment",
+  "assessment": "honest 1-2 sentence assessment addressed to the student (use 'you')",
   "availableHours": number,
   "workloadHours": number,
   "canFinishEverything": boolean,
@@ -182,7 +188,7 @@ Return:
   "emergencySchedule": [
     {"time": "8:00 PM", "task": "task name", "duration": 90, "priority": "critical|high|medium"}
   ],
-  "recoveryMessage": "motivating but honest message"
+  "recoveryMessage": "motivating but honest message addressed to the student (use 'you')"
 }`, 3500, true)
     return (extractJSON(raw) as PanicPlan) || {
       assessment: 'Unable to analyze. Please try again.',

@@ -29,34 +29,38 @@ interface Conversation {
 }
 
 // Normalize AI response so ReactMarkdown renders headings/bold correctly
-// Preserves LaTeX delimiters ($...$, $$...$$) from being broken
+// Converts \(...\) → $...$ and \[...\] → $$...$$ before any other processing
+// Protects LaTeX, code blocks, and bold text from being broken
 function fixMarkdown(text: string): string {
-  // Protect LaTeX blocks from regex modifications
-  const latexBlocks: string[] = []
-  let protected_ = text
-    // Protect display math ($$...$$) first
-    .replace(/\$\$[\s\S]*?\$\$/g, (match) => {
-      latexBlocks.push(match)
-      return `%%LATEX_${latexBlocks.length - 1}%%`
+  // 1. Convert \(...\) → $...$ and \[...\] → $$...$$ FIRST (before anything can break them)
+  text = text.replace(/\\\(([\s\S]*?)\\\)/g, (_, inner) => `$${inner}$`)
+  text = text.replace(/\\\[([\s\S]*?)\\\]/g, (_, inner) => `\n$$${inner}$$\n`)
+
+  // 2. Protect blocks that must not be modified: $$, ```, `, then $
+  const blocks: string[] = []
+  let safe = text
+    .replace(/(\$\$[\s\S]*?\$\$|```[\s\S]*?```|`[^`]+?`)/g, (m) => {
+      blocks.push(m)
+      return `%%B${blocks.length - 1}%%`
     })
-    // Protect inline math ($...$) — but not dollar amounts
-    .replace(/\$(?!\s)([^\$\n]+?)(?<!\s)\$/g, (match) => {
-      latexBlocks.push(match)
-      return `%%LATEX_${latexBlocks.length - 1}%%`
+    .replace(/\$(?!\s)([^\$\n]+?)(?<!\s)\$/g, (m) => {
+      blocks.push(m)
+      return `%%B${blocks.length - 1}%%`
     })
 
-  // Now safe to fix markdown structure
-  protected_ = protected_
+  // 3. Fix structure — only newlines before headings, collapse excess newlines
+  //    NOTE: removed the old bold line-break regex (**[A-Z0-9]) which broke
+  //    inline bold like "The case of **Currie v Misa**" and Python "b**2"
+  safe = safe
     .replace(/([^\n])(#{1,6} )/g, '$1\n\n$2')
-    .replace(/([^\n])(\*\*[A-Z0-9])/g, '$1\n\n$2')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 
-  // Restore LaTeX blocks
-  for (let i = 0; i < latexBlocks.length; i++) {
-    protected_ = protected_.replace(`%%LATEX_${i}%%`, latexBlocks[i])
+  // 4. Restore protected blocks
+  for (let i = 0; i < blocks.length; i++) {
+    safe = safe.replace(`%%B${i}%%`, blocks[i])
   }
-  return protected_
+  return safe
 }
 
 // Memoized bubble — only re-renders when its own content changes
@@ -408,6 +412,22 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input, loading, messages, selectedCourseId, imageBase64, imageName, conversationId])
 
+  const pendingActionRef = useRef<string | null>(null)
+
+  const handleAction = useCallback((action: string) => {
+    if (loading) return
+    pendingActionRef.current = action
+    setInput(action)
+  }, [loading])
+
+  // When input changes due to an action, trigger send
+  useEffect(() => {
+    if (pendingActionRef.current && input === pendingActionRef.current) {
+      pendingActionRef.current = null
+      sendMessage()
+    }
+  }, [input, sendMessage])
+
   const stopGenerating = useCallback(() => {
     abortRef.current?.abort()
   }, [])
@@ -614,7 +634,7 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
               {suggestions.map(s => (
                 <button
                   key={s}
-                  onClick={() => setInput(s)}
+                  onClick={() => handleAction(s)}
                   className="w-full text-left px-4 py-3 bg-zinc-800/40 hover:bg-zinc-800 border border-zinc-700/40 rounded-xl text-sm text-zinc-400 transition-colors"
                 >
                   {s}
@@ -631,6 +651,7 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
             content={msg.content}
             error={msg.error}
             streaming={loading && i === messages.length - 1 && msg.role === 'assistant'}
+            onAction={msg.role === 'assistant' && i === messages.length - 1 ? handleAction : undefined}
           />
         ))}
         <div ref={bottomRef} />
@@ -651,7 +672,7 @@ export default function ChatInterface({ courses, initialCourseId, conversations:
 
       {/* Input */}
       <div className="px-3 pt-2 pb-2 border-t border-zinc-800 bg-zinc-950">
-        <input ref={imageInputRef} type="file" accept="image/*,.pdf,.txt,.md,.csv,.doc,.docx" className="hidden" onChange={handleImageUpload} />
+        <input ref={imageInputRef} type="file" accept="image/*,.pdf,.txt,.md,.csv,.doc,.docx" className="hidden" onChange={handleImageUpload} aria-label="Upload file to AI Tutor" />
         {(imageName || imageLoading) && (
           <div className="flex items-center gap-2 mb-2 px-1">
             <div className="flex items-center gap-1.5 bg-indigo-500/10 border border-indigo-500/30 rounded-xl px-3 py-1.5 text-xs text-indigo-400 max-w-full">

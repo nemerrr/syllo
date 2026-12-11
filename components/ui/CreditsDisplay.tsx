@@ -42,11 +42,11 @@ export default function CreditsDisplay() {
       <div className="flex items-center justify-between mb-1.5">
         <div className="flex items-center gap-1.5">
           <Zap size={10} style={{ color }} />
-          <span className="text-[10px] font-medium" style={{ color: 'var(--fg-dim)' }}>
+          <span className="text-[11px] font-medium" style={{ color: 'var(--fg-dim)' }}>
             AI Credits
           </span>
         </div>
-        <span className="text-[10px] font-semibold" style={{ color }}>
+        <span className="text-[11px] font-semibold" style={{ color }}>
           {isPro ? 'Unlimited' : `${credits.remaining}/${credits.limit}`}
         </span>
       </div>
@@ -60,7 +60,7 @@ export default function CreditsDisplay() {
         <button
           onClick={handleUpgrade}
           disabled={upgrading}
-          className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[10px] font-semibold transition-all disabled:opacity-60"
+          className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all disabled:opacity-60"
           style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.2)', color: '#818cf8' }}
         >
           <Zap size={9} />

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, BookOpen, Sparkles, Brain, Lightbulb, Menu, X, Calendar, Settings, ClipboardList, BarChart3, Code2 } from 'lucide-react'
+import { LayoutDashboard, BookOpen, Sparkles, Brain, Lightbulb, Menu, X, Calendar, Settings, ClipboardList, BarChart3 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
 import { haptic } from '@/lib/haptics'
@@ -19,7 +19,7 @@ const moreItems = [
   { href: '/calendar', label: 'Calendar', icon: Calendar },
   { href: '/planner', label: 'Planner', icon: ClipboardList },
   { href: '/progress', label: 'Progress', icon: BarChart3 },
-  { href: '/developer', label: 'Developer API', icon: Code2 },
+  // { href: '/developer', label: 'Developer API', icon: Code2 },
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
 

@@ -26,7 +26,7 @@ export default function PrivacyPage() {
 
       <main className="max-w-3xl mx-auto px-5 py-12 sm:py-16">
         <h1 className="text-3xl sm:text-4xl font-black text-white mb-2 tracking-tight">Privacy Policy</h1>
-        <p className="text-white/50 text-sm mb-10">Last updated: November 2026</p>
+        <p className="text-white/50 text-sm mb-10">Last updated: December 2026</p>
 
         <div className="space-y-8 text-white/60 leading-relaxed text-sm sm:text-base">
 
@@ -48,7 +48,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="text-lg font-bold text-white mb-3">AI and uploaded content</h2>
-            <p>Your uploaded PDFs and messages are sent to the following AI providers to generate responses: <strong className="text-white">Groq</strong> (Meta Llama models). These providers process the content to return an answer and do not use your data for model training. We keep your files and conversations on our servers only as long as your account is active.</p>
+            <p>Your uploaded PDFs and messages are sent to the following AI providers to generate responses: <strong className="text-white">OpenAI</strong> (GPT-4o). These providers process the content to return an answer and do not use your data for model training. We keep your files and conversations on our servers only as long as your account is active.</p>
           </section>
 
           <section>
@@ -60,7 +60,7 @@ export default function PrivacyPage() {
             <h2 className="text-lg font-bold text-white mb-3">Your rights</h2>
             <ul className="space-y-2 list-disc list-outside ml-5">
               <li><strong className="text-white">Delete your account</strong> — You can delete your account and all associated data at any time from Settings in the app, or by emailing us. Deletion is processed within 30 days.</li>
-              <li><strong className="text-white">Export your data</strong> — You can request a copy of all data we hold about you (profile, courses, conversations, uploaded files) by emailing <a href="mailto:support@syllolb.com" className="text-indigo-400 hover:underline">support@syllolb.com</a>. We will provide a machine-readable export within 30 days.</li>
+              <li><strong className="text-white">Export your data</strong> — You can export your data directly from the Settings page using the Export button, or by emailing <a href="mailto:support@syllolb.com" className="text-indigo-400 hover:underline">support@syllolb.com</a>.</li>
               <li><strong className="text-white">Rectification</strong> — You can update your profile information at any time from Settings.</li>
             </ul>
           </section>
